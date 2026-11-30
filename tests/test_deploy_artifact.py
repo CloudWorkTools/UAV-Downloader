@@ -20,10 +20,19 @@ def write_image_tar(path, contents=b'tested layer', *, changed=False, missing=No
     config_path = 'blobs/sha256/' + hashlib.sha256(config).hexdigest()
     layer_path = 'blobs/sha256/' + hashlib.sha256(contents).hexdigest()
     manifest = json.dumps([{'Config': config_path, 'Layers': [layer_path]}]).encode()
+    media_type = 'application/vnd.oci.image.manifest.v1+json'
+    oci_manifest = json.dumps({
+        'config': {'digest': config_path.removeprefix('blobs/').replace('/', ':')},
+        'layers': [{'digest': layer_path.removeprefix('blobs/').replace('/', ':')}],
+    }).encode()
+    oci_digest = hashlib.sha256(oci_manifest).hexdigest()
+    index = json.dumps({'manifests': [{'mediaType': media_type, 'digest': 'sha256:' + oci_digest}]}).encode()
     with tarfile.open(path, 'w') as archive:
         for label, name, data in (
             ('manifest', 'manifest.json', manifest), ('config', config_path, config),
             ('layer', layer_path, contents + b' damaged' if changed else contents),
+            ('index', 'index.json', index),
+            ('oci-manifest', 'blobs/sha256/' + oci_digest, oci_manifest),
         ):
             if missing == label:
                 continue
@@ -74,7 +83,7 @@ def test_corrupt_layer_with_valid_archive_digest_never_loads(tmp_path):
     run.assert_not_called()
 
 
-@pytest.mark.parametrize('missing', ['config', 'layer'])
+@pytest.mark.parametrize('missing', ['config', 'layer', 'oci-manifest'])
 def test_missing_archive_member_never_uses_cached_image(tmp_path, missing):
     write_artifact(tmp_path, missing=missing)
     with patch.object(artifact, 'run', side_effect=[
