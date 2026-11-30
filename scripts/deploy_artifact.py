@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = 'CloudWorkTools/UAV-Downloader'
@@ -15,12 +16,16 @@ def run(*args):
     return subprocess.run(args, check=True, capture_output=True, text=True).stdout.strip()
 
 
-def digest(path):
+def stream_digest(stream):
     checksum = hashlib.sha256()
-    with path.open('rb') as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
-            checksum.update(chunk)
+    for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+        checksum.update(chunk)
     return checksum.hexdigest()
+
+
+def digest(path):
+    with path.open('rb') as stream:
+        return stream_digest(stream)
 
 
 def validate(metadata, commit, run_id, attempt, directory):
@@ -51,11 +56,20 @@ def verify_archive(commit, run_id, attempt, directory):
     directory = Path(directory)
     metadata = validate(json.loads((directory / 'metadata.json').read_text()),
                         commit, run_id, attempt, directory)
+    with tarfile.open(metadata['archive'], 'r|') as archive:
+        for entry in archive:
+            if entry.isfile() and entry.name.startswith('blobs/sha256/'):
+                with archive.extractfile(entry) as blob:
+                    if stream_digest(blob) != entry.name.rsplit('/', 1)[-1]:
+                        raise ValueError(f'Image archive blob checksum mismatch: {entry.name}')
     loaded = run('docker', 'load', '--input', str(metadata['archive']))
     if f"Loaded image: {metadata['image']}" not in loaded.splitlines():
         raise ValueError('Archive did not load the expected image tag')
     if run('docker', 'image', 'inspect', '--format', '{{.Id}}', metadata['image']) != metadata['image_id']:
         raise ValueError('Loaded image identity mismatch')
+    container = run('docker', 'create', '--network', 'none', '--entrypoint',
+                    '/bin/true', metadata['image_id'])
+    run('docker', 'rm', '-v', container)
     return metadata
 
 
