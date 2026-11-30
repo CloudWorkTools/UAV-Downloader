@@ -192,6 +192,23 @@ try {
         'Late progress from the regular download must not be shown as force merge progress');
       renderTasks([{...merging, status:'completed', force_merged_file:'【強制合併】測試.mp4'}]);
       check(!meter() && taskList.textContent.includes('已下載'), 'Completed merge must remove the progress bar');
+      const autoMerge = {...task, progress:100, downloaded_segments:100,
+        phase:'合併影片片段', phase_done:12, phase_total:40};
+      renderTasks([autoMerge]);
+      check(meter()?.value === 30 && taskList.textContent.includes('12 / 40') &&
+        taskList.textContent.includes('30%') && !taskList.textContent.includes('100%'),
+        'Automatic merge must show its own segment progress');
+      renderTasks([{...autoMerge, phase_done:24}]);
+      check(meter()?.value === 60, 'Automatic merge progress must follow new snapshots');
+      for (const phase of ['重新封裝 MP4，讀取及寫回目的地', '儲存合成影片']) {
+        renderTasks([{...autoMerge, phase, phase_done:24, phase_total:40}]);
+        check(meter()?.matches(':indeterminate') && taskList.textContent.includes(phase) &&
+          !taskList.textContent.includes('60%'), 'Unmeasured automatic merge phases must not show stale counts');
+      }
+      renderTasks([{...autoMerge, phase:'強制合併影片片段', phase_done:36, phase_total:40}]);
+      check(!meter() && !taskList.textContent.includes('90%'), 'Force merge counts must not appear during download');
+      renderTasks([{...autoMerge, status:'completed'}]);
+      check(!meter() && taskList.textContent.includes('已完成'), 'Completed automatic merge must remove the progress bar');
       renderTasks([task]);
       check(!meter() && taskList.textContent.includes('10%'), 'Regular downloads must keep their download progress');
       document.body.innerHTML = '<p>MENU_TEST_PASS</p>';

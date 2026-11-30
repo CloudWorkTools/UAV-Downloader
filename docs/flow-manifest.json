@@ -148,7 +148,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "06ab76683ad6b94305fdb7ead11d130c"
+      "md5": "ba5fd07e108d140232b0bb819d89b5a6"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -686,6 +686,9 @@
         "queue.enqueue",
         "storage.destination"
       ],
+      "policy_inputs": [
+        "tests/task_menu.cjs"
+      ],
       "mappings": [
         {
           "node": "SUBTITLE",
@@ -710,6 +713,14 @@
         {
           "node": "ATTEMPT",
           "path": "src/uav_downloader/daemon/download_files.py"
+        },
+        {
+          "node": "ATTEMPT",
+          "path": "src/uav_downloader/sites/base.py"
+        },
+        {
+          "node": "ATTEMPT",
+          "path": "uav-web/frontend/index.html"
         },
         {
           "node": "RESULT",
