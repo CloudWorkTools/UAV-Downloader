@@ -72,8 +72,8 @@
     {
       "path": "src/uav_downloader/core/smb_storage.py",
       "kind": "python-module",
-      "md5": "23fdcfe0312fd6d3cd40dd1455e7090a",
-      "semantic_hash": "64a5c6ff729b4b17403ab38335b045409519b398bbf4c27e91bdd30cd0d57828"
+      "md5": "d282b5003044b926a458b6e104db5e8d",
+      "semantic_hash": "3a82a6db1dd234d6d2b5336a97d34ff4e960ab5c08aa967fd5490512fe3343da"
     },
     {
       "path": "src/uav_downloader/core/storage.py",
@@ -148,7 +148,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "ba5fd07e108d140232b0bb819d89b5a6"
+      "md5": "10df76eb383dc5fe67ba5b6c758f8d74"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -241,8 +241,8 @@
     {
       "path": "src/uav_downloader/sites/base.py",
       "kind": "python-module",
-      "md5": "63213aa3bc103037d20595fe606ee98c",
-      "semantic_hash": "42a83d9ab440707476fe20f637df0ad56fcbba9ba5e1112fd3f2be9746ff7448"
+      "md5": "ffbaff9e8d255767ce047bb76d1e6fd2",
+      "semantic_hash": "96c37752626fdfb7a08cc5e8468a721360d230f1c43a19e77d07c680c1e15a64"
     },
     {
       "path": "uav-web/frontend/task-selection.js",
@@ -687,7 +687,9 @@
         "storage.destination"
       ],
       "policy_inputs": [
-        "tests/task_menu.cjs"
+        "tests/task_menu.cjs",
+        "tests/test_storage_failures.py",
+        "tests/test_smb_storage.py"
       ],
       "mappings": [
         {
@@ -717,6 +719,10 @@
         {
           "node": "ATTEMPT",
           "path": "src/uav_downloader/sites/base.py"
+        },
+        {
+          "node": "ATTEMPT",
+          "path": "src/uav_downloader/core/smb_storage.py"
         },
         {
           "node": "ATTEMPT",

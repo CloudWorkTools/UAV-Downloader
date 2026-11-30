@@ -205,6 +205,14 @@ try {
         check(meter()?.matches(':indeterminate') && taskList.textContent.includes(phase) &&
           !taskList.textContent.includes('60%'), 'Unmeasured automatic merge phases must not show stale counts');
       }
+      const remux = {...autoMerge, phase:'重新封裝 MP4，讀取及寫回目的地', phase_done:42, phase_total:100};
+      renderTasks([remux]);
+      check(meter()?.value === 42 && taskList.textContent.includes('約 42%') &&
+        !taskList.textContent.includes('42 / 100'), 'Remux must show its estimated percentage');
+      check(document.getElementById('backend-work-list').textContent.includes('約 42%'),
+        'Backend work summary must show the same estimated percentage');
+      renderTasks([{...remux, phase_done:76}]);
+      check(meter()?.value === 76, 'Remux progress must advance with incoming snapshots');
       renderTasks([{...autoMerge, phase:'強制合併影片片段', phase_done:36, phase_total:40}]);
       check(!meter() && !taskList.textContent.includes('90%'), 'Force merge counts must not appear during download');
       renderTasks([{...autoMerge, status:'completed'}]);

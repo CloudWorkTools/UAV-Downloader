@@ -695,8 +695,12 @@ def test_smb_remux_preserves_audio_packets_with_overlapping_timestamps(smb, samp
         samples = sum(frame.samples for frame in incoming.decode(audio=0))
     (smb.folder / 'source.ts').write_bytes(media)
 
+    progress = []
     assert smb.backend.remux_to_mp4(os.path.join(smb.root, 'source.ts'),
-                                    os.path.join(smb.root, 'output.mp4'), lambda: False)
+                                    os.path.join(smb.root, 'output.mp4'), lambda: False,
+                                    progress=progress.append)
+    assert progress == sorted(set(progress))
+    assert 0 <= progress[0] < progress[-1] < 100
 
     with av.open(str(smb.folder / 'output.mp4')) as output:
         assert output.streams.audio[0].codec_context.sample_rate == sample_rate

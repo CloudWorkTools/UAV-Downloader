@@ -20,6 +20,7 @@ from uav_downloader.core.storage import StorageWriteError, storage_open, storage
 from Crypto.Cipher import AES
 from uav_downloader.core.config import headers
 import concurrent.futures
+from contextlib import nullcontext
 import copy
 import time
 import subprocess
@@ -514,10 +515,33 @@ def _http_get(url, headers=None, timeout=20):
         **config.proxy_request_kwargs())
 
 
-def remux_to_mp4(merged_ts, out_mp4, workdir, cancelled):
+_REMUX_PHASE = '重新封裝 MP4，讀取及寫回目的地'
+
+
+def _read_remux_progress(log, duration_us, reported, progress):
+    while line := log.readline():
+        if not line.endswith(b'\n'):
+            log.seek(-len(line), os.SEEK_CUR)
+            break
+        if not duration_us:
+            duration = re.match(rb'\s*Duration: (\d+):(\d+):(\d+(?:\.\d+)?),', line)
+            if duration:
+                hours, minutes, seconds = map(float, duration.groups())
+                duration_us = int((hours * 3600 + minutes * 60 + seconds) * 1_000_000)
+        if duration_us and (match := re.fullmatch(rb'out_time_us=(-?\d+)\s*', line)):
+            percent = min(99, max(0, int(match[1]) * 100 // duration_us))
+            if percent > reported:
+                reported = percent
+                progress(percent)
+    return duration_us, reported
+
+
+def remux_to_mp4(merged_ts, out_mp4, workdir, cancelled, *, progress=None):
     backend = storage_fs(merged_ts)
     if backend.remote:
-        return backend.remux_to_mp4(merged_ts, out_mp4, cancelled)
+        if progress is None:
+            return backend.remux_to_mp4(merged_ts, out_mp4, cancelled)
+        return backend.remux_to_mp4(merged_ts, out_mp4, cancelled, progress=progress)
     ffmpeg = locate_ffmpeg()
     if not ffmpeg:
         print('[合成] 找不到 ffmpeg，無法重新封裝 MP4', flush=True)
@@ -526,25 +550,37 @@ def remux_to_mp4(merged_ts, out_mp4, workdir, cancelled):
     in_arg = os.path.join(ff_dir, os.path.basename(merged_ts))
     out_arg = os.path.join(ff_dir, os.path.basename(out_mp4))
     log_path = os.path.join(workdir, 'ffmpeg.log')
-    cmd = [ffmpeg, '-y', '-hide_banner', '-loglevel', 'error',
-           '-fflags', '+genpts', '-i', in_arg,
-           '-c', 'copy', '-movflags', '+faststart',
-           '-avoid_negative_ts', 'make_zero', out_arg]
+    cmd = [ffmpeg, '-y', '-hide_banner', '-loglevel', 'info' if progress else 'error']
+    if progress:
+        cmd.extend(['-nostats', '-progress', 'pipe:2'])
+    cmd.extend(['-fflags', '+genpts', '-i', in_arg,
+                '-c', 'copy', '-movflags', '+faststart',
+                '-avoid_negative_ts', 'make_zero', out_arg])
     print('正在重新封裝為可正常拖曳的 MP4 ...', flush=True)
     try:
-        with storage_open(log_path, 'wb') as errf:
+        with storage_open(log_path, 'wb') as errf, (
+                storage_open(log_path, 'rb') if progress else nullcontext()) as reports:
             proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL,
                                     stdout=subprocess.DEVNULL, stderr=errf,
                                     **_no_window_kwargs())
-            while True:
-                try:
-                    proc.wait(timeout=0.3)
-                    break
-                except subprocess.TimeoutExpired:
-                    if cancelled():
-                        proc.kill()
-                        proc.wait()
-                        return False
+            duration_us, reported = 0, -1
+            try:
+                while True:
+                    try:
+                        proc.wait(timeout=0.3)
+                        break
+                    except subprocess.TimeoutExpired:
+                        if cancelled():
+                            proc.kill()
+                            proc.wait()
+                            return False
+                        if reports is not None:
+                            duration_us, reported = _read_remux_progress(
+                                reports, duration_us, reported, progress)
+            except BaseException:
+                proc.kill()
+                proc.wait()
+                raise
     except StorageWriteError:
         raise
     except Exception as e:
@@ -912,7 +948,7 @@ class M3U8Crawler:
             if self._cancel_job:
                 return 0
 
-            stage('重新封裝 MP4，讀取及寫回目的地', 0, 0)
+            stage(_REMUX_PHASE)
             ok = self._remux_to_mp4(merged, out_mp4, workdir)
             if self._cancel_job:
                 return 0
@@ -945,7 +981,9 @@ class M3U8Crawler:
         return spent_time
 
     def _remux_to_mp4(self, merged_ts, out_mp4, workdir):
-        return remux_to_mp4(merged_ts, out_mp4, workdir, lambda: self._cancel_job)
+        stage = getattr(self, '_stage_callback', None)
+        return remux_to_mp4(merged_ts, out_mp4, workdir, lambda: self._cancel_job,
+                            progress=(lambda percent: stage(_REMUX_PHASE, percent, 100)) if stage else None)
 
     def _scrape(self, task):
         """Download and decrypt one segment. task=(seq_num, url)"""
