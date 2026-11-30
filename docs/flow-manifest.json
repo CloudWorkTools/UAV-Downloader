@@ -1250,6 +1250,34 @@
       "reviewer": "Codex /root/remux_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/d2bb8eb6859a80aa6a106d38e2e9a07409bac6216bdc0558c598e233e8c4e714.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "7cff36a0a3a1a5994042ad721cd53fe3749ef9a5dd704e865fceeb931710c9a8",
+      "reviewer": "Codex /root/archive_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/7cff36a0a3a1a5994042ad721cd53fe3749ef9a5dd704e865fceeb931710c9a8.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "b890ef3487383f1df8e19e842ca07625a0bd8495ea1a24248df173462dad51da",
+      "reviewer": "Codex /root/archive_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/b890ef3487383f1df8e19e842ca07625a0bd8495ea1a24248df173462dad51da.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "3b42ddccf0fe673a1d92ea0bddfa8d95c64529675ca86d20d667fba7386e1856",
+      "reviewer": "Codex /root/archive_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/3b42ddccf0fe673a1d92ea0bddfa8d95c64529675ca86d20d667fba7386e1856.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "78c460563c648a5f1733cf25ddb3653b01dca977ef178a5fc0bd108aae4ead5c",
+      "reviewer": "Codex /root/archive_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/78c460563c648a5f1733cf25ddb3653b01dca977ef178a5fc0bd108aae4ead5c.json"
     }
   ],
   "policy_inputs": [
