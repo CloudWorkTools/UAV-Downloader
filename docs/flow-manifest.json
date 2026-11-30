@@ -1468,6 +1468,20 @@
       "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/af1649d7842834da5a7abf39f76310f99d4aa54c49891eb3a25b99ad05b796ad.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "4f40015f9717add1521b8963a52c1f854b681dfdb0bbf696543ded8a07ffd929",
+      "reviewer": "Codex /root/candidate_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/4f40015f9717add1521b8963a52c1f854b681dfdb0bbf696543ded8a07ffd929.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "ce14174822e4d8b703a0edd0ce5a95ed01745334ebe47eb793f0583980758558",
+      "reviewer": "Codex /root/candidate_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/ce14174822e4d8b703a0edd0ce5a95ed01745334ebe47eb793f0583980758558.json"
     }
   ],
   "policy_inputs": [
