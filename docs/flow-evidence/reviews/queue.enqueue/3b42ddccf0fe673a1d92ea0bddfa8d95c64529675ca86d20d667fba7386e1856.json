@@ -1,0 +1,35 @@
+{
+  "feature": "queue.enqueue",
+  "fingerprint": "3b42ddccf0fe673a1d92ea0bddfa8d95c64529675ca86d20d667fba7386e1856",
+  "reviewer": "Codex /root/archive_review",
+  "verdict": "pass",
+  "base": "91b9bec5e22aabb52f1656b1819572ac9c254e58",
+  "candidate": "d7671e79855797e192c2b9e287c0e41d38319759",
+  "findings": [],
+  "evidence": [
+    "獨立重跑 tests/test_deploy_artifact.py tests/test_deploy_remote.py，共 90 項通過。重新計算四份流程的審查指紋，與 impact-new.json 一致。",
+    "候選在呼叫 Docker 前拒絕獨立建立的缺層封存檔及缺 OCI manifest 物件封存檔，即使原始映像已經存在於 Docker 快取。冷快取曾重現缺 OCI manifest 時 docker load 成功、docker create 失敗。",
+    "獨立重驗歷史損壞的真實 CI 產物，在 Docker 之前以 blob SHA-256 不符拒絕。歷史可用的真實 CI 產物通過載入、映像 ID、建立及清理容器。"
+  ],
+  "limitations": [
+    "審查限於專案以 Docker save 匯出的部署產物。使用本機 Docker 驗證，未在遠端切換服務。舊式無 OCI index 的 TAR 僅驗證結構。"
+  ],
+  "newly_read_paths": [
+    "scripts/deploy_artifact.py",
+    "tests/test_deploy_artifact.py",
+    "docs/agents/deployment-safety.md",
+    "docs/agents/flow-docs-sync.md",
+    "docs/agents/review-efficiency.md"
+  ],
+  "reused_evidence": [
+    "91b9bec 合併的既有功能及流程審查。此次 impact 顯示功能來源未變，共用部署政策影響四份指紋。",
+    "既有 CI 產物與 ../integration.log；另獨立用候選重測兩份真實產物。"
+  ],
+  "additional_reads": [
+    ".github/workflows/web-check.yml，核對匯出前映像已建置並使用，失敗即阻擋後續保存。",
+    "scripts/deploy_remote.py，核對同一驗證函式早於遠端映像傳送及服務切換。"
+  ],
+  "token_usage": {
+    "status": "unavailable"
+  }
+}

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = 'CloudWorkTools/UAV-Downloader'
@@ -15,12 +16,16 @@ def run(*args):
     return subprocess.run(args, check=True, capture_output=True, text=True).stdout.strip()
 
 
-def digest(path):
+def stream_digest(stream):
     checksum = hashlib.sha256()
-    with path.open('rb') as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
-            checksum.update(chunk)
+    for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+        checksum.update(chunk)
     return checksum.hexdigest()
+
+
+def digest(path):
+    with path.open('rb') as stream:
+        return stream_digest(stream)
 
 
 def validate(metadata, commit, run_id, attempt, directory):
@@ -47,15 +52,67 @@ def validate(metadata, commit, run_id, attempt, directory):
     return dict(metadata, archive=archive)
 
 
+def verify_oci_index(archive, files):
+    with archive.extractfile('index.json') as content:
+        pending = json.load(content)['manifests']
+    checked = set()
+    while pending:
+        descriptor = pending.pop()
+        digest = descriptor['digest']
+        if not re.fullmatch(r'sha256:[0-9a-f]{64}', digest):
+            raise ValueError(f'Unsupported image archive digest: {digest}')
+        path = 'blobs/' + digest.replace(':', '/')
+        if path not in files:
+            raise ValueError(f'Image archive missing file: {path}')
+        kind = descriptor.get('mediaType')
+        if (path, kind) in checked:
+            continue
+        checked.add((path, kind))
+        if kind in ('application/vnd.oci.image.index.v1+json',
+                    'application/vnd.docker.distribution.manifest.list.v2+json'):
+            with archive.extractfile(path) as content:
+                pending.extend(json.load(content)['manifests'])
+        elif kind in ('application/vnd.oci.image.manifest.v1+json',
+                      'application/vnd.docker.distribution.manifest.v2+json'):
+            with archive.extractfile(path) as content:
+                manifest = json.load(content)
+            pending.extend([manifest['config'], *manifest['layers']])
+
+
+def verify_image_tar(path):
+    with tarfile.open(path, 'r:') as archive:
+        files = {entry.name for entry in archive if entry.isfile()}
+        if 'manifest.json' not in files:
+            raise ValueError('Image archive missing Docker manifest')
+        with archive.extractfile('manifest.json') as content:
+            manifest = json.load(content)
+        if not manifest:
+            raise ValueError('Image archive missing Docker manifest')
+        required = {path for image in manifest for path in (image['Config'], *image['Layers'])}
+        if missing := required - files:
+            raise ValueError(f'Image archive missing file: {", ".join(sorted(missing))}')
+        if 'index.json' in files:
+            verify_oci_index(archive, files)
+        for entry in archive:
+            if entry.isfile() and entry.name.startswith('blobs/sha256/'):
+                with archive.extractfile(entry) as blob:
+                    if stream_digest(blob) != entry.name.rsplit('/', 1)[-1]:
+                        raise ValueError(f'Image archive blob checksum mismatch: {entry.name}')
+
+
 def verify_archive(commit, run_id, attempt, directory):
     directory = Path(directory)
     metadata = validate(json.loads((directory / 'metadata.json').read_text()),
                         commit, run_id, attempt, directory)
+    verify_image_tar(metadata['archive'])
     loaded = run('docker', 'load', '--input', str(metadata['archive']))
     if f"Loaded image: {metadata['image']}" not in loaded.splitlines():
         raise ValueError('Archive did not load the expected image tag')
     if run('docker', 'image', 'inspect', '--format', '{{.Id}}', metadata['image']) != metadata['image_id']:
         raise ValueError('Loaded image identity mismatch')
+    container = run('docker', 'create', '--network', 'none', '--entrypoint',
+                    '/bin/true', metadata['image_id'])
+    run('docker', 'rm', '-v', container)
     return metadata
 
 

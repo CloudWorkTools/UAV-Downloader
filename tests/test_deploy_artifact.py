@@ -1,6 +1,9 @@
+import hashlib
 import importlib.util
+import io
 import json
 from pathlib import Path
+import tarfile
 from unittest.mock import patch
 
 import pytest
@@ -12,8 +15,34 @@ SHA = 'a' * 40
 IMAGE_ID = 'sha256:' + 'b' * 64
 
 
-def write_artifact(directory):
-    (directory / 'image.tar').write_bytes(b'tested Docker archive')
+def write_image_tar(path, contents=b'tested layer', *, changed=False, missing=None):
+    config = b'{}'
+    config_path = 'blobs/sha256/' + hashlib.sha256(config).hexdigest()
+    layer_path = 'blobs/sha256/' + hashlib.sha256(contents).hexdigest()
+    manifest = json.dumps([{'Config': config_path, 'Layers': [layer_path]}]).encode()
+    media_type = 'application/vnd.oci.image.manifest.v1+json'
+    oci_manifest = json.dumps({
+        'config': {'digest': config_path.removeprefix('blobs/').replace('/', ':')},
+        'layers': [{'digest': layer_path.removeprefix('blobs/').replace('/', ':')}],
+    }).encode()
+    oci_digest = hashlib.sha256(oci_manifest).hexdigest()
+    index = json.dumps({'manifests': [{'mediaType': media_type, 'digest': 'sha256:' + oci_digest}]}).encode()
+    with tarfile.open(path, 'w') as archive:
+        for label, name, data in (
+            ('manifest', 'manifest.json', manifest), ('config', config_path, config),
+            ('layer', layer_path, contents + b' damaged' if changed else contents),
+            ('index', 'index.json', index),
+            ('oci-manifest', 'blobs/sha256/' + oci_digest, oci_manifest),
+        ):
+            if missing == label:
+                continue
+            entry = tarfile.TarInfo(name)
+            entry.size = len(data)
+            archive.addfile(entry, io.BytesIO(data))
+
+
+def write_artifact(directory, *, changed_layer=False, missing=None):
+    write_image_tar(directory / 'image.tar', changed=changed_layer, missing=missing)
     data = dict(version=1, commit=SHA, run_id='123', run_attempt='2', image=f'uav-downloader:{SHA}',
                 image_id=IMAGE_ID, archive_sha256=artifact.digest(directory / 'image.tar'), assets={'/': 'c' * 64})
     (directory / 'metadata.json').write_text(json.dumps(data))
@@ -46,9 +75,38 @@ def test_corrupt_archive_never_loads(tmp_path):
     run.assert_not_called()
 
 
+def test_corrupt_layer_with_valid_archive_digest_never_loads(tmp_path):
+    write_artifact(tmp_path, changed_layer=True)
+    with patch.object(artifact, 'run', side_effect=[f'Loaded image: uav-downloader:{SHA}', IMAGE_ID]) as run:
+        with pytest.raises(ValueError, match='Image archive blob checksum mismatch'):
+            artifact.verify_archive(SHA, '123', 2, tmp_path)
+    run.assert_not_called()
+
+
+@pytest.mark.parametrize('missing', ['config', 'layer', 'oci-manifest'])
+def test_missing_archive_member_never_uses_cached_image(tmp_path, missing):
+    write_artifact(tmp_path, missing=missing)
+    with patch.object(artifact, 'run', side_effect=[
+        f'Loaded image: uav-downloader:{SHA}', IMAGE_ID, 'temporary-container', '',
+    ]) as run, pytest.raises(ValueError, match='Image archive missing file:'):
+        artifact.verify_archive(SHA, '123', 2, tmp_path)
+    run.assert_not_called()
+
+
 def test_loaded_image_identity(tmp_path):
     write_artifact(tmp_path)
     with patch.object(artifact, 'run', side_effect=[f'Loaded image: uav-downloader:{SHA}', 'sha256:' + 'd' * 64]), pytest.raises(ValueError):
+        artifact.verify_archive(SHA, '123', 2, tmp_path)
+
+
+def test_loaded_image_must_allow_container_creation(tmp_path):
+    import subprocess
+
+    write_artifact(tmp_path)
+    with patch.object(artifact, 'run', side_effect=[
+        f'Loaded image: uav-downloader:{SHA}', IMAGE_ID,
+        subprocess.CalledProcessError(1, 'docker create'),
+    ]), pytest.raises(subprocess.CalledProcessError):
         artifact.verify_archive(SHA, '123', 2, tmp_path)
 
 
@@ -79,6 +137,7 @@ def test_download_and_load_trusted_artifact(tmp_path):
     assert result['archive'] == tmp_path / 'image.tar'
     assert any('deployment-image-' + SHA + '-2' in call for call in calls)
     assert ('docker', 'load', '--input', str(tmp_path / 'image.tar')) in calls
+    assert ('docker', 'create', '--network', 'none', '--entrypoint', '/bin/true', IMAGE_ID) in calls
 
 
 @pytest.mark.parametrize('field,value', [('event', 'pull_request'), ('head_sha', 'd' * 40),
@@ -110,7 +169,7 @@ def test_export_roundtrip(tmp_path):
         if args[0] == 'git':
             return SHA if args[-1] == 'HEAD' else ''
         if args[:2] == ('docker', 'save'):
-            Path(args[3]).write_bytes(b'archive')
+            write_image_tar(Path(args[3]))
         return IMAGE_ID if args[:3] == ('docker', 'image', 'inspect') else f'Loaded image: uav-downloader:{SHA}'
     with patch.object(artifact, 'ROOT', tmp_path), patch.object(artifact, 'run', side_effect=run):
         artifact.export_image('tested:image', SHA, '123', '2', output)
@@ -152,7 +211,7 @@ def test_export_rejects_commit_tag_changed_by_concurrent_run(tmp_path):
         if args[0] == 'git':
             return SHA if args[-1] == 'HEAD' else ''
         if args[:2] == ('docker', 'save'):
-            Path(args[3]).write_bytes(b'archive from raced commit tag')
+            write_image_tar(Path(args[3]), b'archive from raced commit tag')
         if args[:3] == ('docker', 'image', 'inspect'):
             return IMAGE_ID if args[-1] == 'tested:unique-run' else 'sha256:' + 'd' * 64
         return f'Loaded image: uav-downloader:{SHA}'
