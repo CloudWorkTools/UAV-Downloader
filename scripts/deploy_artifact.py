@@ -52,16 +52,33 @@ def validate(metadata, commit, run_id, attempt, directory):
     return dict(metadata, archive=archive)
 
 
+def verify_image_tar(path):
+    manifest = None
+    files = set()
+    with tarfile.open(path, 'r|') as archive:
+        for entry in archive:
+            if not entry.isfile():
+                continue
+            files.add(entry.name)
+            if entry.name == 'manifest.json':
+                with archive.extractfile(entry) as content:
+                    manifest = json.load(content)
+            if entry.name.startswith('blobs/sha256/'):
+                with archive.extractfile(entry) as blob:
+                    if stream_digest(blob) != entry.name.rsplit('/', 1)[-1]:
+                        raise ValueError(f'Image archive blob checksum mismatch: {entry.name}')
+    if not manifest:
+        raise ValueError('Image archive missing Docker manifest')
+    required = {path for image in manifest for path in (image['Config'], *image['Layers'])}
+    if missing := required - files:
+        raise ValueError(f'Image archive missing file: {", ".join(sorted(missing))}')
+
+
 def verify_archive(commit, run_id, attempt, directory):
     directory = Path(directory)
     metadata = validate(json.loads((directory / 'metadata.json').read_text()),
                         commit, run_id, attempt, directory)
-    with tarfile.open(metadata['archive'], 'r|') as archive:
-        for entry in archive:
-            if entry.isfile() and entry.name.startswith('blobs/sha256/'):
-                with archive.extractfile(entry) as blob:
-                    if stream_digest(blob) != entry.name.rsplit('/', 1)[-1]:
-                        raise ValueError(f'Image archive blob checksum mismatch: {entry.name}')
+    verify_image_tar(metadata['archive'])
     loaded = run('docker', 'load', '--input', str(metadata['archive']))
     if f"Loaded image: {metadata['image']}" not in loaded.splitlines():
         raise ValueError('Archive did not load the expected image tag')

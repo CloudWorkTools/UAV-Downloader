@@ -15,16 +15,25 @@ SHA = 'a' * 40
 IMAGE_ID = 'sha256:' + 'b' * 64
 
 
-def write_image_tar(path, contents=b'tested layer', *, changed=False):
-    blob = tarfile.TarInfo('blobs/sha256/' + hashlib.sha256(contents).hexdigest())
-    data = contents + b' damaged' if changed else contents
-    blob.size = len(data)
+def write_image_tar(path, contents=b'tested layer', *, changed=False, missing=None):
+    config = b'{}'
+    config_path = 'blobs/sha256/' + hashlib.sha256(config).hexdigest()
+    layer_path = 'blobs/sha256/' + hashlib.sha256(contents).hexdigest()
+    manifest = json.dumps([{'Config': config_path, 'Layers': [layer_path]}]).encode()
     with tarfile.open(path, 'w') as archive:
-        archive.addfile(blob, io.BytesIO(data))
+        for label, name, data in (
+            ('manifest', 'manifest.json', manifest), ('config', config_path, config),
+            ('layer', layer_path, contents + b' damaged' if changed else contents),
+        ):
+            if missing == label:
+                continue
+            entry = tarfile.TarInfo(name)
+            entry.size = len(data)
+            archive.addfile(entry, io.BytesIO(data))
 
 
-def write_artifact(directory, *, changed_layer=False):
-    write_image_tar(directory / 'image.tar', changed=changed_layer)
+def write_artifact(directory, *, changed_layer=False, missing=None):
+    write_image_tar(directory / 'image.tar', changed=changed_layer, missing=missing)
     data = dict(version=1, commit=SHA, run_id='123', run_attempt='2', image=f'uav-downloader:{SHA}',
                 image_id=IMAGE_ID, archive_sha256=artifact.digest(directory / 'image.tar'), assets={'/': 'c' * 64})
     (directory / 'metadata.json').write_text(json.dumps(data))
@@ -62,6 +71,16 @@ def test_corrupt_layer_with_valid_archive_digest_never_loads(tmp_path):
     with patch.object(artifact, 'run', side_effect=[f'Loaded image: uav-downloader:{SHA}', IMAGE_ID]) as run:
         with pytest.raises(ValueError, match='Image archive blob checksum mismatch'):
             artifact.verify_archive(SHA, '123', 2, tmp_path)
+    run.assert_not_called()
+
+
+@pytest.mark.parametrize('missing', ['config', 'layer'])
+def test_missing_archive_member_never_uses_cached_image(tmp_path, missing):
+    write_artifact(tmp_path, missing=missing)
+    with patch.object(artifact, 'run', side_effect=[
+        f'Loaded image: uav-downloader:{SHA}', IMAGE_ID, 'temporary-container', '',
+    ]) as run, pytest.raises(ValueError, match='Image archive missing file:'):
+        artifact.verify_archive(SHA, '123', 2, tmp_path)
     run.assert_not_called()
 
 

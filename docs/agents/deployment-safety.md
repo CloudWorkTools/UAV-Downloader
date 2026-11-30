@@ -11,9 +11,9 @@ gh workflow run web-check.yml --repo CloudWorkTools/UAV-Downloader --ref <branch
 python3 scripts/deploy_remote.py --ci-run <successful-run-id>
 ```
 
-不要提供 candidate_sha；需要指定流程比較基準時，使用 comparison_sha。成功的 exact-head push／workflow_dispatch CI 才會在正式映像、Web 與 SMB 測試後匯出產物；映像內的前端也會與候選原始碼雜湊核對，再校驗封存檔中的 SHA-256 物件，核對載入後的 image ID，並建立及清理未啟動的容器。Actions artifact 名稱含完整提交及 run attempt，保留三天。
+不要提供 candidate_sha；需要指定流程比較基準時，使用 comparison_sha。成功的 exact-head push／workflow_dispatch CI 才會在正式映像、Web 與 SMB 測試後匯出產物；映像內的前端也會與候選原始碼雜湊核對，再核對 Docker manifest 指定的檔案及封存檔內部物件的 SHA-256，核對載入後的 image ID，並建立及清理未啟動的容器。Actions artifact 名稱含完整提交及 run attempt，保留三天。
 
-部署工具透過已登入的 gh 下載 CloudWorkTools/UAV-Downloader 的產物，驗證成功的工作流程、相同提交、run／attempt、必要步驟、封存檔與內部物件的 SHA-256、標籤、Docker image ID 及容器建立；下載缺少、過期或任何核對失敗均停止，不回退為本機建置。image ID 是 Docker config 的內容識別值，並非 registry manifest digest。部署只傳送已測 archive，不重建應用映像，也不再次執行完整離線測試。
+部署工具透過已登入的 gh 下載 CloudWorkTools/UAV-Downloader 的產物，驗證成功的工作流程、相同提交、run／attempt、必要步驟、封存檔與內部物件的 SHA-256、manifest 檔案齊全性、標籤、Docker image ID 及容器建立；下載缺少、過期或任何核對失敗均停止，不回退為本機建置。image ID 是 Docker config 的內容識別值，並非 registry manifest digest。部署只傳送已測 archive，不重建應用映像，也不再次執行完整離線測試。
 
 未指定 --ci-run 時，工具會找該 HEAD 最近成功的 exact-head push／workflow_dispatch；若沒有可用產物，重新派送 CI。不要將不同提交或不同 attempt 的產物混用。
 
