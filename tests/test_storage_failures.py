@@ -138,6 +138,41 @@ def test_browser_storage_failure_stops_remaining_queue(monkeypatch, tmp_path):
     assert cancelled == [False]
 
 
+@pytest.mark.parametrize('duration, expected', [('00:00:10.00', [40, 99]), ('N/A', [])])
+def test_remux_uses_ffmpeg_media_time_when_duration_is_known(monkeypatch, tmp_path, duration, expected):
+    source, output = tmp_path / 'in.ts', tmp_path / 'out.mp4'
+    output.write_bytes(b'finished')
+    reports = iter([
+        f'Duration: {duration}, start: 1.40\nout_time_us=40'.encode(),
+        b'00000\nout_time_us=3000000\nout_time_us=N/A\n',
+        b'out_time_us=11000000\n',
+    ])
+
+    class Process:
+        returncode = 0
+
+        def wait(self, timeout):
+            report = next(reports, None)
+            if report is None:
+                return 0
+            self.stderr.write(report)
+            self.stderr.flush()
+            raise base.subprocess.TimeoutExpired('ffmpeg', timeout)
+
+    def run(command, *, stderr, **kwargs):
+        assert command[command.index('-progress') + 1] == 'pipe:2'
+        process = Process()
+        process.stderr = stderr
+        return process
+
+    monkeypatch.setattr(base, 'locate_ffmpeg', lambda: 'ffmpeg')
+    monkeypatch.setattr(base, '_ffmpeg_safe_dir', str)
+    monkeypatch.setattr(base.subprocess, 'Popen', run)
+    updates = []
+    assert base.remux_to_mp4(source, output, tmp_path, lambda: False, progress=updates.append)
+    assert updates == expected
+
+
 def test_remux_disk_full_does_not_start_raw_fallback(monkeypatch, tmp_path):
     class Process:
         returncode = 1

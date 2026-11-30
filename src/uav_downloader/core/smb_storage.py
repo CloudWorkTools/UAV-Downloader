@@ -223,7 +223,7 @@ class SmbStorage:
             server.server_close()
             thread.join(timeout=2)
 
-    def remux_to_mp4(self, source, destination, cancelled):
+    def remux_to_mp4(self, source, destination, cancelled, *, progress=None):
         import av
         from uav_downloader.core.storage import storage_open
 
@@ -259,6 +259,9 @@ class SmbStorage:
                 def reopen_output(url, flags, options):
                     return open_media(destination, 'rb', share_access='rw')
                 with av.open(incoming, options={'fflags': '+genpts'}) as media:
+                    start_time = media.start_time if progress else None
+                    duration = media.duration if progress else None
+                    reported = -1
                     with av.open(outgoing, mode='w', format='mp4',
                                  io_open=reopen_output,
                                  options={'avoid_negative_ts': 'make_zero', 'movflags': '+faststart'}) as output:
@@ -273,6 +276,11 @@ class SmbStorage:
                                 return False
                             if packet.dts is None or packet.stream.index not in streams:
                                 continue
+                            if duration and duration > 0 and start_time is not None:
+                                elapsed = int(packet.dts * float(packet.time_base) * 1_000_000) - start_time
+                                percent = min(99, max(0, elapsed * 100 // duration))
+                            else:
+                                percent = -1
                             packet.stream = streams[packet.stream.index]
                             if packet.stream.type == 'audio':
                                 # MP4 uses audio sample ticks; repair overlaps after rescaling.
@@ -289,6 +297,9 @@ class SmbStorage:
                                     packet.dts = previous + 1
                                 audio_dts[packet.stream.index] = packet.dts
                             output.mux(packet)
+                            if percent > reported:
+                                reported = percent
+                                progress(percent)
         except InterruptedError:
             if not cancelled():
                 raise
