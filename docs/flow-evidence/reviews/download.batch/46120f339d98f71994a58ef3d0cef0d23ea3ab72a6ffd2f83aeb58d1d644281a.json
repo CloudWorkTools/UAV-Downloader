@@ -1,0 +1,33 @@
+{
+  "feature": "download.batch",
+  "fingerprint": "46120f339d98f71994a58ef3d0cef0d23ea3ab72a6ffd2f83aeb58d1d644281a",
+  "reviewer": "Codex /root/remux_review",
+  "verdict": "pass",
+  "base": "64165cb32acbbb3bb734bb6b3ba1edc390d0429d",
+  "candidate": "5045a30b21847eb805b826972b3943c5cde17d6f",
+  "findings": [],
+  "limitations": [
+    "只審查候選差異及直接相鄰流程。瀏覽器採合成影片，SMB 使用測試伺服器。未操作實體 NAS、Windows 或正式環境。"
+  ],
+  "evidence": [
+    "前次已審查的 8972b81..6da8888 與 64165cb..5045a30 的六個程式及測試檔案，穩定 patch-id 同為 0d4cacfba502be1bfb0233fab04af900ca3693bd。",
+    "HTML 差異只涉及共用的下載任務卡和後端動態摘要；批次預覽、提交與重送流程檔案相對本次基準無差異。",
+    "在該候選獨立執行 node tests/download_batch.cjs 通過，涵蓋取消、過時預覽、覆寫、重試及重複提交。"
+  ],
+  "newly_read_paths": [
+    "docs/agents/review-efficiency.md",
+    "docs/agents/flow-docs-sync.md",
+    "docs/flow-manifest.json",
+    "../impact.json",
+    "../code.patch",
+    "docs/flows/download.batch.mmd",
+    "uav-web/frontend/index.html"
+  ],
+  "reused_evidence": [
+    "前次已通過的共用任務清單審查及相同批次測試。"
+  ],
+  "additional_reads": [],
+  "token_usage": {
+    "status": "unavailable"
+  }
+}

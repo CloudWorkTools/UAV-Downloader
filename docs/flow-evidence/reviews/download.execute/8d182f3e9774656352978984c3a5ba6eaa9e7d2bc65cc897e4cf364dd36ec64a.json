@@ -1,0 +1,53 @@
+{
+  "feature": "download.execute",
+  "fingerprint": "8d182f3e9774656352978984c3a5ba6eaa9e7d2bc65cc897e4cf364dd36ec64a",
+  "reviewer": "Codex /root/remux_review",
+  "verdict": "pass",
+  "base": "64165cb32acbbb3bb734bb6b3ba1edc390d0429d",
+  "candidate": "5045a30b21847eb805b826972b3943c5cde17d6f",
+  "findings": [],
+  "limitations": [
+    "只審查候選差異及直接相鄰流程。瀏覽器採合成影片，SMB 使用測試伺服器。未操作實體 NAS、Windows 或正式環境。"
+  ],
+  "evidence": [
+    "前次已審查的 8972b81..6da8888 與 64165cb..5045a30 的六個程式及測試檔案，穩定 patch-id 同為 0d4cacfba502be1bfb0233fab04af900ca3693bd。",
+    "本機 FFmpeg 和 SMB PyAV 的封裝程式與前次獨立通過的 fcc5faf 相同，直接檔案發布與強制合併的呼叫點也相同。TaskManager 和前次候選的差異僅為字幕階段文字，且屬本次基準既有內容。",
+    "一般自動合併依片段數顯示進度，重新封裝用影音時間估算，封裝進度上限 99%。無片長與儲存階段顯示不定量進度，成功發布才標記已完成。強制合併維持自己的片段數和階段。流程圖和操作說明與候選一致。",
+    "在該候選獨立執行 node tests/task_menu.cjs 通過，測試本機錯誤、SMB 與佇列重跑合計 110 個 Python 測試均通過。",
+    "同候選瀏覽器證據顯示片段合併 1/10、10%，封裝桌面約 19% 和手機約 61%，儲存時轉為不定量，完成 MP4 可解碼 100 幀。失敗時沒有發布 MP4。五張截圖均已開啟，兩種尺寸任務卡可完整閱讀。"
+  ],
+  "newly_read_paths": [
+    "docs/agents/review-efficiency.md",
+    "docs/agents/flow-docs-sync.md",
+    "docs/flow-manifest.json",
+    "../impact.json",
+    "../code.patch",
+    "README.md",
+    "docs/web-ui.md",
+    "docs/flows/download.execute.mmd",
+    "uav-web/frontend/index.html",
+    "tests/task_menu.cjs",
+    "../drive.cjs",
+    "../proof/drive.json",
+    "../failure-proof/drive.json",
+    "../proof/automatic-merge-desktop.png",
+    "../proof/mp4-remux-progress-desktop.png",
+    "../proof/mp4-remux-progress-mobile.png",
+    "../proof/mp4-remux-completed-mobile.png",
+    "../failure-proof/mp4-remux-failed-mobile.png"
+  ],
+  "reused_evidence": [
+    "本機解析完整的 FFmpeg 片長與 out_time_us 行，保留未完成行，跳過未知值，去除下降及重複進度，最多回報 99%。沒有片長或回報時維持不定量進度。",
+    "SMB 以原始影音封包的 DTS、time base、片長及起點估算，成功 mux 後才發送遞增百分比。原有串流、音訊修正、取消檢查與輸出關閉仍適用。",
+    "強制合併維持原呼叫方式和階段計數，未註冊回呼的呼叫者維持原 FFmpeg 參數及 SMB 呼叫方式。",
+    "一般下載封裝失敗保留下載片段。候選只在成功且未取消後移動暫存成品，再發布 .part。任務管理員也只在完成目的地步驟後標記已完成。",
+    "前次 fcc5faf 同一 FFmpeg 封裝函式於合成串流達 11% 後能取消，候選函式逐位元相同。"
+  ],
+  "additional_reads": [
+    "src/uav_downloader/daemon/task_manager.py、src/uav_downloader/daemon/download_files.py：用 Git 比對候選與前次審查，確認階段回呼和發布路徑。",
+    "tests/test_smb_storage.py：執行本分支測試並排除與前次字幕堆疊的無關差異。"
+  ],
+  "token_usage": {
+    "status": "unavailable"
+  }
+}
