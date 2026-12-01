@@ -66,7 +66,7 @@
 
 | 已接受項目 | 原型 | 正式實作 | CI | 部署與限制 |
 | --- | --- | --- | --- | --- |
-| 顯示片段補抓輪次、剩餘數及失敗原因 | 不適用 | 以 HTTP 403 驗證片段保留、名額釋放、下一筆啟動及手機與桌面畫面 | 尚未執行 GitHub CI | 候選版已通過獨立畫面審查，尚未部署 |
-| 送 CI 前檢查正式 Web 映像 | 不適用 | 既有正式容器檢查已在候選映像通過 | 尚未執行 GitHub CI | 不適用 |
-| 部署前查詢暫存掛載、容量及佇列 | 不適用 | `deploy_remote.py --preflight` 及部署內建預檢完成，涵蓋父目錄及唯讀掛載 | 尚未執行 GitHub CI | 已在正式機讀取狀態，尚未部署變更 |
+| 顯示片段補抓輪次、剩餘數及失敗原因 | 不適用 | 以 HTTP 403 驗證片段保留、名額釋放、下一筆啟動及手機與桌面畫面 | [#49 分支通過](https://github.com/CloudWorkTools/UAV-Downloader/actions/runs/46620375529) | 候選版已通過獨立畫面審查，尚未部署 |
+| 送 CI 前檢查正式 Web 映像 | 不適用 | 既有正式容器檢查已在候選映像通過 | [#49 分支通過](https://github.com/CloudWorkTools/UAV-Downloader/actions/runs/46620375529) | 不適用 |
+| 部署前查詢暫存掛載、容量及佇列 | 不適用 | `deploy_remote.py --preflight` 及部署內建預檢完成，涵蓋父目錄及唯讀掛載 | [#49 分支通過](https://github.com/CloudWorkTools/UAV-Downloader/actions/runs/46620375529) | 已在正式機讀取狀態，尚未部署變更 |
 | 補上 0 B/s 排查入口 | 不適用 | 已更新本機 `verify` 技能與功能地圖 | 不適用 | 不適用 |

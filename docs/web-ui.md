@@ -199,7 +199,7 @@ Compose 的 readiness 不代表四站都能擷取；應以各站實際清單測�
 
 一般下載收齊片段後，佇列的任務卡會顯示「合併影片中」、已合併片段數及百分比。重新封裝 MP4 時，任務卡依已處理的影音時間顯示估算百分比。取得片長前、片長無法判定或正在儲存合成影片時，進度條會顯示處理中。正式檔案發布後，任務顯示「已完成」。
 
-[桌面版自動合併進度](assets/web-auto-merge-progress-desktop.png)、[手機版自動合併進度](assets/web-auto-merge-progress-mobile.png)及[手機版封裝百分比](assets/web-mp4-remux-progress-mobile.png)。
+[桌面版自動合併進度](assets/web-auto-merge-progress-desktop.png)、[手機版自動合併進度](assets/web-auto-merge-progress-mobile.png)、[桌面版封裝百分比](assets/web-mp4-remux-progress-desktop.png)及[手機版封裝百分比](assets/web-mp4-remux-progress-mobile.png)。
 
 服務重啟會保留任務紀錄與已知暫存目錄；已暫停任務可繼續，執行途中被中斷的任務標示失敗並提供重試。舊版紀錄若缺少暫存目錄，只在目的地找到唯一屬於該任務的目錄時續用；多份目錄會報錯。NAS 帳密由原本加密設定讀回，不會以明文寫進任務紀錄。同一個 NAS 主機、共享資料夾、帳號與模式下，變更新任務的子目錄不會阻擋舊任務重試；舊任務仍沿用原目錄與片段，不改存至新目錄。
 
