@@ -248,6 +248,79 @@ def check_ci(commit, run_id=None):
     return str(run_id)
 
 
+REMOTE_PREFLIGHT = r'''
+import collections, json, os, pathlib, subprocess, sys, urllib.request
+root, host, port, planned = sys.argv[1:5]
+journal = pathlib.Path(root) / '.deployment-queue.json'
+result = {'image': '-', 'journal': journal.exists(), 'recovery_pending': None,
+          'configured_staging': None, 'planned_staging': planned or None, 'source': 'disabled',
+          'mount': 'first deployment', 'available_bytes': None, 'queue': None}
+if result['journal']:
+    try:
+        result['recovery_pending'] = len(json.loads(journal.read_text())['resume_ids'])
+    except Exception:
+        result['recovery_pending'] = 'unreadable'
+try:
+    prefs = json.loads((pathlib.Path(root) / 'config' / 'ui_prefs.json').read_text())
+    result['configured_staging'] = prefs.get('staging_dir') or None
+except FileNotFoundError:
+    pass
+except Exception:
+    result['configured_staging'] = 'unreadable'
+source = planned or result['configured_staging']
+if source and source != 'unreadable':
+    try:
+        if pathlib.Path(source).is_dir():
+            result['source'] = 'present'
+            stat = os.statvfs(source)
+            result['available_bytes'] = stat.f_bavail * stat.f_frsize
+        else:
+            result['source'] = 'missing'
+    except OSError:
+        result['source'] = 'unavailable'
+names = subprocess.check_output(['docker', 'ps', '-a', '--format', '{{.Names}}'], text=True).splitlines()
+if 'uav-downloader' in names:
+    info = json.loads(subprocess.check_output(['docker', 'inspect', 'uav-downloader'], text=True))[0]
+    result['image'] = info['Config']['Image']
+    staging = result['configured_staging']
+    if not staging:
+        result['mount'] = 'disabled' if not planned else 'planned change'
+    elif staging == 'unreadable':
+        result['mount'] = 'unknown (settings unreadable)'
+    else:
+        mounts = info.get('Mounts', [])
+        matches = [m for m in mounts if m.get('Destination') == staging and m.get('Source') == staging]
+        result['mount'] = 'mounted' if matches else 'missing current mount'
+        if planned and planned != staging:
+            result['mount'] += '; planned change'
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open('http://' + host + ':' + port + '/api/download/tasks', timeout=8) as response:
+            tasks = json.load(response)['tasks']
+        known = {'pending', 'preparing', 'downloading', 'completed', 'skipped', 'cancelled', 'failed', 'paused', 'merging', 'uploading'}
+        counts = collections.Counter(t.get('status') if t.get('status') in known else 'unknown' for t in tasks)
+        result['queue'] = dict(sorted(counts.items()))
+    except Exception:
+        result['queue'] = 'unavailable'
+print(json.dumps(result))
+'''
+
+
+def remote_preflight(ssh, config):
+    args = [config['remote_dir'], config['host'], str(config['port']), config.get('staging_host_dir', '')]
+    try:
+        output = subprocess.check_output([*ssh, 'python3 - ' + ' '.join(map(shlex.quote, args))],
+                                         input=REMOTE_PREFLIGHT, text=True, stderr=subprocess.DEVNULL)
+        result = json.loads(output)
+    except (subprocess.SubprocessError, ValueError):
+        raise RuntimeError('Remote preflight unavailable; check SSH and Docker') from None
+    image = result['image']
+    if image != '-' and not re.fullmatch(r'uav-downloader:[0-9a-f]{40}', image):
+        result['image'] = 'unknown'
+    print('Deployment preflight: ' + json.dumps(result, ensure_ascii=False, sort_keys=True), flush=True)
+    return image
+
+
 def remote_deployed_image(ssh):
     code = """import subprocess
 names = subprocess.check_output(['docker', 'ps', '-a', '--format', '{{.Names}}'], text=True).splitlines()
@@ -278,10 +351,17 @@ def main():
     parser.add_argument('--with-firecrawl', action='store_true', dest='update_services', help='Alias for --update-services')
     parser.add_argument('--without-firecrawl', action='store_false', dest='with_firecrawl', default=True, help='Explicitly update Speaches without installing Firecrawl')
     parser.add_argument('--ci-run', help='Successful web-check.yml run ID (default: newest run for HEAD)')
+    parser.add_argument('--preflight', action='store_true', help='Observe remote deployment without changing it')
     parser.add_argument('--recover-queue', action='store_true', help='Resume only deployment-paused tasks from the remote journal')
     parser.add_argument('--allow-rollback', action='store_true', help='Allow an intentional deployment that does not contain the running revision')
     options = parser.parse_args()
     config = load_config()
+    if options.preflight and options.recover_queue:
+        parser.error('--preflight cannot be combined with --recover-queue')
+    if options.preflight:
+        ssh = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', config['user'] + '@' + config['host']]
+        remote_preflight(ssh, config)
+        return
     if options.recover_queue:
         ssh = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', config['user'] + '@' + config['host']]
         code = QUEUE_SOURCE + '\nqueue = DeploymentQueue(' + repr(config['remote_dir']) + ', ' + repr('http://' + config['host'] + ':' + str(config['port'])) + '); queue.lock(); queue.restore_service(); queue.resume()'
@@ -293,12 +373,12 @@ def main():
     target = config['user'] + '@' + config['host']
     ssh = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', target]
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    deployed_image = remote_preflight(ssh, config)
+    check_deployment_revision(deployed_image, commit, allow_rollback=options.allow_rollback)
     run_id = check_ci(commit, options.ci_run)
     with tempfile.TemporaryDirectory(prefix='uav-deploy-') as temporary:
         artifact = load_ci_image(commit, run_id, Path(temporary) / 'artifact')
         image = artifact['image']
-        deployed_image = remote_deployed_image(ssh)
-        check_deployment_revision(deployed_image, commit, allow_rollback=options.allow_rollback)
         if deployed_image != '-':
             subprocess.run(['git', 'fetch', 'origin', 'master'], cwd=ROOT, check=True)
             if subprocess.run(['git', 'merge-base', '--is-ancestor', deployed_image.split(':', 1)[1], 'FETCH_HEAD'], cwd=ROOT).returncode:
