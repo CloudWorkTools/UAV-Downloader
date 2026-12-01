@@ -1,5 +1,6 @@
 """Remote queue journal; source is bundled into the SSH installer."""
 import json
+import collections
 import fcntl
 import os
 import subprocess
@@ -94,6 +95,9 @@ class DeploymentQueue:
         if any(tid not in current or any(current[tid].get(key) != value for key, value in identity.items())
                for tid, identity in journal['identities'].items()):
             raise RuntimeError('Queue identity changed; recovery journal retained')
+        known = {'pending', 'preparing', 'downloading', 'completed', 'skipped', 'cancelled', 'failed', 'paused', 'merging', 'uploading', 'publishing', 'subtitles', 'pausing', 'cancelling'}
+        counts = collections.Counter(task.get('status') if task.get('status') in known else 'unknown' for task in current.values())
+        resumed = len(journal['resume_ids'])
         for tid in list(journal['resume_ids']):
             if current[tid]['status'] == 'paused':
                 result = self.call('/api/download/action', {'action': 'resume', 'task_id': tid})
@@ -104,3 +108,7 @@ class DeploymentQueue:
             journal['resume_ids'].remove(tid)
             self.save(journal)
         self.path.unlink()
+        return {'identity_verified': True, 'counts_before_resume': dict(sorted(counts.items())),
+                'resume_count': resumed, 'recovery_pending': False}
+        return {'identity_verified': True, 'counts_before_resume': dict(sorted(counts.items())),
+                'resume_requested': resumed, 'recovery_pending': False}
