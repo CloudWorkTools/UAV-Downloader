@@ -290,7 +290,7 @@ if 'uav-downloader' in names:
             _, mount, relative = max(matches, key=lambda item: item[0])
             result['mounted_source'] = str(pathlib.PurePosixPath(mount['Source']) / relative)
             result['mount'] = 'mounted' if mount.get('RW', False) else 'mounted read-only'
-            if not planned or planned == staging:
+            if not planned:
                 source = result['mounted_source']
         else:
             result['mount'] = 'missing current mount'

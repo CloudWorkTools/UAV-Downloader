@@ -817,28 +817,33 @@ def test_preflight_distinguishes_first_deployment_and_mount_changes(monkeypatch,
     assert 'private URL' not in output
 
 
-@pytest.mark.parametrize('planned,read_only', [('', False), ('/downloads/staging', False), ('', True)])
+@pytest.mark.parametrize('planned,read_only', [(False, False), (True, False), (False, True)])
 def test_preflight_resolves_deepest_covering_mount_and_statuses(monkeypatch, tmp_path, capsys, planned, read_only):
     import io
     import urllib.request
     from types import SimpleNamespace
     (tmp_path / 'config').mkdir()
-    (tmp_path / 'config' / 'ui_prefs.json').write_text(json.dumps({'staging_dir': '/downloads/staging'}))
+    mount_target = tmp_path / 'target'
+    configured = str(mount_target / 'staging')
+    (tmp_path / 'config' / 'ui_prefs.json').write_text(json.dumps({'staging_dir': configured}))
     source = tmp_path / 'actual'
     (source / 'staging').mkdir(parents=True)
     info = [{'Config': {'Image': 'app:test'}, 'Mounts': [
         {'Source': '/wrong', 'Destination': '/', 'RW': True},
-        {'Source': str(source), 'Destination': '/downloads', 'RW': not read_only}]}]
+        {'Source': str(source), 'Destination': str(mount_target), 'RW': not read_only}]}]
     monkeypatch.setattr(deploy.subprocess, 'check_output', lambda args, **kw:
         json.dumps(info) if 'inspect' in args else 'uav-downloader\n')
     statuses = ['publishing', 'subtitles', 'pausing', 'cancelling']
     payload = json.dumps({'tasks': [{'status': value} for value in statuses]}).encode()
     monkeypatch.setattr(urllib.request, 'build_opener', lambda *a: SimpleNamespace(open=lambda *a, **kw: io.BytesIO(payload)))
-    monkeypatch.setattr(sys, 'argv', ['preflight', str(tmp_path), '127.0.0.1', '8080', planned])
+    monkeypatch.setattr(sys, 'argv', ['preflight', str(tmp_path), '127.0.0.1', '8080', configured if planned else ''])
     exec(deploy.REMOTE_PREFLIGHT, {})
     result = json.loads(capsys.readouterr().out)
     assert result['mounted_source'] == str(source / 'staging')
-    assert result['source'] == 'present' and result['available_bytes'] > 0
+    if planned:
+        assert result['source'] == 'missing' and result['available_bytes'] is None
+    else:
+        assert result['source'] == 'present' and result['available_bytes'] > 0
     assert result['mount'] == ('mounted read-only' if read_only else 'mounted') + ('; planned change' if planned else '')
     assert result['queue'] == {status: 1 for status in statuses}
 
