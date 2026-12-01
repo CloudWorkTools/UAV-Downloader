@@ -53,6 +53,39 @@
     [hidden] { display: none !important; }
     dialog:modal { overscroll-behavior: contain; }
     dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
+
+    .queue-toolbar { background: transparent; border: 0; padding: 0; }
+    #queue-title { font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem); line-height: 1.2; letter-spacing: -.03em; }
+    .queue-storage { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 16px; align-items: start; }
+    .capacity-card { min-width: 0; padding: 16px; border: 1px solid var(--uav-line, #2e2e3a); border-radius: 12px; background: var(--uav-surface, #1a1a22); }
+    .capacity-head, .capacity-reading, .capacity-meta, .capacity-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+    .capacity-head { align-items: center; margin-bottom: 12px; }
+    .capacity-head h3 { font-size: 1rem; font-weight: 700; }
+    .capacity-head p, .capacity-reading, .capacity-meta { color: var(--uav-muted, #a5a7b3); font-size: .8125rem; }
+    .capacity-control { min-height: 44px; padding-inline: 12px; border: 1px solid var(--uav-line, #2e2e3a); border-radius: 8px; background: var(--uav-raised, #23232c); font-size: .8125rem; }
+    .capacity-control:hover { border-color: var(--uav-muted, #a5a7b3); }
+    .capacity-reading > div > span, .capacity-reading > div > strong { display: block; }
+    .capacity-value { color: var(--uav-text, #f3f4f6); font-size: 1.5rem; line-height: 1.25; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .capacity-meter { --meter-track: var(--uav-raised, #23232c); --meter-fill: #85869a; appearance: none; display: block; width: 100%; height: 8px; margin: 10px 0 6px; border: 0; border-radius: 99px; background: var(--meter-track); }
+    .capacity-meter::-webkit-meter-bar { border: 0; background: var(--meter-track); }
+    .capacity-meter::-webkit-meter-optimum-value,
+    .capacity-meter::-webkit-meter-suboptimum-value,
+    .capacity-meter::-webkit-meter-even-less-good-value { border-radius: 99px; background: var(--meter-fill); }
+    .capacity-meter::-moz-meter-bar { border-radius: 99px; background: var(--meter-fill); }
+    #staging-meter { --meter-fill: var(--uav-accent, #e11d48); }
+    .capacity-note { margin-top: 6px; color: #fcd34d; font-size: .8125rem; }
+    .staging-activity { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 14px; border: 1px solid var(--uav-line, #2e2e3a); border-radius: 8px; background: var(--uav-raised, #23232c); }
+    .staging-activity > div { min-width: 0; padding: 8px 10px; }
+    .staging-activity > div + div { border-left: 1px solid var(--uav-line, #2e2e3a); }
+    .staging-activity dt { color: var(--uav-muted, #a5a7b3); font-size: .75rem; }
+    .staging-activity dd { color: var(--uav-text, #f3f4f6); font-weight: 600; font-size: .875rem; }
+    .staging-activity dd[data-waiting] { color: #fcd34d; }
+    #staging-delta[data-direction="up"] { color: #6ee7b7; }
+    #staging-rule { margin-top: 10px; color: var(--uav-muted, #a5a7b3); font-size: .8125rem; }
+    #staging-rule summary { min-height: 44px; padding-block: 12px; cursor: pointer; }
+    .capacity-row { align-items: center; padding-top: 8px; border-top: 1px solid var(--uav-line, #2e2e3a); }
+    .capacity-row > span { flex: 1 1 12rem; min-width: 0; }
+    .staging-empty { border-top: 1px solid var(--uav-line, #2e2e3a); padding-top: 10px; color: var(--uav-muted, #a5a7b3); font-size: .8125rem; }
     #tab-queue { min-width: 0; overflow-wrap: anywhere; }
     #tasks-container > div { min-width: 0; max-width: 100%; }
     #tasks-container input[type="checkbox"] { display: none; }
@@ -296,31 +329,44 @@
       </div>
       <details class="text-xs text-gray-400"><summary class="cursor-pointer py-1">操作說明 ⓘ</summary><p class="mt-2">暫停保留片段；取消／移除可依狀態選擇。未完成項目先清除可確認歸屬的檔案，已完成影片保留。</p></details>
 
-      <div id="nas-space-queue" class="hidden space-y-2 bg-[#1a1a22] border border-[#2e2e3a] rounded-xl p-4">
-        <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-semibold text-white">NAS 空間</h3><button type="button" onclick="NasSettings.refreshSpace()" class="text-xs text-brand-500 hover:text-white">更新容量</button></div>
-        <div id="nas-space-queue-values" role="status" class="text-sm text-gray-300">讀取容量中…</div>
+      <div class="queue-storage">
+        <section id="staging-panel" hidden class="capacity-card" aria-labelledby="staging-heading">
+          <div class="capacity-head">
+            <div><h3 id="staging-heading">本機暫存空間</h3><p>下載作業使用的本機磁碟</p></div>
+            <button id="staging-refresh" type="button" onclick="refreshStaging()" class="capacity-control">更新容量</button>
+          </div>
+          <div class="capacity-reading">
+            <div><span>可用容量</span><strong id="staging-capacity" class="capacity-value">讀取中…</strong></div>
+            <span id="staging-total"></span>
+          </div>
+          <meter id="staging-meter" hidden min="0" max="1" value="0" aria-label="暫存磁碟已使用比例" class="capacity-meter"></meter>
+          <div class="capacity-meta"><span id="staging-used"></span><span id="staging-updated"></span></div>
+          <p id="staging-delta" class="mt-2 text-sm text-gray-400 empty:hidden"></p>
+          <dl class="staging-activity" aria-label="暫存任務狀態">
+            <div><dt>處理暫存</dt><dd id="staging-processing">0 筆</dd></div>
+            <div><dt>儲存成品</dt><dd id="staging-saving">0 筆</dd></div>
+            <div><dt>等待空間</dt><dd id="staging-waiting">0 筆</dd></div>
+          </dl>
+          <p id="staging-status" role="status" class="capacity-note"></p>
+          <p id="staging-result" role="status" class="text-sm text-emerald-300 mt-2 empty:hidden"></p>
+          <details id="staging-rule">
+            <summary>暫存規則與清理說明</summary>
+            <p id="staging-path" class="break-all"></p>
+            <p class="mt-2">一般下載存妥後清理該筆暫存。暫停或失敗會保留片段供續傳，強制合併也會保留原片段。</p>
+            <p class="mt-2">同一顆磁碟的暫存資料夾共用名額，每有 5 GB 可用空間就提供 1 個名額。條件恢復後，等待的任務會自動開始。已有分片的任務可能需要更多空間。</p>
+            <p class="mt-2">容量包含同磁碟上的其他檔案。處理及儲存筆數只計入使用此暫存路徑的任務，等待筆數包含使用其他暫存路徑的任務。</p>
+            <p class="mt-2">只列出可安全清理的失敗暫存。既有任務保留建立時的暫存路徑。沒有可清理的項目時，可釋出該任務原先使用的磁碟空間或擴充磁碟。</p>
+          </details>
+          <div id="staging-failed" class="space-y-2"></div>
+        </section>
+        <section id="nas-space-queue" class="hidden capacity-card" aria-labelledby="nas-space-queue-title">
+          <div class="capacity-head">
+            <div><h3 id="nas-space-queue-title">NAS 空間</h3><p>成品儲存位置</p></div>
+            <button type="button" onclick="NasSettings.refreshSpace()" class="capacity-control">更新容量</button>
+          </div>
+          <div id="nas-space-queue-values" role="status">讀取容量中…</div>
+        </section>
       </div>
-      <section id="staging-panel" hidden class="space-y-2 bg-[#1a1a22] border border-[#2e2e3a] rounded-xl p-4">
-        <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-semibold text-white">本機暫存空間</h3><button id="staging-refresh" type="button" onclick="refreshStaging()" class="min-h-10 px-2 text-sm text-brand-500">更新容量</button></div>
-        <div class="rounded-lg bg-[#22222c] p-3 space-y-2">
-          <div class="flex flex-wrap items-baseline justify-between gap-1"><span class="text-sm text-gray-300">可用容量</span><span id="staging-capacity" role="status" class="text-xl font-semibold text-white">讀取中…</span></div>
-          <meter id="staging-meter" hidden min="0" max="1" value="0" aria-label="暫存磁碟可用容量比例" class="w-full h-2"></meter>
-          <p id="staging-status" role="status" class="text-sm text-gray-300"></p>
-        </div>
-        <ol aria-label="暫存使用流程" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-300">
-          <li class="rounded bg-[#22222c] px-2 py-1">下載占用</li>
-          <li><span aria-hidden="true" class="mr-2 text-gray-500">→</span><span class="inline-block rounded bg-[#22222c] px-2 py-1">儲存到目的地</span></li>
-          <li><span aria-hidden="true" class="mr-2 text-gray-500">→</span><span class="inline-block rounded bg-emerald-950/60 px-2 py-1 text-emerald-200">釋放給下一筆</span></li>
-        </ol>
-        <p id="staging-result" role="status" class="text-sm text-emerald-300"></p>
-        <details class="text-xs text-gray-400"><summary class="cursor-pointer py-1">暫存規則與清理說明</summary>
-          <p id="staging-path" class="mt-2 break-all"></p>
-          <p class="mt-2">一般下載存妥後清理該筆暫存。暫停或失敗會保留片段供續傳，強制合併也會保留原片段。</p>
-          <p class="mt-2">同一顆磁碟的暫存資料夾共用名額，每有 5 GB 可用空間就提供 1 個名額。空間不足或名額用完時，新任務會等待，條件恢復後自動開始。已有分片的任務可能需要更多空間。</p>
-          <p class="mt-2">只列出可確認歸屬且可安全清理的失敗暫存；受保護或找不到的目錄不會列出。既有任務保留建立時的暫存路徑。</p>
-        </details>
-        <div id="staging-failed" class="space-y-2"></div>
-      </section>
       <dialog id="staging-clear-dialog" aria-labelledby="staging-clear-title" class="max-w-md w-[calc(100%-2rem)] rounded-xl bg-[#1a1a22] border border-[#3e3e4e] p-5 text-white backdrop:bg-black/70">
         <h3 id="staging-clear-title" class="font-semibold">清除此任務的本機暫存？</h3>
         <p id="staging-clear-name" class="mt-2 text-sm break-all"></p>
@@ -773,40 +819,102 @@
       return result;
     }
     let stagingRefreshVersion = 0;
-    let stagingTaskSummary = "";
-    async function refreshStaging() {
+    let stagingFullReads = 0;
+    let stagingCapacityReading = false;
+    let stagingTaskUpdating = false;
+    let stagingSample = null;
+    let stagingPath = '';
+    let stagingFailedSignature = '';
+    let stagingTaskSummary = '';
+
+    function showStagingTasks() {
+      let processing = 0;
+      let saving = 0;
+      for (const task of latestDownloadTasks) {
+        if (!stagingPath || task.staging_dir !== stagingPath || task.subtitles_only || task.phase === '等待暫存空間') continue;
+        if (['publishing', 'uploading'].includes(task.status)) saving++;
+        else if (['preparing', 'downloading', 'subtitles', 'merging', 'pausing'].includes(task.status)) processing++;
+      }
+      document.getElementById('staging-processing').textContent = `${processing} 筆`;
+      document.getElementById('staging-saving').textContent = `${saving} 筆`;
+    }
+
+    function showStagingCapacity(data) {
+      const capacity = document.getElementById('staging-capacity');
+      const meter = document.getElementById('staging-meter');
+      const delta = document.getElementById('staging-delta');
+      const valid = data.enabled && Number.isFinite(data.available_bytes) &&
+        data.available_bytes >= 0 && Number.isFinite(data.total_bytes) &&
+        data.total_bytes > 0 && data.available_bytes <= data.total_bytes;
+      const free = data.available_bytes;
+      const size = NasSettings.formatSize;
+      capacity.textContent = valid ? size(free) : data.enabled ? '無法取得' : '未啟用';
+      document.getElementById('staging-total').textContent = valid ? `總容量 ${size(data.total_bytes)}` : '';
+      document.getElementById('staging-updated').textContent = valid
+        ? `回報時間：${new Date().toLocaleTimeString('zh-TW')}` : '';
+      meter.hidden = !valid;
+      const usedRatio = valid ? 1 - free / data.total_bytes : 0;
+      if (valid) meter.value = usedRatio;
+      document.getElementById('staging-used').textContent = valid
+        ? `已使用 ${(usedRatio * 100).toFixed(1)}%` : '';
+      const comparable = valid && stagingSample?.path === data.path && stagingSample.total === data.total_bytes;
+      const change = comparable ? free - stagingSample.free : 0;
+      if (!comparable) {
+        delta.textContent = valid ? '等待容量變動' : '';
+        delete delta.dataset.direction;
+      } else if (Math.abs(change) >= 1_000_000) {
+        delta.textContent = `最近可用空間${change > 0 ? '增加' : '減少'} ${size(Math.abs(change))}`;
+        delta.dataset.direction = change > 0 ? 'up' : 'down';
+      }
+      stagingSample = valid ? {path: data.path, total: data.total_bytes, free} : null;
+    }
+
+    async function refreshStaging(capacityOnly = false) {
+      if (capacityOnly && (stagingFullReads || stagingCapacityReading || stagingTaskUpdating)) return;
+      if (capacityOnly) stagingCapacityReading = true;
+      else stagingFullReads++;
       const version = ++stagingRefreshVersion;
       const status = document.getElementById('staging-status');
       const panel = document.getElementById('staging-panel');
-      const capacity = document.getElementById('staging-capacity');
-      const meter = document.getElementById('staging-meter');
+      const waiting = document.getElementById('staging-waiting');
       const pathLabel = document.getElementById('staging-path');
       const result = document.getElementById('staging-result');
       const list = document.getElementById('staging-failed');
       try {
-        const data = await stagingAction({action:'staging_status'});
+        const data = await stagingAction(capacityOnly ? {action:'staging_status', capacity_only:true} : {action:'staging_status'});
         if (version !== stagingRefreshVersion) return;
-        panel.hidden = !data.enabled && !data.waiting_count && !data.failed.length && !result.textContent;
-        const free = Number.isFinite(data.available_bytes) ? NasSettings.formatSize(data.available_bytes) : '無法取得';
-        const hasMeter = Number.isFinite(data.available_bytes) && data.available_bytes >= 0 && Number.isFinite(data.total_bytes) && data.total_bytes > 0;
-        capacity.textContent = data.enabled ? `${free}${hasMeter ? ` / ${NasSettings.formatSize(data.total_bytes)}` : ''}` : '未設定';
-        meter.hidden = !hasMeter;
-        if (hasMeter) meter.value = Math.min(1, data.available_bytes / data.total_bytes);
+        if (!capacityOnly) panel.hidden = !data.enabled && !data.waiting_count && !data.failed.length && !result.textContent;
+        stagingPath = data.path;
+        showStagingTasks();
+        showStagingCapacity(data);
         pathLabel.textContent = data.enabled ? `已儲存路徑：${data.path}` : '未設定本機暫存區';
-        status.className = `text-sm ${data.waiting_count ? 'text-amber-300' : 'text-gray-300'}`;
-        status.textContent = `${data.waiting_count} 個任務等待暫存空間`;
+        const waitingText = `${data.waiting_count} 筆`;
+        if (waiting.textContent !== waitingText) waiting.textContent = waitingText;
+        waiting.toggleAttribute('data-waiting', data.waiting_count > 0);
+        const hint = data.waiting_count ? '待空間或暫存名額恢復後，任務會自動開始。' : '';
+        if (status.textContent !== hint) status.textContent = hint;
+        status.hidden = !hint;
+        if (capacityOnly) return;
+        const signature = JSON.stringify([data.path, data.failed]);
+        if (signature === stagingFailedSignature) return;
+        stagingFailedSignature = signature;
         list.replaceChildren();
-        if (!data.failed.length) { list.textContent = data.waiting_count ? '沒有可清理的失敗任務。請釋放等待任務所在磁碟的空間或擴充磁碟。' : '沒有可清理的失敗任務。'; return; }
+        if (!data.failed.length) {
+          list.className = 'staging-empty';
+          list.textContent = '沒有可清理的失敗任務。';
+          return;
+        }
+        list.className = 'space-y-2';
         for (const item of data.failed) {
           const row = document.createElement('div');
-          row.className = 'flex flex-wrap items-center gap-2 border-t border-[#3e3e4e] pt-2 text-sm';
+          row.className = 'capacity-row text-sm';
           const label = document.createElement('span');
           label.className = 'min-w-0 flex-1 break-all text-gray-300';
           label.textContent = `${item.name}：佔用 ${NasSettings.formatSize(item.staging_bytes)}${item.staging_dir !== data.path ? `；暫存路徑：${item.staging_dir}` : ''}`;
           const retry = document.createElement('button');
-          retry.className = 'min-h-10 px-3 rounded bg-[#282832]'; retry.textContent = '重試';
+          retry.className = 'capacity-control'; retry.textContent = '重試';
           const clear = document.createElement('button');
-          clear.className = 'min-h-10 px-3 rounded bg-[#282832]'; clear.textContent = '清除暫存';
+          clear.className = 'capacity-control'; clear.textContent = '清除暫存';
           clear.onclick = () => {
             const dialog = document.getElementById('staging-clear-dialog');
             document.getElementById('staging-clear-name').textContent = item.name;
@@ -818,23 +926,39 @@
             dialog.showModal();
           };
           async function updateTask(action, message) {
+            if (stagingTaskUpdating) return;
             retry.disabled = clear.disabled = true;
+            stagingTaskUpdating = true;
             ++stagingRefreshVersion;
             result.textContent = '';
+            result.classList.remove('text-rose-300');
+            result.classList.add('text-emerald-300');
             try {
               await stagingAction({action, task_id:item.task_id});
               result.textContent = message;
               await refreshStaging();
               document.getElementById('staging-refresh').focus();
             } catch (error) {
-              status.textContent = error.message;
+              result.classList.replace('text-emerald-300', 'text-rose-300');
+              result.textContent = error.message;
               retry.disabled = clear.disabled = false;
+            } finally {
+              stagingTaskUpdating = false;
             }
           }
           retry.onclick = () => updateTask('retry', '已排入重試；空間不足時會等候。');
           row.append(label, retry, clear); list.append(row);
         }
-      } catch (error) { if (version === stagingRefreshVersion) { status.textContent = `無法讀取暫存空間：${error.message}`; capacity.textContent = '無法取得'; meter.hidden = true; pathLabel.textContent = ''; list.replaceChildren(); } }
+      } catch (error) {
+        if (version !== stagingRefreshVersion) return;
+        panel.hidden = false;
+        status.textContent = `無法讀取暫存空間：${error.message}`;
+        status.hidden = false;
+        showStagingCapacity({enabled:true});
+      } finally {
+        if (capacityOnly) stagingCapacityReading = false;
+        else stagingFullReads--;
+      }
     }
 
     // Tabs switching
@@ -1172,6 +1296,7 @@
     function renderTasks(tasks) {
       const container = document.getElementById('tasks-container');
       latestDownloadTasks = tasks;
+      if (!document.getElementById('staging-panel').hidden) showStagingTasks();
       const stagingSummary = tasks
         .filter(task => task.staging_dir && (task.phase === '等待暫存空間' ||
           ['completed', 'skipped', 'cancelled', 'failed'].includes(task.status)))
@@ -1591,6 +1716,10 @@
       Promise.all([window.subtitleSettings.load(),window.subtitleTasks.refresh({scanVideos:true})]).catch(error => { const status=document.getElementById('subtitle-error'); if(status){status.textContent=error.message;status.setAttribute('role','alert');} });
       NasSettings.refreshSpace();
       setInterval(() => { if (!document.hidden) NasSettings.refreshSpace(); }, 60000);
+      setInterval(() => {
+        if (!document.hidden && !document.getElementById('tab-queue').classList.contains('hidden') &&
+            !document.getElementById('staging-panel').hidden) refreshStaging(true);
+      }, 5000);
     });
   </script>
 </body>

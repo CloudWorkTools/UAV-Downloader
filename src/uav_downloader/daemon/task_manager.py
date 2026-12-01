@@ -594,7 +594,7 @@ class TaskManager:
             task.set_phase(_STAGING_WAIT)
         return False
 
-    def staging_status(self):
+    def staging_status(self, *, capacity_only=False):
         path = config._load_prefs().get('staging_dir', '')
         available = total = None
         if path:
@@ -603,7 +603,12 @@ class TaskManager:
                 available, total = usage.free, usage.total
             except OSError:
                 pass
+        status = {'enabled': bool(path), 'path': path, 'available_bytes': available, 'total_bytes': total}
         with self._lock:
+            status['waiting_count'] = sum(
+                t.status in ('pending', 'merging') and t.phase == _STAGING_WAIT for t in self._tasks.values())
+            if capacity_only:
+                return status
             failed = []
             for task in self._tasks.values():
                 if task.status != 'failed' or task.task_id in self._active or task.task_id in self._queue:
@@ -615,9 +620,8 @@ class TaskManager:
                     except (OSError, ValueError):
                         continue
                     failed.append({'task_id': task.task_id, 'name': task.name or task.url, 'staging_bytes': size, 'staging_dir': task.staging_dir})
-            return {'enabled': bool(path), 'path': path, 'available_bytes': available, 'total_bytes': total,
-                    'waiting_count': sum(t.status in ('pending', 'merging') and t.phase == _STAGING_WAIT for t in self._tasks.values()),
-                    'failed': failed}
+            status['failed'] = failed
+            return status
 
     def clear_staging(self, task_id):
         with self._lock:

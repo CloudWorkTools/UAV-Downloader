@@ -23,7 +23,7 @@ async function run() {
   assert.match(html,/剩餘空間.*400\.00 GB/);
   assert.match(html,/已使用 600\.00 GB（60\.0%）/);
   assert.match(html,/此帳號可用空間：300\.00 GB/);
-  assert.match(html,/<progress[^>]*value="60\.0"/);
+  assert.match(html,/<meter[^>]*value="60\.0"/);
   nas.renderSpace({enabled:true,space:{total_bytes:1e12,free_bytes:0,available_bytes:0}},'nas-space-queue');
   assert.match(element('nas-space-queue-values').innerHTML,/剩餘空間.*0 B/);
   nas.renderSpace({enabled:true,space:{total_bytes:0,free_bytes:0,available_bytes:0}},'nas-space-queue');

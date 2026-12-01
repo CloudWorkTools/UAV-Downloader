@@ -1835,6 +1835,16 @@ def test_staging_status_reports_capacity_from_one_snapshot(manager, monkeypatch,
     assert status['available_bytes'] is None and status['total_bytes'] is None
 
 
+
+def test_staging_capacity_only_does_not_scan_failed_workspaces(manager, monkeypatch):
+    task = DownloadTask(task_id='failed-task', url='https://example.com/demo', dest='/downloads')
+    task.status = 'failed'
+    manager._tasks[task.task_id] = task
+    monkeypatch.setattr(manager, '_staging_workspace', lambda _task: pytest.fail('capacity refresh scanned workspaces'))
+    status = manager.staging_status(capacity_only=True)
+    assert 'failed' not in status and status['waiting_count'] == 0
+
+
 def test_staging_wait_allows_other_tasks_and_resumes(manager, monkeypatch, tmp_path):
     import threading
     import time
