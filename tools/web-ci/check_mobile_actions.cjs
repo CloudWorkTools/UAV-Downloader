@@ -16,7 +16,9 @@ async function checkMobileActions(url) {
   };
   try {
     await c.start('about:blank');
-    await c.command('Network.setBlockedURLs', {urls: [new URL('/api/browse*', url).href]});
+    await c.command('Network.setBlockedURLs', {
+      urls: ['/api/categories*', '/api/browse*'].map(path => new URL(path, url).href),
+    });
     await c.command('Page.navigate', {url});
     await c.until('document.readyState !== "loading"', 45000);
     await c.command('Emulation.setDeviceMetricsOverride', {width:390, height:844, deviceScaleFactor:1, mobile:true});
@@ -28,8 +30,9 @@ async function checkMobileActions(url) {
     assert.equal(position, true);
     assert.notEqual(await c.evaluate('getComputedStyle(document.querySelector("#select-page-button")).display'), 'none');
     const folder = 'mobile-preview-'.repeat(6) + 'videos';
-    await c.evaluate(`currentSearchQuery = ${JSON.stringify(folder)};
-      renderVideos([{url:"https://example.invalid/mobile-check",title:"Mobile acceptance",thumbnail:"/mascot-fab.svg"}])`);
+    await c.until('document.querySelector("#video-grid").childElementCount > 0');
+    await c.evaluate(`renderVideos([{url:"https://example.invalid/mobile-check",title:"Mobile acceptance",thumbnail:"/mascot-fab.svg"}]);
+      displayedSearchQuery = ${JSON.stringify(folder)}`);
     await openSelection();
     assert.equal(await c.evaluate('document.querySelector("[data-mobile-source=download-selected-button]").hidden'), true);
     await click('[data-mobile-source=select-page-button]');
