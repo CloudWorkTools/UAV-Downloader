@@ -1,0 +1,41 @@
+{
+  "feature": "queue.presentation",
+  "fingerprint": "4c4b0314d7be55b1f5e54584f06fda1297d14c2586023d46d3f30aad093c4a8c",
+  "reviewer": "Codex 獨立審查代理 /root/capacity_flow_review",
+  "verdict": "pass",
+  "findings": [],
+  "newly_read_paths": [
+    "docs/flow-manifest.json",
+    "docs/flows/README.md",
+    "uav-web/frontend/appearance.css",
+    "uav-web/frontend/index.html",
+    "docs/flows/queue.presentation.mmd"
+  ],
+  "evidence": [
+    "獨立對照上一版 be5e2c5e3f5678c4aa6d16056b0b2f1bc3b98ba9 與本次候選 ede23f5bf1969b5423cbe641784e5efd0f6aab35 的完整 git diff。只有外觀 CSS、兩份流程文件和 CSS 摘要值變動。",
+    "新版面板、容量表與摘要按鈕使用一組陰影與漸層。作用中頁籤與被按下的篩選具獨立選中樣式，已核對 CSS 層疊和同名 DOM。2D 色帶繪製、外觀記憶、容量更新和 TUI 程式維持相同。",
+    "候選 Node 外觀、NAS、暫存和 web_ui 測試 PASS。",
+    "/tmp/uav-ui-capacity.DDNzp1/preview-final/browser-result.json",
+    "同候選 Chromium 實測 20 px 色帶、3D 切換、容量更新、規則、作用中導覽／狀態按鈕的粉紅邊線與兩種外觀跨程序重開。",
+    "/tmp/uav-ui-capacity.DDNzp1/preview-final/summary-new-mobile.png",
+    "準備端另驗證 Ink npm test 3 項與 Pixi 圖表測試 PASS。比對這兩項的執行碼與鎖定依賴在本次增量中原封不動。"
+  ],
+  "limitations": [
+    "瀏覽實測使用 Chromium。外部獨立視覺審查另行保存。"
+  ],
+  "additional_reads": [
+    {
+      "path": "/tmp/uav-ui-capacity.DDNzp1/check-2p5d.cjs",
+      "reason": "核對同校驗版本的外觀、容量、篩選及顯示高度斷言。"
+    }
+  ],
+  "reused_evidence": [
+    {
+      "path": "/tmp/uav-ui-capacity.DDNzp1/independent-flow.json",
+      "candidate": "be5e2c5e3f5678c4aa6d16056b0b2f1bc3b98ba9",
+      "fingerprint": "4be2d70f4044f087a5378e2eaeb2428d1916702da52446f5f3253b3130a000b6",
+      "reason": "同一位獨立審查者延續上一版本，核對實際增量差異後沿用未變的流程及驗證結果。"
+    }
+  ],
+  "token_usage": "unavailable"
+}

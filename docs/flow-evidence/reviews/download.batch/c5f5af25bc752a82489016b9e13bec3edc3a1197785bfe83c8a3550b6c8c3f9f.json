@@ -1,0 +1,35 @@
+{
+  "feature": "download.batch",
+  "fingerprint": "c5f5af25bc752a82489016b9e13bec3edc3a1197785bfe83c8a3550b6c8c3f9f",
+  "reviewer": "Codex 獨立審查代理 /root/capacity_flow_review",
+  "verdict": "pass",
+  "findings": [],
+  "newly_read_paths": [
+    "docs/flow-manifest.json",
+    "docs/flows/README.md",
+    "uav-web/frontend/appearance.css",
+    "uav-web/frontend/index.html"
+  ],
+  "evidence": [
+    "獨立對照上一版 be5e2c5e3f5678c4aa6d16056b0b2f1bc3b98ba9 與本次候選 ede23f5bf1969b5423cbe641784e5efd0f6aab35 的完整 git diff。只有外觀 CSS、兩份流程文件和 CSS 摘要值變動。",
+    "新版影片卡使用有陰影的面板。選取列、對話框保留原始 DOM、焦點與操作程式，選中影片卡有明確邊線。",
+    "候選 Node 外觀、瀏覽、批次下載、手機功能選單測試 PASS。",
+    "/tmp/uav-ui-capacity.DDNzp1/preview-final/browser-result.json",
+    "同候選 Chromium 實測起始瀏覽、影片選取邊線與兩種裝置寬度。",
+    "/tmp/uav-ui-capacity.DDNzp1/preview-final/browse-mobile.png"
+  ],
+  "limitations": [
+    "批次下載跑的是專用自動化案例。"
+  ],
+  "reused_evidence": [
+    {
+      "path": "/tmp/uav-ui-capacity.DDNzp1/independent-flow.json",
+      "candidate": "be5e2c5e3f5678c4aa6d16056b0b2f1bc3b98ba9",
+      "fingerprint": "bf4b09d0c7989ba06e9342a638abacd9e4cde397debf7a44f3237f3a9e0579d8",
+      "reason": "同一位獨立審查者延續上一版本，核對實際增量差異後沿用未變的流程及驗證結果。"
+    },
+    "docs/flow-evidence/reviews/download.batch/af8d7a3bd81f168c0b058d4813c93595f0eec8e1671ce1f70fa32a27b5fc5085.json"
+  ],
+  "additional_reads": [],
+  "token_usage": "unavailable"
+}

@@ -2197,6 +2197,48 @@
       "reviewer": "Codex /root/refresh_release_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/348833f455358745ffe56254781b429a7200ee89f673de1500e52c55eba03c11.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "c5f5af25bc752a82489016b9e13bec3edc3a1197785bfe83c8a3550b6c8c3f9f",
+      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 /root/capacity_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/c5f5af25bc752a82489016b9e13bec3edc3a1197785bfe83c8a3550b6c8c3f9f.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "731d63f8177ff6c10c934e1839546a6086a34a6a30aad553ad2a5c61a514a9dc",
+      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 /root/capacity_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/731d63f8177ff6c10c934e1839546a6086a34a6a30aad553ad2a5c61a514a9dc.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "449d50e3ac43796b65d88a23d32179416a1488b341c11b6b77311b626ef86562",
+      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 /root/capacity_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/449d50e3ac43796b65d88a23d32179416a1488b341c11b6b77311b626ef86562.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "4c4b0314d7be55b1f5e54584f06fda1297d14c2586023d46d3f30aad093c4a8c",
+      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 /root/capacity_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/4c4b0314d7be55b1f5e54584f06fda1297d14c2586023d46d3f30aad093c4a8c.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "fe6f44597b68f252d8b7cdc884c5efeba4ac2c4f76bc3c524f0fd204f602bf81",
+      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 /root/capacity_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/fe6f44597b68f252d8b7cdc884c5efeba4ac2c4f76bc3c524f0fd204f602bf81.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "2337c88844c4b1045895959a2f2dde0035d704529c27a0e9334d7957b25faa2b",
+      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 /root/capacity_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/2337c88844c4b1045895959a2f2dde0035d704529c27a0e9334d7957b25faa2b.json"
     }
   ],
   "policy_inputs": [
