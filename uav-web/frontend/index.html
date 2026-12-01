@@ -303,14 +303,19 @@
       <section id="staging-panel" hidden class="space-y-2 bg-[#1a1a22] border border-[#2e2e3a] rounded-xl p-4">
         <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-semibold text-white">本機暫存空間</h3><button id="staging-refresh" type="button" onclick="refreshStaging()" class="min-h-10 px-2 text-sm text-brand-500">更新容量</button></div>
         <div class="rounded-lg bg-[#22222c] p-3 space-y-2">
-          <div class="flex flex-wrap items-baseline justify-between gap-1"><span class="text-sm text-gray-300">可用容量</span><span id="staging-capacity" class="text-lg font-semibold text-white">讀取中…</span></div>
+          <div class="flex flex-wrap items-baseline justify-between gap-1"><span class="text-sm text-gray-300">可用容量</span><span id="staging-capacity" role="status" class="text-xl font-semibold text-white">讀取中…</span></div>
           <meter id="staging-meter" hidden min="0" max="1" value="0" aria-label="暫存磁碟可用容量比例" class="w-full h-2"></meter>
           <p id="staging-status" role="status" class="text-sm text-gray-300"></p>
         </div>
-        <p class="text-sm text-gray-300">下載占用 → 儲存到目的地 → 釋放暫存</p>
-        <p class="text-xs text-gray-400">成功後釋放空間供後續任務使用；失敗時保留暫存以便重試。</p>
+        <ol aria-label="暫存使用流程" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-300">
+          <li class="rounded bg-[#22222c] px-2 py-1">下載占用</li>
+          <li><span aria-hidden="true" class="mr-2 text-gray-500">→</span><span class="inline-block rounded bg-[#22222c] px-2 py-1">儲存到目的地</span></li>
+          <li><span aria-hidden="true" class="mr-2 text-gray-500">→</span><span class="inline-block rounded bg-emerald-950/60 px-2 py-1 text-emerald-200">釋放給下一筆</span></li>
+        </ol>
         <p id="staging-result" role="status" class="text-sm text-emerald-300"></p>
         <details class="text-xs text-gray-400"><summary class="cursor-pointer py-1">暫存規則與清理說明</summary>
+          <p id="staging-path" class="mt-2 break-all"></p>
+          <p class="mt-2">一般下載存妥後清理該筆暫存。暫停或失敗會保留片段供續傳，強制合併也會保留原片段。</p>
           <p class="mt-2">空間不足的任務會等待，空間恢復後自動繼續。開工前至少需有 1 GiB 可用，實際影片可能需要更多空間。小型暫存磁碟一次只執行一個使用暫存區的任務。</p>
           <p class="mt-2">只列出可確認歸屬且可安全清理的失敗暫存；受保護或找不到的目錄不會列出。既有任務保留建立時的暫存路徑。</p>
         </details>
@@ -775,6 +780,7 @@
       const panel = document.getElementById('staging-panel');
       const capacity = document.getElementById('staging-capacity');
       const meter = document.getElementById('staging-meter');
+      const pathLabel = document.getElementById('staging-path');
       const result = document.getElementById('staging-result');
       const list = document.getElementById('staging-failed');
       try {
@@ -786,9 +792,9 @@
         capacity.textContent = data.enabled ? `${free}${hasMeter ? ` / ${NasSettings.formatSize(data.total_bytes)}` : ''}` : '未設定';
         meter.hidden = !hasMeter;
         if (hasMeter) meter.value = Math.min(1, data.available_bytes / data.total_bytes);
-        meter.className = `w-full h-2 ${data.waiting_count ? 'accent-amber-400' : 'accent-emerald-400'}`;
-        status.className = `text-sm break-all ${data.waiting_count ? 'text-amber-300' : 'text-gray-300'}`;
-        status.textContent = data.enabled ? `已儲存路徑：${data.path}；可用空間：${free}；${data.waiting_count} 個任務等待暫存空間` : `未設定本機暫存區；${data.waiting_count} 個任務等待暫存空間`;
+        pathLabel.textContent = data.enabled ? `已儲存路徑：${data.path}` : '未設定本機暫存區';
+        status.className = `text-sm ${data.waiting_count ? 'text-amber-300' : 'text-gray-300'}`;
+        status.textContent = `${data.waiting_count} 個任務等待暫存空間`;
         list.replaceChildren();
         if (!data.failed.length) { list.textContent = data.waiting_count ? '沒有可清理的失敗任務。請釋放等待任務所在磁碟的空間或擴充磁碟。' : '沒有可清理的失敗任務。'; return; }
         for (const item of data.failed) {
@@ -828,7 +834,7 @@
           retry.onclick = () => updateTask('retry', '已排入重試；空間不足時會等候。');
           row.append(label, retry, clear); list.append(row);
         }
-      } catch (error) { if (version === stagingRefreshVersion) { status.textContent = `無法讀取暫存空間：${error.message}`; capacity.textContent = '無法取得'; meter.hidden = true; list.replaceChildren(); } }
+      } catch (error) { if (version === stagingRefreshVersion) { status.textContent = `無法讀取暫存空間：${error.message}`; capacity.textContent = '無法取得'; meter.hidden = true; pathLabel.textContent = ''; list.replaceChildren(); } }
     }
 
     // Tabs switching
