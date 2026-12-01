@@ -1560,6 +1560,41 @@
       "reviewer": "Codex /root/remux_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/f52385271d5d41c3bb981a8290d7e47c9a046a1225f1cf167874b2419ef1c829.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "ab59fbcf4c93881fcbce33bb93822743a822bd71c6a4452a59c4df975e996a5a",
+      "reviewer": "Codex /root/staging_deploy_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/ab59fbcf4c93881fcbce33bb93822743a822bd71c6a4452a59c4df975e996a5a.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "25a7de41a372c259a11b01acd47a93d9a780b3761a5af9729331710479cc2542",
+      "reviewer": "Codex /root/staging_deploy_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/25a7de41a372c259a11b01acd47a93d9a780b3761a5af9729331710479cc2542.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "092cb82ead883b73f0a383308473ec21536369f2553b7cb99cf35cdedb04e091",
+      "reviewer": "Codex /root/staging_deploy_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/092cb82ead883b73f0a383308473ec21536369f2553b7cb99cf35cdedb04e091.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "0022eb55c196fb51d915e29995c606da4752103bb922e57b25ea8099d0577282",
+      "reviewer": "Codex /root/staging_deploy_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/0022eb55c196fb51d915e29995c606da4752103bb922e57b25ea8099d0577282.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "4eff17ddd0860b112137e394978e8b5e0a582ab382461e994a8acfb16d64194c",
+      "reviewer": "Codex /root/staging_deploy_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/4eff17ddd0860b112137e394978e8b5e0a582ab382461e994a8acfb16d64194c.json"
     }
   ],
   "policy_inputs": [
