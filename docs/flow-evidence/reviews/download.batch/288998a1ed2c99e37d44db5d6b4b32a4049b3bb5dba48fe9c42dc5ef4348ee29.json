@@ -1,0 +1,52 @@
+{
+  "feature": "download.batch",
+  "fingerprint": "288998a1ed2c99e37d44db5d6b4b32a4049b3bb5dba48fe9c42dc5ef4348ee29",
+  "verdict": "pass",
+  "findings": [],
+  "newly_read_paths": [
+    "docs/flows/download.batch.mmd",
+    "docs/flows/contracts.md",
+    "src/uav_downloader/daemon/server.py"
+  ],
+  "conclusion": "批次入口、目的地覆核、提交去重、待重試請求及取消流程保留。daemon 新增的暫存動作是獨立分支。候選正式 Web 容器的選取與預覽、隔離 SMB 的追加、去重、取消與覆寫保護均通過。",
+  "reused_evidence": [
+    "PR #49 的 download.batch 獨立審查 fe135036…；本次與該版比較，應用程式及下載測試內容一致。"
+  ],
+  "reviewer": "/root/integration_flow",
+  "candidate": "9d5d38a4d85a8feafb83fce41762a159b5ee11a4",
+  "base": "343a54512b067d75b69928730489c6f632eef33b",
+  "patch_id": "3e792b63106834b2d64fcc3d3c51366948fa087d",
+  "verification": {
+    "review_parentage": "master、PR #49 及指定的 9 個 PR 頭均為候選的祖先。",
+    "candidate_patch": "git diff --check 通過；git patch-id --stable 與指定值一致。",
+    "merge_resolution": "git merge-tree 顯示的應用衝突僅在 TaskManager、M3U8 及測試。核對所有應用衝突，合併結果程式、測試與 PR #49 一致。兩父版本 manifest 列出的審查紀錄全數保留。",
+    "flow_checker_unit_tests": "27 passed",
+    "deployment_focused": "100 passed",
+    "candidate_application_regressions": "424 passed",
+    "candidate_web_container": "PASS（手機操作、選取、對話框及桌面控制）",
+    "candidate_smb_container": "PASS（追加、並行讀寫、取消、覆寫、MP4 封裝與字幕來源／發布）",
+    "flow_check": "五個指紋重算一致，本提交仍待將本次獨立審查登記到交付版本。登記前 check 依預期回報缺少 download.batch 的新指紋。"
+  },
+  "additional_reads": [
+    {
+      "path": "scripts/deploy_remote.py",
+      "reason": "確認唯讀預檢及受鎖實際部署之間，關鍵映像 ID、防止並行切換與恢復紀錄仍受保護。"
+    },
+    {
+      "path": "scripts/deploy_artifact.py",
+      "reason": "知識圖為主工作區索引，符號圖缺少主分支新增的封存驗證。以隔離候選版直接核對 OCI 引用、封存 SHA-256、Docker 載入、映像 ID 與容器建立。"
+    },
+    {
+      "path": "src/uav_downloader/daemon/task_manager.py",
+      "reason": "以三方衝突及基準差異核對進度回呼、暫存限流、重啟重列和寫滿停止自動重試。"
+    },
+    {
+      "path": "src/uav_downloader/sites/base.py",
+      "reason": "以三方衝突核對封裝儲存錯誤分類和片段補抓階段仍使用既有成功及釋放路徑。"
+    }
+  ],
+  "limitations": [
+    "此結論限於候選內容和隔離測試。整合版正式 CI、獨立視覺驗收及遠端正式部署由各自流程確認。"
+  ],
+  "token_usage": "unavailable"
+}

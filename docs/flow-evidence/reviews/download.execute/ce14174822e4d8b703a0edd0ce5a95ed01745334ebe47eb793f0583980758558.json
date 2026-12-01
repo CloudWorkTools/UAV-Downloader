@@ -1,0 +1,42 @@
+{
+  "feature": "download.execute",
+  "fingerprint": "ce14174822e4d8b703a0edd0ce5a95ed01745334ebe47eb793f0583980758558",
+  "reviewer": "Codex /root/candidate_review",
+  "verdict": "pass",
+  "base": "8972b8141fbeb6ffaf6ad96cd362a81b2a53addc",
+  "candidate": "968c9605f2cb7652f5b8ab3f5a44d30bb26455b8",
+  "findings": [],
+  "evidence": [
+    "TaskManager._run_task 將階段回呼交給 task.set_phase。_mergeMp4Chunks 以成功串接的片段數回報進度，切換至封裝及儲存時將階段計數重設。",
+    "renderTasks 僅在合併片段階段用階段計數算百分比，封裝與儲存渲染不定量進度。強制合併依自己的狀態與階段顯示，完成後移除進度條。與流程圖、README 及操作說明一致。",
+    "合成測試紀錄與截圖對上候選提交，包含片段進度、封裝、儲存、完成及未發布成品的封裝失敗。",
+    "獨立執行 node tests/task_menu.cjs 在候選通過，新測試套到基準前端時在自動合併片段進度斷言失敗。"
+  ],
+  "limitations": [
+    "實際操作證據來自本機合成素材。未操作正式環境、NAS 或字幕服務。",
+    "系統 Python 缺 Tree-sitter 套件，沿用準備端 impact.json 指紋。"
+  ],
+  "newly_read_paths": [
+    "README.md",
+    "CONTRIBUTING.md",
+    "docs/flows/download.execute.mmd",
+    "docs/web-ui.md",
+    "src/uav_downloader/daemon/task_manager.py",
+    "src/uav_downloader/sites/base.py",
+    "tests/task_menu.cjs",
+    "../proof/drive.json",
+    "../failure-proof/drive.json"
+  ],
+  "reused_evidence": [
+    "同輪的候選差異、流程 manifest、共用契約與 renderTasks",
+    "../impact.json 的 download.execute 指紋",
+    "逐張檢視的六張候選截圖"
+  ],
+  "additional_reads": [
+    "task_manager.py 的重試、失敗、取消與完成附近程式，用於核對進度顯示與成品發布的先後順序。",
+    "renderBackendActivity 及手機人像相關的基準差異，用於確認底部摘要遮擋的範圍。"
+  ],
+  "token_usage": {
+    "status": "unavailable"
+  }
+}

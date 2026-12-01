@@ -143,7 +143,7 @@ def test_deployment_promotes_tested_app_and_only_updates_services_explicitly(mon
         return SimpleNamespace(returncode=0)
     monkeypatch.setattr(deploy.subprocess, 'run', run)
     monkeypatch.setattr(deploy, 'check_ci', lambda *a: '123')
-    monkeypatch.setattr(deploy, 'remote_deployed_image', lambda ssh: '-')
+    monkeypatch.setattr(deploy, 'remote_preflight', lambda ssh, config: '-')
     deploy.main()
     assert not any('Dockerfile.web' in args or 'Dockerfile.web-tests' in args for args in calls)
     assert not any(args[:2] == ['bash', 'scripts/check_web_container.sh'] for args in calls)
@@ -175,11 +175,29 @@ def test_invalid_ci_image_blocks_all_remote_operations(monkeypatch):
     def invalid(*args):
         raise RuntimeError('image archive checksum mismatch')
     monkeypatch.setattr(deploy, 'load_ci_image', invalid, raising=False)
-    monkeypatch.setattr(deploy, 'remote_deployed_image', lambda ssh: calls.append('remote-read'))
+    monkeypatch.setattr(deploy, 'remote_preflight', lambda ssh, config: '-')
     monkeypatch.setattr(deploy.subprocess, 'run', lambda args, **kw: calls.append(args) or SimpleNamespace(returncode=0))
     with pytest.raises(RuntimeError, match='checksum'):
         deploy.main()
     assert not calls
+
+
+def test_storage_probe_uses_small_staging_sample_and_full_destination_sample(monkeypatch, tmp_path):
+    from uav_downloader.core import storage
+    monkeypatch.setenv('CONFIG_DIR', str(tmp_path))
+    staging, destination = tmp_path / 'staging', tmp_path / 'videos'
+    (tmp_path / 'ui_prefs.json').write_text(json.dumps({
+        'staging_dir': str(staging), 'download_dir': str(destination)}))
+    writes = []
+    original_write = storage._StorageFile.write
+
+    def record_write(stream, data):
+        writes.append((Path(stream.path).parent.parent, len(data)))
+        return original_write(stream, data)
+
+    monkeypatch.setattr(storage._StorageFile, 'write', record_write)
+    exec(deploy.STORAGE_PROBE, {})
+    assert writes == [(staging, 4096), (destination, len(b'video-storage-probe\0') * 4096)]
 
 
 def test_container_storage_probe_uses_effective_settings_and_cleans_files(monkeypatch, tmp_path, capsys):
@@ -594,6 +612,7 @@ def test_ci_rejection_precedes_all_remote_or_build_operations(monkeypatch):
         return json.dumps(dict(head_sha='other', status='completed', conclusion='success', path='.github/workflows/web-check.yml'))
     monkeypatch.setattr(deploy.subprocess, 'check_output', output)
     monkeypatch.setattr(deploy.subprocess, 'run', lambda args, **kw: calls.append(args))
+    monkeypatch.setattr(deploy, 'remote_preflight', lambda ssh, config: '-')
     with pytest.raises(RuntimeError, match='same-HEAD'):
         deploy.main()
     assert calls == []
@@ -736,3 +755,109 @@ def test_running_container_image_identity_mismatch_rolls_back(monkeypatch, tmp_p
     assert calls[-3:] == [['docker', 'rm', '-f', 'uav-downloader'],
                           ['docker', 'rename', 'uav-downloader-previous', 'uav-downloader'],
                           ['docker', 'start', 'uav-downloader']]
+
+
+def test_preflight_observes_without_writing_and_aggregates_unknown_status(monkeypatch, tmp_path, capsys):
+    import io
+    import urllib.request
+    from types import SimpleNamespace
+    staging = tmp_path / 'staging'
+    staging.mkdir()
+    (tmp_path / 'config').mkdir()
+    (tmp_path / 'config' / 'ui_prefs.json').write_text(json.dumps({'staging_dir': str(staging)}))
+    (tmp_path / '.deployment-queue.json').write_text(json.dumps({'resume_ids': ['secret']}))
+    info = [{'Config': {'Image': 'uav-downloader:' + 'a' * 40}, 'Mounts': [
+        {'Source': str(staging), 'Destination': str(staging), 'RW': True}]}]
+    monkeypatch.setattr(deploy.subprocess, 'check_output', lambda args, **kw:
+        json.dumps(info) if 'inspect' in args else 'uav-downloader\n')
+    monkeypatch.setattr(urllib.request, 'build_opener', lambda *a: SimpleNamespace(open=lambda *a, **kw:
+        io.BytesIO(b'{"tasks":[{"status":"pending","url":"secret"},{"status":"private"}]}')))
+    monkeypatch.setattr(sys, 'argv', ['preflight', str(tmp_path), '127.0.0.1', '8080', str(staging)])
+    before = sorted(str(p.relative_to(tmp_path)) for p in tmp_path.rglob('*'))
+    exec(deploy.REMOTE_PREFLIGHT, {})
+    result = json.loads(capsys.readouterr().out)
+    assert result['queue'] == {'pending': 1, 'unknown': 1}
+    assert result['recovery_pending'] == 1 and result['journal'] and result['mount'] == 'mounted' and result['source'] == 'present'
+    assert result['available_bytes'] > 0
+    assert sorted(str(p.relative_to(tmp_path)) for p in tmp_path.rglob('*')) == before
+
+
+def test_preflight_command_needs_no_git_or_ci(monkeypatch):
+    monkeypatch.setattr(sys, 'argv', ['deploy_remote.py', '--preflight'])
+    monkeypatch.setattr(deploy, 'load_config', lambda: dict(host='192.0.2.10', user='operator', port=8080, remote_dir='/service'))
+    calls = []
+    monkeypatch.setattr(deploy, 'remote_preflight', lambda ssh, config: calls.append((ssh, config)))
+    monkeypatch.setattr(deploy.subprocess, 'check_output', lambda *a, **kw: pytest.fail('unexpected command'))
+    deploy.main()
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize('existing,planned,expected', [
+    (False, True, 'first deployment'),
+    (True, False, 'missing current mount'),
+    (True, True, 'missing current mount; planned change'),
+])
+def test_preflight_distinguishes_first_deployment_and_mount_changes(monkeypatch, tmp_path, capsys, existing, planned, expected):
+    import urllib.request
+    from types import SimpleNamespace
+    (tmp_path / 'config').mkdir()
+    (tmp_path / 'config' / 'ui_prefs.json').write_text(json.dumps({'staging_dir': '/missing/current'}))
+    info = [{'Config': {'Image': 'app:test'}, 'Mounts': []}]
+    monkeypatch.setattr(deploy.subprocess, 'check_output', lambda args, **kw:
+        json.dumps(info) if 'inspect' in args else ('uav-downloader\n' if existing else ''))
+    def unavailable(*args, **kwargs):
+        raise OSError('private URL')
+    monkeypatch.setattr(urllib.request, 'build_opener', lambda *a: SimpleNamespace(open=unavailable))
+    monkeypatch.setattr(sys, 'argv', ['preflight', str(tmp_path), '127.0.0.1', '8080', '/missing/new' if planned else ''])
+    exec(deploy.REMOTE_PREFLIGHT, {})
+    output = capsys.readouterr().out
+    result = json.loads(output)
+    assert result['mount'] == expected and result['source'] == 'missing'
+    assert result['queue'] == ('unavailable' if existing else None)
+    assert 'private URL' not in output
+
+
+@pytest.mark.parametrize('planned,read_only', [(False, False), (True, False), (False, True)])
+def test_preflight_resolves_deepest_covering_mount_and_statuses(monkeypatch, tmp_path, capsys, planned, read_only):
+    import io
+    import urllib.request
+    from types import SimpleNamespace
+    (tmp_path / 'config').mkdir()
+    mount_target = tmp_path / 'target'
+    configured = str(mount_target / 'staging')
+    (tmp_path / 'config' / 'ui_prefs.json').write_text(json.dumps({'staging_dir': configured}))
+    source = tmp_path / 'actual'
+    (source / 'staging').mkdir(parents=True)
+    info = [{'Config': {'Image': 'app:test'}, 'Mounts': [
+        {'Source': '/wrong', 'Destination': '/', 'RW': True},
+        {'Source': str(source), 'Destination': str(mount_target), 'RW': not read_only}]}]
+    monkeypatch.setattr(deploy.subprocess, 'check_output', lambda args, **kw:
+        json.dumps(info) if 'inspect' in args else 'uav-downloader\n')
+    statuses = ['publishing', 'subtitles', 'pausing', 'cancelling']
+    payload = json.dumps({'tasks': [{'status': value} for value in statuses]}).encode()
+    monkeypatch.setattr(urllib.request, 'build_opener', lambda *a: SimpleNamespace(open=lambda *a, **kw: io.BytesIO(payload)))
+    monkeypatch.setattr(sys, 'argv', ['preflight', str(tmp_path), '127.0.0.1', '8080', configured if planned else ''])
+    exec(deploy.REMOTE_PREFLIGHT, {})
+    result = json.loads(capsys.readouterr().out)
+    assert result['mounted_source'] == str(source / 'staging')
+    if planned:
+        assert result['source'] == 'missing' and result['available_bytes'] is None
+    else:
+        assert result['source'] == 'present' and result['available_bytes'] > 0
+    assert result['mount'] == ('mounted read-only' if read_only else 'mounted') + ('; planned change' if planned else '')
+    assert result['queue'] == {status: 1 for status in statuses}
+
+
+def test_preflight_reports_exact_read_only_mount(monkeypatch, tmp_path, capsys):
+    import urllib.request
+    from types import SimpleNamespace
+    (tmp_path / 'config').mkdir()
+    (tmp_path / 'config' / 'ui_prefs.json').write_text(json.dumps({'staging_dir': str(tmp_path)}))
+    info = [{'Config': {'Image': 'app:test'}, 'Mounts': [
+        {'Source': str(tmp_path), 'Destination': str(tmp_path), 'RW': False}]}]
+    monkeypatch.setattr(deploy.subprocess, 'check_output', lambda args, **kw:
+        json.dumps(info) if 'inspect' in args else 'uav-downloader\n')
+    monkeypatch.setattr(urllib.request, 'build_opener', lambda *a: SimpleNamespace(open=lambda *a, **kw: (_ for _ in ()).throw(OSError())))
+    monkeypatch.setattr(sys, 'argv', ['preflight', str(tmp_path), '127.0.0.1', '8080', str(tmp_path)])
+    exec(deploy.REMOTE_PREFLIGHT, {})
+    assert json.loads(capsys.readouterr().out)['mount'] == 'mounted read-only'

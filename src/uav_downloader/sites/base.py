@@ -2,6 +2,7 @@
 # coding: utf-8
 
 import platform
+import errno
 import html
 import os
 import re
@@ -607,7 +608,9 @@ def remux_to_mp4(merged_ts, out_mp4, workdir, cancelled, *, progress=None):
         r'device not connected|error (?:writing|closing)|'
         r'failed to (?:write|flush)', tail, re.IGNORECASE)
     if storage_failure:
-        raise StorageWriteError(out_mp4, OSError(tail.strip()))
+        raise StorageWriteError(out_mp4, OSError(
+            errno.ENOSPC if re.search(r'no space left|disk (?:is )?full', tail, re.IGNORECASE) else errno.EIO,
+            tail.strip()))
     print(f'[合成] ffmpeg 重新封裝失敗 rc={proc.returncode}: {tail}', flush=True)
     return False
 
@@ -1000,9 +1003,13 @@ class M3U8Crawler:
         try:
             response = _http_get(url, self._m3u8_headers(), timeout=25)
             if response.status_code != 200:
+                with self._speed_lock:
+                    self._segment_failure = f'HTTP {response.status_code}' if isinstance(response.status_code, int) and 100 <= response.status_code <= 599 else 'HTTP 錯誤'
                 return False
             content_ts = response.content
             if not content_ts:
+                with self._speed_lock:
+                    self._segment_failure = '空白片段'
                 return False
             if self._key_content:
                 cipher = self._make_cipher(seq_num)
@@ -1012,6 +1019,8 @@ class M3U8Crawler:
             # before AES decryption would discard every valid segment.
             content_ts = self._transform_segment(content_ts)
             if not _is_valid_ts_segment(content_ts):
+                with self._speed_lock:
+                    self._segment_failure = '片段格式錯誤'
                 return False
             speed_limiter.acquire(len(content_ts))
             # Publish only fully written segments. A disk error must not
@@ -1040,12 +1049,23 @@ class M3U8Crawler:
                 if self._progress_callback:
                     total = len(self._tsList)
                     self._progress_callback(total - remain, total, speed)
+                if getattr(self, '_segment_retry_round', 1) > 1 and remain:
+                    self._report_segment_retry(remain)
             return True
         except StorageWriteError as exc:
             self._storage_error = exc
             raise
         except Exception:
+            with self._speed_lock:
+                self._segment_failure = '連線或片段處理錯誤'
             return False
+
+    def _report_segment_retry(self, remaining, exhausted=False):
+        stage = getattr(self, '_stage_callback', None)
+        if stage:
+            reason = getattr(self, '_segment_failure', None) or getattr(self, '_segment_previous_failure', None) or '原因不明'
+            label = '下載片段失敗' if exhausted else f'下載片段重試 {self._segment_retry_round}/{self._segment_retry_max_rounds}'
+            stage(f'{label}，剩餘 {remaining} 個（{reason}）')
 
     def _startCrawl(self):
         self._storage_error = None
@@ -1067,9 +1087,16 @@ class M3U8Crawler:
         retry_max_delay = max(retry_base_delay, float(getattr(
             self, '_segment_retry_max_delay',
             getattr(self, 'segment_retry_max_delay', 6.0))))
+        self._segment_retry_max_rounds = max_rounds
+        self._segment_failure = None
+        self._segment_previous_failure = None
         for round_num in range(1, max_rounds + 1):
             if not self._pending_set or self._cancel_job:
                 break
+            self._segment_retry_round = round_num
+            if round_num > 1:
+                self._report_segment_retry(len(self._pending_set))
+            self._segment_failure = None
             tasks = list(self._pending_set)
             with concurrent.futures.ThreadPoolExecutor(max_workers=self._max_workers) as executor:
                 self._t2_executor = executor
@@ -1078,6 +1105,13 @@ class M3U8Crawler:
             still_pending = len(self._pending_set)
             if still_pending == 0:
                 break
+            if not self._cancel_job:
+                self._segment_previous_failure = self._segment_failure or self._segment_previous_failure
+                if round_num < max_rounds:
+                    self._segment_retry_round = round_num + 1
+                    if self._progress_callback:
+                        self._progress_callback(total - still_pending, total, 0)
+                self._report_segment_retry(still_pending, exhausted=round_num == max_rounds)
             if round_num < max_rounds:
                 print(f'\n重試第 {round_num} 次，剩餘 {still_pending} 片段...', flush=True)
                 if not self._cancel_job:

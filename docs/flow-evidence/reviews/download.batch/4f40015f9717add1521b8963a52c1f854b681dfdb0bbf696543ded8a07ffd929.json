@@ -1,0 +1,37 @@
+{
+  "feature": "download.batch",
+  "fingerprint": "4f40015f9717add1521b8963a52c1f854b681dfdb0bbf696543ded8a07ffd929",
+  "reviewer": "Codex /root/candidate_review",
+  "verdict": "pass",
+  "base": "8972b8141fbeb6ffaf6ad96cd362a81b2a53addc",
+  "candidate": "968c9605f2cb7652f5b8ab3f5a44d30bb26455b8",
+  "findings": [],
+  "evidence": [
+    "候選差異僅調整 renderTasks 的任務卡進度呈現。批次成功後仍依任務 ID 合併快照、更新清單並關閉視窗。",
+    "批次圖與契約記錄的預覽、取消、成功回應、同一請求重試與清除勾選邊界仍符合受影響的程式碼。",
+    "獨立執行 node tests/download_batch.cjs 通過，涵蓋視窗、取消、過時預覽、覆寫、重試及重複提交。"
+  ],
+  "limitations": [
+    "審查範圍為候選差異與直接相鄰的批次提交及顯示邊界。",
+    "候選暫存工作樹未建立程式索引，直接核對候選檔案。系統 Python 缺 Tree-sitter 套件，沿用準備端已產出的 impact.json 指紋。"
+  ],
+  "newly_read_paths": [
+    "docs/agents/review-efficiency.md",
+    "docs/agents/flow-docs-sync.md",
+    "docs/flow-manifest.json",
+    "docs/flows/README.md",
+    "docs/flows/contracts.md",
+    "docs/flows/download.batch.mmd",
+    "uav-web/frontend/index.html",
+    "uav-web/frontend/download-batch.js"
+  ],
+  "reused_evidence": [
+    "../impact.json 的候選差異範圍及 download.batch 指紋"
+  ],
+  "additional_reads": [
+    "download-batch.js 的成功與重試分支，用於核對 renderTasks 的上游呼叫點。"
+  ],
+  "token_usage": {
+    "status": "unavailable"
+  }
+}

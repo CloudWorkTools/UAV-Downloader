@@ -1,0 +1,49 @@
+{
+  "feature": "download.execute",
+  "fingerprint": "43a25534d9a8188e90463b254e3a1df9d7e118145cfddb85d473fe6397818f5a",
+  "reviewer": "Codex /root/remux_review",
+  "verdict": "pass",
+  "base": "15c4150d4aceaef2174afa34566e091871a90142",
+  "candidate": "fcc5fafe342966dc079c9ddd452c1c733665085a",
+  "findings": [],
+  "limitations": [
+    "瀏覽器證據使用本機合成素材，SMB 使用測試伺服器。未操作正式環境、實體 NAS、Windows 或上游影片站。",
+    "候選工作目錄沒有獨立程式索引，主工作區索引只用於定位。以候選原始碼及測試核對呼叫點。"
+  ],
+  "evidence": [
+    "本機解析完整的 FFmpeg 片長與 out_time_us 行，保留未完成行，跳過未知值，去除下降及重複進度，最多回報 99%。沒有片長或回報時維持不定量進度。",
+    "SMB 以原始影音封包的 DTS、time base、片長及起點估算，成功 mux 後才發送遞增百分比。原有串流、音訊修正、取消檢查與輸出關閉仍適用。",
+    "強制合併維持原呼叫方式和階段計數，未註冊回呼的呼叫者維持原 FFmpeg 參數及 SMB 呼叫方式。",
+    "一般下載封裝失敗保留下載片段。候選只在成功且未取消後移動暫存成品，再發布 .part。任務管理員也只在完成目的地步驟後標記已完成。",
+    "獨立執行 tests/test_storage_failures.py 共 16 通過、tests/test_smb_storage.py -k 'remux or hls_merge' 共 15 通過、node tests/task_menu.cjs 通過。以實際 FFmpeg 及合成串流另測取消，收到 11% 後在 0.90 秒返回失敗。",
+    "流程圖 ATTEMPT 及說明記錄估算百分比與不定量狀態，映射納入 SMB 來源，測試屬於同一功能。"
+  ],
+  "newly_read_paths": [
+    "docs/agents/review-efficiency.md",
+    "docs/agents/flow-docs-sync.md",
+    "GLOSSARY.md",
+    "docs/flow-manifest.json",
+    "docs/flows/download.execute.mmd",
+    "README.md",
+    "docs/web-ui.md",
+    "src/uav_downloader/sites/base.py",
+    "src/uav_downloader/core/smb_storage.py",
+    "uav-web/frontend/index.html",
+    "tests/task_menu.cjs",
+    "tests/test_smb_storage.py",
+    "tests/test_storage_failures.py"
+  ],
+  "additional_reads": [
+    "src/uav_downloader/daemon/task_manager.py：核對階段欄位、重試與完成發布順序。",
+    "src/uav_downloader/daemon/download_files.py：核對強制合併既有呼叫及取消、發布順序。",
+    "src/uav_downloader/core/storage.py：核對本機日誌讀寫例外的包裝方式。",
+    "src/uav_downloader/sites/supjav.py：核對 HLS 與直接下載分流。候選已無主工作區舊索引指向的 direct.py，依候選呼叫點為準。"
+  ],
+  "reused_evidence": [
+    "../remux-proof/drive.json 與 ../drive_remux.cjs：同一候選在真實瀏覽器顯示約 14% 及 56%，隨後進入不定量儲存階段，最終輸出可解碼的 100 幀 MP4。",
+    "../remux-failure-proof/drive.json：同一候選封裝失敗，目的地未發布 MP4。"
+  ],
+  "token_usage": {
+    "status": "unavailable"
+  }
+}

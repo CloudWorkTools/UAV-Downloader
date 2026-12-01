@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import errno
 import json
 import logging
 import os
+import re
+import shutil
 from pathlib import Path
 import threading
 import time
@@ -22,10 +25,13 @@ from uav_downloader.core.history import get_history_manager
 from uav_downloader.core.media_errors import MediaRemuxError, safe_media_message
 from uav_downloader.core.storage import SMB_PATH_ROOT, StorageWriteError, storage_fs, probe_destination
 from uav_downloader.core.video_identity import site_from_url
-from uav_downloader.sites.base import MirrorsBlockedError
+from uav_downloader.sites.base import DownloadIncompleteError, MirrorsBlockedError
 
 _DOWNLOAD_RETRY_LIMIT = 5
 _DOWNLOAD_RETRY_DELAY = 2.0
+_STAGING_FLOOR = 1024 ** 3
+_STAGING_SMALL_VOLUME = 16 * 1024 ** 3
+_STAGING_WAIT = "等待暫存空間"
 
 
 @dataclass
@@ -174,7 +180,9 @@ class TaskManager:
                     task.set_phase('服務重啟中斷強制合併，已保留原片段')
                 if task.status == 'pausing':
                     task.status = 'paused'
-                if task.status not in ("completed", "skipped", "cancelled", "failed", "paused"):
+                if task.status == "pending" and task.phase == _STAGING_WAIT:
+                    self._queue.append(task.task_id)
+                elif task.status not in ("completed", "skipped", "cancelled", "failed", "paused"):
                     task.status = "failed"
                     task.error = "服務重啟中斷，未完成；請重新下載"
                     task.updated_at = datetime.now(timezone.utc).isoformat()
@@ -513,6 +521,120 @@ class TaskManager:
         self.start_dispatcher()
         return True
 
+    def _staging_workspace(self, task):
+        if (not isinstance(task.files, DownloadFiles) or task.cleanup_unverified
+                or task.files.published or task.remote_files
+                or task.folder_policy == 'overwrite' or task.force_merged_file
+                or (task.nas_settings.get('enabled') and task.nas_settings.get('mode', 'upload') == 'upload')):
+            return None
+        return self._staging_workspace_identity(task)
+
+    def _staging_workspace_identity(self, task):
+        if not task.staging_dir or not isinstance(task.files, DownloadFiles):
+            return None
+        root = os.path.abspath(task.staging_dir)
+        path = os.path.abspath(task.files.workdir)
+        if (os.path.dirname(path) != root or not os.path.basename(path).startswith(f'.uav-{task.task_id}-')
+                or os.path.islink(root) or os.path.islink(path) or not os.path.isdir(path)
+                or os.path.realpath(path) != path or os.path.ismount(path)):
+            return None
+        return path
+
+    @staticmethod
+    def _workspace_bytes(path, segments_only=False):
+        total = 0
+        device = os.stat(path, follow_symlinks=False).st_dev
+        for root, dirs, files in os.walk(path, followlinks=False):
+            if any(os.path.islink(os.path.join(root, name))
+                   or os.stat(os.path.join(root, name), follow_symlinks=False).st_dev != device
+                   for name in dirs + files):
+                raise ValueError('暫存目錄包含符號連結或其他磁碟，無法安全處理')
+            for name in files:
+                if not segments_only or re.fullmatch(r'[0-9]{6,}\.mp4', name):
+                    total += os.stat(os.path.join(root, name), follow_symlinks=False).st_size
+        return total
+
+    @staticmethod
+    def _staging_existing_path(path):
+        path = os.path.abspath(path)
+        while True:
+            try:
+                os.stat(path)
+                return path
+            except FileNotFoundError:
+                parent = os.path.dirname(path)
+                if parent == path:
+                    raise
+                path = parent
+
+    def _staging_admit(self, task):
+        if not task.staging_dir or task.subtitles_only:
+            return True
+        try:
+            path = self._staging_existing_path(task.staging_dir)
+            usage = shutil.disk_usage(path)
+            device = os.stat(path).st_dev
+            needed = _STAGING_FLOOR
+            workspace = self._staging_workspace_identity(task) if usage.free >= needed else None
+            if workspace:
+                needed += 2 * self._workspace_bytes(workspace, segments_only=True)
+            busy = False
+            if usage.free >= needed and usage.total <= _STAGING_SMALL_VOLUME:
+                for other in self._active.values():
+                    if other.staging_dir and not other.subtitles_only:
+                        try:
+                            busy = os.stat(self._staging_existing_path(other.staging_dir)).st_dev == device
+                        except OSError:
+                            continue
+                        if busy:
+                            break
+            if usage.free >= needed and not busy:
+                return True
+        except (OSError, ValueError):
+            pass
+        if task.phase != _STAGING_WAIT:
+            task.set_phase(_STAGING_WAIT)
+        return False
+
+    def staging_status(self):
+        path = config._load_prefs().get('staging_dir', '')
+        available = None
+        if path:
+            try:
+                available = shutil.disk_usage(path).free
+            except OSError:
+                pass
+        with self._lock:
+            failed = []
+            for task in self._tasks.values():
+                if task.status != 'failed' or task.task_id in self._active or task.task_id in self._queue:
+                    continue
+                workspace = self._staging_workspace(task)
+                if workspace:
+                    try:
+                        size = self._workspace_bytes(workspace)
+                    except (OSError, ValueError):
+                        continue
+                    failed.append({'task_id': task.task_id, 'name': task.name or task.url, 'staging_bytes': size, 'staging_dir': task.staging_dir})
+            return {'enabled': bool(path), 'path': path, 'available_bytes': available,
+                    'waiting_count': sum(t.status in ('pending', 'merging') and t.phase == _STAGING_WAIT for t in self._tasks.values()),
+                    'failed': failed}
+
+    def clear_staging(self, task_id):
+        with self._lock:
+            task = self._tasks.get(task_id)
+            if not task or task.status != 'failed' or task_id in self._active or task_id in self._queue:
+                raise ValueError('任務狀態已變更，無法清理暫存')
+            workspace = self._staging_workspace(task)
+            if not workspace:
+                raise ValueError('無法確認暫存歸屬或已有輸出，請保留資料並重試')
+            self._workspace_bytes(workspace)
+            shutil.rmtree(workspace)
+            task.files = None
+            task.progress = task.downloaded_segments = task.total_segments = 0
+            task.set_phase('暫存已清除；重試時須重新下載')
+            self._save_tasks()
+
     def start_now(self, task_id: str) -> bool:
         with self._lock:
             task = self._tasks.get(task_id)
@@ -525,6 +647,11 @@ class TaskManager:
                 reason = self._duplicate_reason(task)
                 if reason:
                     raise ValueError(reason)
+            if not self._staging_admit(task):
+                if task_id not in self._queue:
+                    self._queue.append(task_id)
+                self._save_tasks()
+                return True
             position = self._queue.index(task_id) if task_id in self._queue else len(self._queue)
             if task_id in self._queue:
                 self._queue.remove(task_id)
@@ -799,10 +926,17 @@ class TaskManager:
                 logging.exception("無法儲存下載工作紀錄")
             task_to_run = None
             with self._lock:
-                while self._queue and len(self._active) < self.max_concurrent:
+                for _ in range(len(self._queue)):
+                    if len(self._active) >= self.max_concurrent:
+                        break
                     tid = self._queue.pop(0)
                     task = self._tasks.get(tid)
                     if task and not task.cancelled_event.is_set():
+                        if not self._staging_admit(task):
+                            self._queue.append(tid)
+                            continue
+                        if task.phase == _STAGING_WAIT:
+                            task.set_phase("等待下載")
                         self._active[tid] = task
                         task_to_run = task
                         break
@@ -850,7 +984,10 @@ class TaskManager:
                         break
                     task.job = None
                     task.status = 'preparing'
-                    task.set_phase(f'下載失敗，等待重試 {attempt + 1}/{_DOWNLOAD_RETRY_LIMIT}')
+                    detail = f'；{task.phase}' if task.phase.startswith('下載片段失敗，') else ''
+                    task.set_phase(f'下載失敗，等待重試 {attempt + 1}/{_DOWNLOAD_RETRY_LIMIT}{detail}')
+                    if detail:
+                        task.error = None
                     self._save_tasks()
                 if self._wait_for_download_retry(task, _DOWNLOAD_RETRY_DELAY):
                     break
@@ -1082,7 +1219,8 @@ class TaskManager:
                     return
                 task.downloaded_segments = downloaded
                 task.progress_unit = getattr(job, '_progress_unit', 'segments')
-                task.set_phase('下載影片片段', downloaded, total)
+                if not task.phase.startswith('下載片段重試 '):
+                    task.set_phase('下載影片片段', downloaded, total)
                 task.total_segments = total
                 task.speed_bps = speed
                 if total > 0:
@@ -1167,7 +1305,14 @@ class TaskManager:
                 pass
 
         except StorageWriteError as exc:
-            task.error = f"儲存寫入錯誤: {exc}"
+            path = Path(os.path.abspath(exc.path))
+            if (exc.errno == errno.ENOSPC and task.staging_dir
+                    and (path == Path(task.staging_dir) != Path(task.dest)
+                         or task.files and path.is_relative_to(task.files.workdir))):
+                task.error = "本機暫存空間不足；已保留片段，請釋放空間後重試"
+                task._retry_blocked = True
+            else:
+                task.error = f"儲存寫入錯誤: {exc}"
             self._finish_task(task, "failed")
         except MirrorsBlockedError:
             task.error = "Cloudflare 阻擋"
@@ -1177,6 +1322,8 @@ class TaskManager:
                 self._finish_task(task, "cancelled")
             else:
                 task.error = str(exc)
+                if isinstance(exc, DownloadIncompleteError) and task.phase.startswith('下載片段失敗，'):
+                    task.error = task.phase
                 if isinstance(exc, MediaRemuxError):
                     logging.error('Download task %s failed during %s: %s',
                                   task.task_id, safe_media_message(task.phase)[:256], task.error)
@@ -1227,7 +1374,7 @@ class TaskManager:
                 asr_settings=load_settings(secret=True),
                 progress_callback=lambda stage, percent: task.set_phase({
                     'audio': '擷取字幕音訊', 'transcribe_ja': '辨識日文字幕',
-                    'asr_tail_retry': '重新辨識異常尾段', 'asr_cached': '讀取已完成辨識片段',
+                    'asr_tail_retry': '重新辨識字幕異常區段', 'asr_cached': '讀取已完成辨識片段',
                     'translate_en': '翻譯英文字幕', 'translate_zh': '翻譯繁體中文字幕',
                     'translation_model': '準備本機翻譯模型',
                 }.get(stage, '處理影片字幕'), percent or 0, 100 if percent is not None else 0),
@@ -1326,7 +1473,8 @@ class TaskManager:
             if status == 'failed' and getattr(task, '_retry_attempt', None) is not None:
                 task._attempt_failed = True
                 if (task._retry_attempt < _DOWNLOAD_RETRY_LIMIT and not task.subtitles_only
-                        and not task._publication_retries_exhausted):
+                        and not task._publication_retries_exhausted
+                        and not getattr(task, '_retry_blocked', False)):
                     status = 'preparing'
             task.status = ('cancelling' if task.cancelled_event.is_set() else
                            'pausing' if task.paused_event.is_set() else status)

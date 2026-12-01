@@ -1,0 +1,30 @@
+{
+  "feature": "storage.destination",
+  "fingerprint": "f52385271d5d41c3bb981a8290d7e47c9a046a1225f1cf167874b2419ef1c829",
+  "reviewer": "Codex /root/remux_review",
+  "verdict": "pass",
+  "base": "15c4150d4aceaef2174afa34566e091871a90142",
+  "candidate": "fcc5fafe342966dc079c9ddd452c1c733665085a",
+  "findings": [],
+  "limitations": [
+    "以測試 SMB 伺服器驗證，未操作實體 NAS 或正式環境。"
+  ],
+  "evidence": [
+    "SMB 模組的本次差異集中在影音封裝。路徑、連線、目的地檢查、命名及目錄建立的輸入未改動，流程圖一致。",
+    "影音回呼位於成功 mux 之後，與檔案發布分開。測試伺服器涵蓋取消、原生失敗原因、I/O 錯誤、影音時間戳和成功產物。獨立執行 tests/test_smb_storage.py -k 'remux or hls_merge'，共 15 通過。"
+  ],
+  "newly_read_paths": [
+    "docs/flows/storage.destination.mmd",
+    "docs/flow-manifest.json",
+    "src/uav_downloader/core/smb_storage.py",
+    "src/uav_downloader/core/storage.py",
+    "tests/test_smb_storage.py"
+  ],
+  "additional_reads": [],
+  "reused_evidence": [
+    "使用同一候選的 download.execute 審查結果，核對暫存檔與完成檔發布邊界。"
+  ],
+  "token_usage": {
+    "status": "unavailable"
+  }
+}

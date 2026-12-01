@@ -41,13 +41,13 @@ PYTHON=.venv/bin/python bash scripts/check_web.sh
 
 新增 Web Python 回歸測試時，將模組接入 `scripts/check_web.sh` 的集中清單；新增前端 `.cjs` 測試會由入口自動納入。CI 直接使用此入口，文件只保留功能導航。
 
-容器檢查使用下列命令：
+佇列 API 或畫面有改動時，送 CI 前先用候選映像執行 `check_web_container.sh`。它會檢查實際頁面能否操作，以及預覽和容量查詢會送出哪些請求。
 
 ```bash
 docker build -f Dockerfile.web -t uav-downloader:local .
 docker build -f Dockerfile.web-tests --build-arg APP_IMAGE=uav-downloader:local -t uav-downloader:local-tests .
-docker run --rm --user 1000:1000 --mount "type=bind,source=$PWD,target=/workspace,readonly" --workdir /workspace uav-downloader:local-tests
 bash scripts/check_web_container.sh uav-downloader:local uav-downloader:local-tests
+docker run --rm --user 1000:1000 --mount "type=bind,source=$PWD,target=/workspace,readonly" --workdir /workspace uav-downloader:local-tests
 bash scripts/check_smb_batch_container.sh uav-downloader:local
 ```
 
@@ -74,6 +74,16 @@ PR CI 使用隔離服務、測試帳密與獨立資料，生產檢查由部署�
 SMB 批次下載的正式映像測試入口為 `bash scripts/check_smb_batch_container.sh IMAGE`，使用真實 Samba 驗證同批兩個任務的獨立連線、並行寫入、跨連線讀回與清理。 同一 CI 入口必跑 `tools/smb-ci/check_batch_append.py`，驗證兩批追加、重複影片略過、並行發布、取消、覆寫衝突阻擋，以及紀錄重載後的檔案內容保留；任一斷言失敗即阻擋檢查。部署程序在實際 NAS 執行相同的 `daemon.storage_smoke.check_batch_smb` 檢查。這個測試不擷取外站影片，不代表整部影片下載或播放器相容性已驗證。
 
 同一入口及部署程序也執行 `daemon.storage_smoke.check_mp4_smb`，以自產 TS／fMP4 及實際中文、表情符號路徑驗證一般 MP4、faststart、片長、影音與跳轉解碼；成功或失敗都清理專屬暫存目錄。新增封裝檢查時延伸此共用函式，不另建臨時驗證腳本。
+
+## UI 視覺驗收門檻
+
+任何可見的 UI 變更都必須通過視覺驗收。這包含由後端變更造成的畫面差異，例如新欄位、進度、錯誤、播放結果或重新整理後的狀態。驗收通過前，PR 保持草稿，禁止合併或部署。
+
+1. 啟動本次候選版本，用測試資料操作實際介面。擷取受影響的畫面與狀態，包含變更涉及的成功、失敗或等待流程。若版面受視窗寬度影響，驗證相關的桌面與手機寬度。
+2. 派一位未參與實作、可檢視圖片的 AI 子代理開啟截圖，核對使用者操作、關鍵資訊是否看得見，以及有無裁切或遮擋。可請 Claude Code 審查。只提供候選版本、驗收條件及可分享的影像。不得傳送正式影片畫面、帳密、私人位址或其他私人資料。
+3. 在 PR 或交付紀錄保存候選提交、操作步驟、畫面尺寸、截圖連結、審查者及具體結論。審查使用 `PASS`、`FAIL` 或 `BLOCKED`。缺截圖、未實際開圖、無法派到可檢視圖片的獨立代理、有阻擋問題或證據與候選版本不符時，維持交付封鎖。修正後重擷取受影響的狀態並複查。
+
+CI 和 DOM 斷言仍須通過。視覺審查以實際畫面為證據，截圖存在或檢查通過本身不等於有人看過畫面。
 
 ## 需要使用者驗證的交付門檻
 
