@@ -3,13 +3,14 @@
 import argparse
 import ast
 import copy
+from contextlib import closing
 import fnmatch
-import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -558,11 +559,11 @@ def run(args):
     oid = tree.git('rev-parse', '--verify', args.base + '^{commit}').decode().strip()
     if args.command == 'import-review':
         if args.apply:
-            lock_path = Path(os.fsdecode(tree.git('rev-parse', '--git-path', 'flow-review.lock')).strip())
+            lock_path = Path(os.fsdecode(tree.git('rev-parse', '--git-path', 'flow-review.sqlite3')).strip())
             if not lock_path.is_absolute():
                 lock_path = root / lock_path
-            with lock_path.open('a') as lock:
-                fcntl.flock(lock, fcntl.LOCK_EX)
+            with closing(sqlite3.connect(lock_path, timeout=30)) as lock:
+                lock.execute('BEGIN IMMEDIATE')
                 import_review(args, tree, oid)
         else:
             import_review(args, tree, oid)
@@ -645,7 +646,7 @@ def main():
     args = parser.parse_args()
     try:
         run(args)
-    except (Invalid, KeyError, TypeError, ValueError, OSError, SyntaxError, RecursionError) as error:
+    except (Invalid, KeyError, TypeError, ValueError, OSError, SyntaxError, RecursionError, sqlite3.Error) as error:
         print('flow checker: ' + str(error), file=sys.stderr)
         return 1
     return 0
