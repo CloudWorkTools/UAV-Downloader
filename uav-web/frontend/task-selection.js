@@ -25,13 +25,14 @@ window.createTaskSelection = ({taskAction, onTasks}) => {
     const bar = document.getElementById('queue-batch-actions');
     if (bar) bar.hidden = !selecting;
     const count = document.getElementById('queue-selection-count');
-    if (count) count.textContent = `已選 ${selected.size} 項`;
+    const outsideFilter = [...selected].filter(id => !eligible.has(id)).length;
+    if (count) count.textContent = `已選 ${selected.size} 項${outsideFilter ? `（${outsideFilter} 項在篩選外）` : ''}`;
     document.getElementById('tasks-container')?.classList?.toggle('selecting', selecting);
 
     const all = eligible.size > 0 && [...eligible].every(id => selected.has(id));
     const toggle = document.getElementById('select-tasks-button');
     toggle.disabled = busy || !eligible.size;
-    toggle.textContent = all ? '清除勾選' : '全選';
+    toggle.textContent = all ? outsideFilter ? '清除目前清單的勾選' : '清除勾選' : '全選';
     const selectMerged = document.getElementById('select-force-merged-button');
     if (selectMerged) {
       selectMerged.hidden = ![...tasksById.values()].some(forceMerged);
@@ -72,10 +73,10 @@ window.createTaskSelection = ({taskAction, onTasks}) => {
       box.disabled = busy;
     });
   }
-  function setTasks(tasks) {
+  function setTasks(tasks, visibleTasks = tasks) {
     tasksById = new Map(tasks.map(task => [task.task_id, task]));
-    eligible = new Set(tasks.map(task => task.task_id));
-    for (const id of selected) if (!eligible.has(id)) selected.delete(id);
+    eligible = new Set(visibleTasks.map(task => task.task_id));
+    for (const id of selected) if (!tasksById.has(id)) selected.delete(id);
     update();
   }
   function toggle(id, checked) {
@@ -86,8 +87,9 @@ window.createTaskSelection = ({taskAction, onTasks}) => {
   }
   function toggleAll() {
     if (busy) return;
-    if (eligible.size && [...eligible].every(id => selected.has(id))) selected.clear();
-    else { selecting = true; for (const id of eligible) selected.add(id); }
+    if (eligible.size && [...eligible].every(id => selected.has(id))) {
+      for (const id of eligible) selected.delete(id);
+    } else { selecting = true; for (const id of eligible) selected.add(id); }
     update();
   }
   function selectForceMerged() {

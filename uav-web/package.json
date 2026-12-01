@@ -1,0 +1,11 @@
+{
+  "name": "uav-web-graphics",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Pinned browser graphics assets for the Web queue",
+  "license": "MIT",
+  "dependencies": {
+    "pixi.js": "8.23.0",
+    "three": "0.187.0"
+  }
+}
