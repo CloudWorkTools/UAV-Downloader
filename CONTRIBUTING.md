@@ -41,13 +41,13 @@ PYTHON=.venv/bin/python bash scripts/check_web.sh
 
 新增 Web Python 回歸測試時，將模組接入 `scripts/check_web.sh` 的集中清單；新增前端 `.cjs` 測試會由入口自動納入。CI 直接使用此入口，文件只保留功能導航。
 
-容器檢查使用下列命令：
+佇列 API 或畫面有改動時，送 CI 前先用候選映像執行 `check_web_container.sh`。它會檢查實際頁面能否操作，以及預覽和容量查詢會送出哪些請求。
 
 ```bash
 docker build -f Dockerfile.web -t uav-downloader:local .
 docker build -f Dockerfile.web-tests --build-arg APP_IMAGE=uav-downloader:local -t uav-downloader:local-tests .
-docker run --rm --user 1000:1000 --mount "type=bind,source=$PWD,target=/workspace,readonly" --workdir /workspace uav-downloader:local-tests
 bash scripts/check_web_container.sh uav-downloader:local uav-downloader:local-tests
+docker run --rm --user 1000:1000 --mount "type=bind,source=$PWD,target=/workspace,readonly" --workdir /workspace uav-downloader:local-tests
 bash scripts/check_smb_batch_container.sh uav-downloader:local
 ```
 
