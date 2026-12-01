@@ -23,7 +23,14 @@ window.NasSettings = (() => {
       const used = space.total_bytes - space.free_bytes;
       const percent = (used / space.total_bytes * 100).toFixed(1);
       const checked = result.checked_at ? new Date(result.checked_at * 1000).toLocaleTimeString('zh-TW') : '';
-      values.innerHTML = `<div class="flex flex-wrap gap-x-8 gap-y-2 mb-3"><div>總容量 <strong class="text-white ml-1">${formatSize(space.total_bytes)}</strong></div><div>剩餘空間 <strong class="text-emerald-400 ml-1">${formatSize(space.free_bytes)}</strong></div></div><progress class="w-full h-2 accent-pink-600" max="100" value="${percent}" aria-label="NAS 已使用 ${percent}%"></progress><div class="flex flex-wrap justify-between gap-2 mt-1 text-xs text-gray-400"><span>已使用 ${formatSize(used)}（${percent}%）</span><span>${checked ? '回報時間：' + checked : ''}</span></div>${space.available_bytes < space.free_bytes ? `<p class="mt-2 text-xs text-amber-400">此帳號可用空間：${formatSize(space.available_bytes)}</p>` : ''}`;
+      values.innerHTML = `
+        <div class="capacity-reading">
+          <div><span>剩餘空間</span> <strong class="capacity-value">${formatSize(space.free_bytes)}</strong></div>
+          <span>總容量 ${formatSize(space.total_bytes)}</span>
+        </div>
+        <meter class="capacity-meter" min="0" max="100" value="${percent}" aria-label="NAS 磁碟已使用比例"></meter>
+        <div class="capacity-meta"><span>已使用 ${formatSize(used)}（${percent}%）</span><span>${checked ? '回報時間：' + checked : ''}</span></div>
+        ${space.available_bytes < space.free_bytes ? `<p class="capacity-note">此帳號可用空間：${formatSize(space.available_bytes)}</p>` : ''}`;
     }
 
     async function refreshSpace() {

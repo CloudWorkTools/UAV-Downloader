@@ -37,8 +37,7 @@ window.addEventListener('DOMContentLoaded', () => {
   function syncRows() {
     dialog.querySelectorAll('[data-mobile-source]').forEach(button => {
       const source = byId(button.dataset.mobileSource);
-      button.textContent = source.id === 'browse-clear-mobile' ? '清除全部' :
-        source.id === 'select-page-button' && source.textContent === '清除勾選' ? '清除本頁' : source.textContent;
+      button.textContent = source.id === 'browse-clear-mobile' ? '清除全部' : source.textContent;
       button.hidden = source.disabled || source.hidden || (source.id === 'browse-clear-mobile' && byId('selected-count').textContent === '0');
     });
     const count = Number(byId('selected-count').textContent) || 0;

@@ -352,7 +352,8 @@ class DaemonRequestHandler(BaseHTTPRequestHandler):
                                                             nas_settings=body.get('nas'), staging_dir=body.get('staging_dir'))
                     return self._send_json({'success': True, **result})
                 if action == 'staging_status':
-                    return self._send_json({'success': True, **self.task_manager.staging_status()})
+                    return self._send_json({'success': True, **self.task_manager.staging_status(
+                        capacity_only=body.get('capacity_only') is True)})
                 if action == 'clear_staging':
                     if not isinstance(task_id, str) or not task_id:
                         return self._send_error('請提供有效的 task_id', 400)

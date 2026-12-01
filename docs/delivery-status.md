@@ -8,6 +8,18 @@
 
 狀態使用「待處理」、「進行中」、「已驗證」或「不適用」，並附證據。部署工具改善若尚未在下一次正式部署使用，須與唯讀生產檢查分開記錄。
 
+## 瀏覽工作台與暫存動態
+
+| 需求 | 正式實作 | 候選驗證 | 部署 |
+| --- | --- | --- | --- |
+| 桌面與手機工作台、來源與分類、跨頁選片及下載確認 | `126f302` | Chrome 於 1440、390、320 px 驗證。獨立視覺審查 PASS | 待部署 |
+| 暫存容量增減、等待、自動開始，以及 NAS 儲存容量 | `126f302` | 隔離 Docker 映像及合成 HLS 驗證。獨立視覺審查 PASS | 待部署 |
+
+獨立審查者為 `Codex /root/workbench_gate`。候選畫面採用示範影片及隔離容量數值。
+
+- 在瀏覽頁選取兩部影片，切換來源、分類或搜尋後核對選取保留。開啟底部下載確認，在手機確認兩個操作按鈕均可見。取消後核對選取沒有清空。 [桌面 1440 px](assets/web-workbench-browse-desktop.png) · [手機 390 px](assets/web-workbench-browse-mobile.png) · [手機 320 px](assets/web-workbench-browse-320.png)
+- 在佇列核對等候與失敗暫存。取消清理時檔案保留。確認清理後，示範容量回升至 5.00 GB，等候任務自動完成；ffprobe 讀到 100 幀，既有輸出檔保留。 [手機等候](assets/web-workbench-staging-mobile.png) · [手機清理確認](assets/web-workbench-staging-confirm.png) · [桌面容量回升](assets/web-workbench-queue-desktop.png)
+
 ## 已交付功能
 
 | 需求與驗收範圍 | 原型 | 正式實作 | CI | 部署與限制 |

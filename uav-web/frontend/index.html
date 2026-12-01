@@ -34,6 +34,13 @@
     }
   </script>
   <style>
+    :root { --uav-bg: #121217; --uav-surface: #1a1a22; --uav-raised: #23232c; --uav-line: #2e2e3a; --uav-text: #f3f4f6; --uav-muted: #a5a7b3; --uav-accent: #e11d48; --uav-focus: #fb7185; }
+    :focus-visible { outline: 2px solid var(--uav-focus); outline-offset: 3px; }
+    .app-header { background: var(--uav-bg); }
+    .app-header .tab-btn { box-shadow: none; }
+    .app-nav-extras > div { display: flex; gap: 4px; }
+    .app-nav-extras > summary { display: none; }
+    html { scroll-padding-top: 80px; }
     .backend-summary-content { display: inline-flex; align-items: center; gap: 10px; width: calc(100% - 1.25rem); vertical-align: middle; }
     .backend-summary-preview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .backend-work-list { display: flex; gap: 12px; overflow-x: auto; margin-top: 8px; padding-bottom: 4px; min-width: 0; }
@@ -43,33 +50,122 @@
     ::-webkit-scrollbar-track { background: #121217; }
     ::-webkit-scrollbar-thumb { background: #2e2e3a; border-radius: 4px; }
     ::-webkit-scrollbar-thumb:hover { background: #4a4a5a; }
-    .browse-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
-    .browse-content { min-width: 0; }
+    .workbench-title { font-size: clamp(1.65rem, 1.35rem + 1.1vw, 2.25rem); font-weight: 700; line-height: 1.15; }
+    .browse-results-title, .browse-filter-label { font-size: .875rem; font-weight: 600; }
+    .browse-filter-label { color: var(--uav-muted); margin-bottom: 8px; }
+    .browse-sites { display: flex; gap: 4px; overflow-x: auto; margin-bottom: 16px; }
+    .browse-sites button { min-height: 44px; text-align: left; }
+    .browse-toolbar { min-width: 0; grid-area: toolbar; }
+    .browse-toolbar .workbench-title { margin-bottom: 16px; }
+    .category-sidebar { min-width: 0; grid-area: filters; }
+    .browse-content { min-width: 0; grid-area: results; }
+    .browse-results-head { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; }
+    .browse-result-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .browse-mobile-source { display: none; }
+    #search-hint:not([open]) { margin-top: 10px; }
+    #search-hint summary { display: list-item; width: fit-content; padding-block: 5px; cursor: pointer; }
+    .browse-search { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .browse-search input, .browse-search select, .browse-search button { min-height: 44px; }
+    #search-hint { line-height: 1.5; }
+    #selection-bar { bottom: 0; left: 0; right: 0; border-top: 1px solid var(--uav-line); background: var(--uav-bg); padding-bottom: env(safe-area-inset-bottom); }
+    .selection-inner { width: 100%; min-height: 64px; max-width: 80rem; margin-inline: auto; padding: 8px 24px; display: flex; align-items: center; gap: 8px; }
+    #browse-download-action { margin-left: auto; min-height: 44px; }
+    #browse-clear-mobile { min-height: 44px; padding-inline: 8px; }
+    body[data-current-tab="browse"]:has(#selection-bar:not(.hidden)) { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    body:not([data-current-tab="browse"]) #selection-bar { display: none; }
+    .video-check { position: absolute; top: 0; left: 0; z-index: 10; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; }
+    .video-check input { width: 19px; height: 19px; accent-color: var(--uav-accent); box-shadow: 0 0 0 4px #121217cc; }
+    .video-card:has(input:checked) { border-color: var(--uav-focus); }
+    .video-card h3 { font-size: .9375rem; }
+    .video-details { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+    .video-actions a, .video-actions button { display: inline-flex; min-height: 36px; align-items: center; }
+    @media (prefers-reduced-motion: reduce) { #video-grid * { transition: none !important; } }
+    .browse-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "toolbar" "filters" "results"; gap: 16px; align-items: start; }
     #category-groups { display: flex; flex-direction: column; gap: 8px; padding: 0 8px 8px; }
     #category-groups summary { overflow-wrap: anywhere; }
     #category-groups button { width: 100%; text-align: left; height: auto; min-height: 40px; padding: 6px 8px; overflow-wrap: anywhere; }
-    #video-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
+    #video-grid { grid-template-columns: 1fr; }
+    @media (min-width: 640px) { #video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 1100px) { #video-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     #category-sidebar { max-height: 45dvh; overflow-y: auto; }
     [hidden] { display: none !important; }
     dialog:modal { overscroll-behavior: contain; }
     dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
+    #download-batch-dialog { padding: 0; overflow: hidden; }
+    #download-batch-form { display: flex; flex-direction: column; max-height: min(46rem, calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); }
+    .batch-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px; }
+    .batch-footer { padding: 12px 20px; border-top: 1px solid var(--uav-line); }
+    #batch-status:not(:empty) { max-height: min(18dvh, 6rem); margin-bottom: 8px; overflow-y: auto; overflow-wrap: anywhere; }
+
+
+    .queue-storage { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 16px; align-items: start; }
+    .capacity-card { min-width: 0; padding: 16px; border: 1px solid var(--uav-line, #2e2e3a); border-radius: 12px; background: var(--uav-surface, #1a1a22); }
+    .capacity-head, .capacity-reading, .capacity-meta, .capacity-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+    .capacity-head { align-items: center; margin-bottom: 12px; }
+    .capacity-head h3 { font-size: 1rem; font-weight: 700; }
+    .capacity-head p, .capacity-reading, .capacity-meta { color: var(--uav-muted, #a5a7b3); font-size: .8125rem; }
+    .capacity-control { min-height: 44px; padding-inline: 12px; border: 1px solid var(--uav-line, #2e2e3a); border-radius: 8px; background: var(--uav-raised, #23232c); font-size: .8125rem; }
+    .capacity-control:hover { border-color: var(--uav-muted, #a5a7b3); }
+    .capacity-reading > div > span, .capacity-reading > div > strong { display: block; }
+    .capacity-value { color: var(--uav-text, #f3f4f6); font-size: 1.5rem; line-height: 1.25; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .capacity-meter { --meter-track: var(--uav-raised, #23232c); --meter-fill: #85869a; appearance: none; display: block; width: 100%; height: 8px; margin: 10px 0 6px; border: 0; border-radius: 99px; background: var(--meter-track); }
+    .capacity-meter::-webkit-meter-bar { border: 0; background: var(--meter-track); }
+    .capacity-meter::-webkit-meter-optimum-value,
+    .capacity-meter::-webkit-meter-suboptimum-value,
+    .capacity-meter::-webkit-meter-even-less-good-value { border-radius: 99px; background: var(--meter-fill); }
+    .capacity-meter::-moz-meter-bar { border-radius: 99px; background: var(--meter-fill); }
+    #staging-meter { --meter-fill: var(--uav-accent, #e11d48); }
+    .capacity-note { margin-top: 6px; color: #fcd34d; font-size: .8125rem; }
+    .staging-activity { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 14px; border: 1px solid var(--uav-line, #2e2e3a); border-radius: 8px; background: var(--uav-raised, #23232c); }
+    .staging-activity > div { min-width: 0; padding: 8px 10px; }
+    .staging-activity > div + div { border-left: 1px solid var(--uav-line, #2e2e3a); }
+    .staging-activity dt { color: var(--uav-muted, #a5a7b3); font-size: .75rem; }
+    .staging-activity dd { color: var(--uav-text, #f3f4f6); font-weight: 600; font-size: .875rem; }
+    .staging-activity dd[data-waiting] { color: #fcd34d; }
+    #staging-delta[data-direction="up"] { color: #6ee7b7; }
+    #staging-rule { margin-top: 10px; color: var(--uav-muted, #a5a7b3); font-size: .8125rem; }
+    #staging-rule summary { min-height: 44px; padding-block: 12px; cursor: pointer; }
+    .capacity-row { align-items: center; padding-top: 8px; border-top: 1px solid var(--uav-line, #2e2e3a); }
+    .capacity-row > span { flex: 1 1 12rem; min-width: 0; }
+    .staging-empty { border-top: 1px solid var(--uav-line, #2e2e3a); padding-top: 10px; color: var(--uav-muted, #a5a7b3); font-size: .8125rem; }
     #tab-queue { min-width: 0; overflow-wrap: anywhere; }
+    #tasks-container progress { appearance: none; border: 0; border-radius: 99px; height: 6px; background: var(--uav-raised); }
+    #tasks-container progress::-webkit-progress-bar { background: var(--uav-raised); border-radius: 99px; }
+    #tasks-container progress::-webkit-progress-value { background: var(--uav-accent); border-radius: 99px; }
+    #tasks-container progress::-moz-progress-bar { background: var(--uav-accent); border-radius: 99px; }
+    #tasks-container progress:indeterminate { appearance: auto; accent-color: var(--uav-accent); }
     #tasks-container > div { min-width: 0; max-width: 100%; }
     #tasks-container input[type="checkbox"] { display: none; }
     #tasks-container.selecting input[type="checkbox"] { display: block; }
     .task-info-popup { overflow-wrap: anywhere; max-height: 60dvh; overflow-y: auto; }
     .storage-path { white-space: normal; overflow-wrap: anywhere; }
     @media (max-width: 639px) {
-      #tab-browse .browse-toolbar { padding: 12px; gap: 8px; }
-      .browse-toolbar .browse-search { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .browse-search #category-select { width: 100%; min-width: 0; max-width: none; padding-inline: 8px; }
-      .browse-search #search-input { grid-column: span 2; width: 100%; min-width: 0; }
-      .browse-search button { width: 100%; min-width: 0; padding-inline: 6px; }
+      html { scroll-padding-top: 132px; }
+      .app-header nav { overflow: visible; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 4px; }
+      .app-header .tab-btn { min-height: 44px; padding-inline: 7px; }
+      #queue-badge { position: absolute; top: 1px; right: 2px; margin: 0; min-width: 14px; background: var(--uav-raised); line-height: 1.2; }
+      .app-nav-extras { position: relative; }
+      .app-nav-extras > summary { display: flex; align-items: center; min-height: 44px; border-radius: 8px; padding-inline: 9px; cursor: pointer; background: var(--uav-raised); color: var(--uav-text); font-size: .875rem; }
+      .app-nav-extras > div { position: absolute; inset: calc(100% + 6px) 0 auto auto; z-index: 1; min-width: 8rem; flex-direction: column; padding: 6px; border: 1px solid var(--uav-line); border-radius: 8px; background: var(--uav-surface); }
+      .app-nav-extras:not([open]) > div { display: none; }
+      .browse-layout { gap: 12px; }
+      .video-actions { order: -1; }
+      .video-actions a, .video-actions button { min-height: 44px; }
+      .browse-toolbar .browse-search { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+      .browse-search-row { grid-column: 1 / -1; }
+      .browse-search #category-select, #browse-source-select { width: 100%; min-width: 0; max-width: none; padding-inline: 8px; }
+      .browse-mobile-source { display: block; }
+      .browse-filter-label, .browse-sites { display: none; }
+      #cancel-search-button { grid-column: 1 / -1; }
+      .selection-inner { padding-inline: 16px; }
+      html:has(#selection-bar:not(.hidden)) { scroll-padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
       #tasks-container .task-info-popup { position: fixed; left: 16px; right: 16px; top: 25%; width: auto; max-width: none; }
-      #download-batch-dialog { padding: 16px; }
+      .batch-body, .batch-footer { padding-inline: 16px; }
     }
     @media (min-width: 900px) {
-      .browse-layout { grid-template-columns: 180px minmax(0, 1fr); }
+      .browse-layout { grid-template-columns: 174px minmax(0, 1fr); grid-template-areas: "filters toolbar" "filters results"; column-gap: 34px; }
+      .browse-sites { flex-direction: column; overflow: visible; }
+      .category-sidebar { border-right: 1px solid var(--uav-line); padding-right: 17px; }
       .category-sidebar { position: sticky; top: 128px; min-width: 0; }
       #category-sidebar { max-height: calc(100dvh - 144px); }
     }
@@ -77,15 +173,15 @@
   <link rel="stylesheet" href="/mobile-actions.css">
   <script src="/mobile-actions.js" defer></script>
 </head>
-<body class="bg-[#121217] text-gray-100 min-h-screen flex flex-col font-sans selection:bg-brand-500 selection:text-white">
+<body data-current-tab="browse" class="bg-[#121217] text-gray-100 min-h-screen flex flex-col font-sans selection:bg-brand-500 selection:text-white">
 
   <!-- Header -->
-  <header class="bg-[#1a1a22] border-b border-[#2e2e3a] sticky top-0 z-40">
+  <header class="app-header border-b border-[#2e2e3a] sticky top-0 z-40">
     <div class="max-w-7xl mx-auto px-4 min-h-16 py-3 flex flex-wrap lg:flex-nowrap gap-3 items-center justify-between">
       <div class="flex items-center space-x-3">
         <img src="/brand-icon.svg" alt="" width="40" height="40" class="w-10 h-10 shrink-0">
         <div class="shrink-0">
-          <h1 class="font-bold text-lg tracking-wider text-white leading-tight">影匣</h1>
+          <p class="font-bold text-lg tracking-wider text-white leading-tight">影匣</p>
           <p class="text-[11px] text-gray-400 mt-0.5">影片搜尋與下載</p>
         </div>
         <span id="daemon-status-badge" class="ml-3 px-2 py-0.5 text-xs rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5">
@@ -94,29 +190,34 @@
       </div>
 
       <!-- Navigation Tabs -->
-      <nav class="order-last lg:order-none w-full lg:w-auto min-w-0 overflow-x-auto whitespace-nowrap flex items-center space-x-1 sm:space-x-2">
-        <button onclick="switchTab('browse')" id="tab-btn-browse" class="tab-btn h-10 shrink-0 px-3.5 rounded-lg text-sm font-medium transition bg-brand-600 text-white shadow-sm shadow-brand-600/30">
-          🔍 瀏覽
+      <nav aria-label="主導覽" class="order-last lg:order-none w-full lg:w-auto min-w-0 whitespace-nowrap flex items-center gap-1 lg:gap-2">
+        <button onclick="switchTab('browse')" id="tab-btn-browse" aria-current="page" class="tab-btn h-10 shrink-0 px-3.5 rounded-lg text-sm font-medium transition bg-brand-600 text-white shadow-sm shadow-brand-600/30">
+          瀏覽
         </button>
         <button onclick="switchTab('subtitles')" id="tab-btn-subtitles" data-testid="subtitle-tab" class="tab-btn h-10 shrink-0 px-3.5 rounded-lg text-sm font-medium transition text-gray-400 hover:text-white hover:bg-[#282832]">字幕工作</button>
         <button onclick="switchTab('queue')" id="tab-btn-queue" class="tab-btn h-10 shrink-0 px-3.5 rounded-lg text-sm font-medium transition text-gray-400 hover:text-white hover:bg-[#282832] relative">
-          ⬇️ 下載佇列
+          下載佇列
           <span id="queue-badge" class="hidden ml-1 px-1.5 py-0.2 text-[10px] bg-brand-600 text-white rounded-full">0</span>
         </button>
-        <button onclick="switchTab('watcher')" id="tab-btn-watcher" class="tab-btn h-10 shrink-0 px-3.5 rounded-lg text-sm font-medium transition text-gray-400 hover:text-white hover:bg-[#282832]">
-          ⏱️ 追新監控
-        </button>
-        <button onclick="switchTab('history')" id="tab-btn-history" class="tab-btn h-10 shrink-0 px-3.5 rounded-lg text-sm font-medium transition text-gray-400 hover:text-white hover:bg-[#282832]">
-          📜 歷史記錄
-        </button>
-        <button onclick="switchTab('settings')" id="tab-btn-settings" class="tab-btn h-10 shrink-0 px-3.5 rounded-lg text-sm font-medium transition text-gray-400 hover:text-white hover:bg-[#282832]">
-          ⚙️ 設定
-        </button>
+        <details id="app-nav-extras" class="app-nav-extras" open>
+          <summary>更多<span class="sr-only">導覽</span></summary>
+          <div>
+            <button onclick="switchTab('watcher')" id="tab-btn-watcher" class="tab-btn h-10 shrink-0 px-3.5 rounded-lg text-sm font-medium transition text-gray-400 hover:text-white hover:bg-[#282832]">
+              追新監控
+            </button>
+            <button onclick="switchTab('history')" id="tab-btn-history" class="tab-btn h-10 shrink-0 px-3.5 rounded-lg text-sm font-medium transition text-gray-400 hover:text-white hover:bg-[#282832]">
+              歷史記錄
+            </button>
+            <button onclick="switchTab('settings')" id="tab-btn-settings" class="tab-btn h-10 shrink-0 px-3.5 rounded-lg text-sm font-medium transition text-gray-400 hover:text-white hover:bg-[#282832]">
+              設定
+            </button>
+          </div>
+        </details>
       </nav>
 
       <!-- Quick Download URL Button -->
       <button onclick="openQuickDownloadModal()" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[#282832] hover:bg-[#343442] border border-[#3e3e4e] rounded-lg text-gray-200 transition">
-        ➕ 貼上網址
+        貼上網址
       </button>
     </div>
   </header>
@@ -127,42 +228,55 @@
 
     <!-- TAB 1: BROWSE -->
     <section id="tab-browse" class="tab-content space-y-6">
-      <!-- Site Switcher & Search Bar -->
-      <div class="browse-toolbar bg-[#1a1a22] p-4 rounded-xl border border-[#2e2e3a] flex flex-col xl:flex-row gap-4 justify-between items-center shadow-lg">
-        <!-- Site Buttons -->
-        <div class="flex items-center gap-2 overflow-x-auto w-full xl:w-auto pb-1 xl:pb-0">
-          <button onclick="selectSite('JableTV')" class="site-btn h-10 shrink-0 whitespace-nowrap px-4 rounded-lg text-sm font-medium bg-brand-600 text-white" data-site="JableTV">JableTV</button>
-          <button onclick="selectSite('MissAV')" class="site-btn h-10 shrink-0 whitespace-nowrap px-4 rounded-lg text-sm font-medium bg-[#282832] text-gray-300 hover:text-white" data-site="MissAV">MissAV</button>
-          <button onclick="selectSite('SupJav')" class="site-btn h-10 shrink-0 whitespace-nowrap px-4 rounded-lg text-sm font-medium bg-[#282832] text-gray-300 hover:text-white" data-site="SupJav">SupJav</button>
-          <button onclick="selectSite('Hanime1')" class="site-btn h-10 shrink-0 whitespace-nowrap px-4 rounded-lg text-sm font-medium bg-[#282832] text-gray-300 hover:text-white" data-site="Hanime1">Hanime1</button>
-        </div>
-
-        <!-- Category Dropdown & Search -->
-        <div class="browse-search flex flex-wrap items-center gap-2 w-full xl:w-auto">
-          <select id="category-select" aria-label="影片分類" onchange="onCategoryChange()" class="h-10 shrink-0 bg-[#282832] border border-[#3e3e4e] text-sm text-gray-200 rounded-lg px-3 outline-none focus:border-brand-500 max-w-[180px]">
-            <option value="">載入分類中...</option>
-          </select>
-          <input type="text" id="search-input" aria-label="搜尋番號、演員或標籤" aria-describedby="search-hint" placeholder="關鍵字1 關鍵字2 ..." onkeydown="if(event.key==='Enter') executeSearch()" class="h-10 min-w-[12rem] flex-1 w-44 bg-[#282832] border border-[#3e3e4e] text-sm text-gray-200 rounded-lg px-3 outline-none focus:border-brand-500">
-          <button onclick="executeSearch()" class="h-10 w-28 shrink-0 whitespace-nowrap px-3 bg-brand-600 hover:bg-brand-700 text-white text-sm rounded-lg transition font-medium">搜尋</button>
-          <button id="cancel-search-button" onclick="cancelSearch()" class="hidden h-10 shrink-0 px-3 bg-[#282832] border border-[#3e3e4e] text-sm rounded-lg">取消查詢</button>
-          <button id="select-page-button" onclick="selection.togglePage()" disabled class="h-10 w-28 shrink-0 whitespace-nowrap px-3 bg-[#282832] border border-[#3e3e4e] hover:bg-[#3e3e4e] text-white text-sm rounded-lg transition font-medium disabled:opacity-50">全選</button>
-          <button id="download-selected-button" onclick="selection.download()" disabled class="h-10 w-28 shrink-0 whitespace-nowrap px-3 bg-brand-600 hover:bg-brand-700 text-white text-sm rounded-lg transition font-medium disabled:opacity-50">下載已選 (0)</button>
-        </div>
-      </div>
-
-      <p id="search-hint" class="text-xs text-gray-400 mb-3">多個關鍵字以空格分隔，只顯示共同結果，最多 8 個；完整詞組請加雙引號。Jable 使用原站標題與標籤交集；其他站先顯示已確認結果，下一頁接續比對標題與標籤。</p>
-
       <div class="browse-layout">
-        <aside class="category-sidebar" aria-label="分類側欄">
+        <div class="browse-toolbar">
+          <h1 class="workbench-title">瀏覽影片</h1>
+          <div class="browse-search">
+            <div class="browse-search-row flex min-w-0 flex-1 gap-2">
+              <input type="text" id="search-input" aria-label="搜尋番號、演員或標籤" aria-describedby="search-hint" placeholder="搜尋番號、演員或標籤" onkeydown="if(event.key==='Enter') executeSearch()" class="min-w-0 flex-1 bg-[#282832] border border-[#3e3e4e] text-sm text-gray-200 rounded-lg px-3 focus:border-brand-500">
+              <button onclick="executeSearch()" class="shrink-0 px-5 bg-brand-600 hover:bg-brand-700 text-white text-sm rounded-lg font-semibold">搜尋</button>
+            </div>
+            <label class="browse-mobile-source min-w-0 text-xs text-gray-400">來源
+              <select id="browse-source-select" onchange="selectSite(this.value)" class="mt-1 bg-[#282832] border border-[#3e3e4e] text-sm text-gray-200 rounded-lg px-3">
+                <option>JableTV</option><option>MissAV</option><option>SupJav</option><option>Hanime1</option>
+              </select>
+            </label>
+            <label class="min-w-0 text-xs text-gray-400"><span class="block sm:sr-only">分類</span>
+              <select id="category-select" aria-label="影片分類" onchange="onCategoryChange()" class="mt-1 sm:mt-0 bg-[#282832] border border-[#3e3e4e] text-sm text-gray-200 rounded-lg px-3 max-w-[180px]">
+                <option value="">載入分類中...</option>
+              </select>
+            </label>
+            <button id="cancel-search-button" onclick="cancelSearch()" class="hidden shrink-0 px-3 bg-[#282832] border border-[#3e3e4e] text-sm rounded-lg">取消查詢</button>
+          </div>
+          <details id="search-hint" class="mt-2 text-xs text-gray-400">
+            <summary>搜尋說明</summary>
+            <p>多個關鍵字以空格分隔，只顯示共同結果，最多 8 個；完整詞組請加雙引號。Jable 使用原站標題與標籤交集；其他站先顯示已確認結果，下一頁接續比對標題與標籤。</p>
+          </details>
+        </div>
+        <aside class="category-sidebar" aria-label="搜尋條件">
+          <h2 class="browse-filter-label">來源</h2>
+          <div class="browse-sites" aria-label="影片來源">
+          <button onclick="selectSite('JableTV')" class="site-btn h-10 shrink-0 whitespace-nowrap px-4 rounded-lg text-sm font-medium bg-brand-600 text-white" aria-pressed="true" data-site="JableTV">JableTV</button>
+          <button onclick="selectSite('MissAV')" class="site-btn h-10 shrink-0 whitespace-nowrap px-4 rounded-lg text-sm font-medium bg-[#282832] text-gray-300 hover:text-white" aria-pressed="false" data-site="MissAV">MissAV</button>
+          <button onclick="selectSite('SupJav')" class="site-btn h-10 shrink-0 whitespace-nowrap px-4 rounded-lg text-sm font-medium bg-[#282832] text-gray-300 hover:text-white" aria-pressed="false" data-site="SupJav">SupJav</button>
+          <button onclick="selectSite('Hanime1')" class="site-btn h-10 shrink-0 whitespace-nowrap px-4 rounded-lg text-sm font-medium bg-[#282832] text-gray-300 hover:text-white" aria-pressed="false" data-site="Hanime1">Hanime1</button>
+          </div>
           <details id="category-sidebar" class="bg-[#1a1a22] rounded-xl border border-[#2e2e3a]">
             <summary class="cursor-pointer px-3 py-3 text-sm font-semibold">分類與標籤 <span id="selected-category-label" class="block mt-1 text-xs text-brand-500 break-words"></span></summary>
             <div id="category-groups" aria-label="各站分類與標籤"></div>
           </details>
         </aside>
-        <div class="browse-content space-y-4">
-      <p id="search-warning" role="status" class="text-sm text-amber-400 mb-3"></p>
+        <div class="browse-content space-y-3">
+          <div class="browse-results-head">
+            <h2 class="browse-results-title">搜尋結果</h2>
+            <div class="browse-result-actions">
+              <button id="select-page-button" onclick="selection.togglePage()" disabled class="min-h-11 px-3.5 rounded-lg text-sm text-gray-300 hover:bg-[#282832] disabled:opacity-50">全選本頁</button>
+              <button id="download-selected-button" onclick="selection.download()" disabled class="min-h-11 px-3.5 border border-[#3e3e4e] bg-[#282832] text-white text-sm rounded-lg disabled:opacity-50">下載已選 (0)</button>
+            </div>
+          </div>
+          <p id="search-warning" role="status" class="text-sm text-amber-400 empty:hidden"></p>
       <!-- Video Grid -->
-      <div id="video-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+      <div id="video-grid" class="grid gap-4">
         <!-- Cards injected dynamically -->
       </div>
 
@@ -271,9 +385,9 @@
 
     <!-- TAB 2: DOWNLOAD QUEUE -->
     <section id="tab-queue" class="tab-content hidden space-y-6">
-      <div class="queue-toolbar bg-[#1a1a22] p-3 rounded-xl border border-[#2e2e3a]">
+      <div class="queue-toolbar">
         <div class="flex items-center gap-2">
-          <h2 id="queue-title" class="min-w-0 flex-1 text-base font-bold text-white">下載佇列</h2>
+          <h2 id="queue-title" class="workbench-title min-w-0 flex-1 text-white">下載佇列</h2>
           <button id="queue-selection-mode" onclick="taskSelection.toggleMode()" disabled class="h-11 px-3 text-xs rounded-lg bg-[#282832] border border-[#3e3e4e] disabled:opacity-40">選取</button>
           <button id="queue-add-mobile" onclick="openQuickDownloadModal()" class="h-11 px-3 text-xs whitespace-nowrap rounded-lg bg-brand-600 text-white">＋ 新增</button>
           <details id="queue-more-mobile" class="relative">
@@ -296,31 +410,44 @@
       </div>
       <details class="text-xs text-gray-400"><summary class="cursor-pointer py-1">操作說明 ⓘ</summary><p class="mt-2">暫停保留片段；取消／移除可依狀態選擇。未完成項目先清除可確認歸屬的檔案，已完成影片保留。</p></details>
 
-      <div id="nas-space-queue" class="hidden space-y-2 bg-[#1a1a22] border border-[#2e2e3a] rounded-xl p-4">
-        <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-semibold text-white">NAS 空間</h3><button type="button" onclick="NasSettings.refreshSpace()" class="text-xs text-brand-500 hover:text-white">更新容量</button></div>
-        <div id="nas-space-queue-values" role="status" class="text-sm text-gray-300">讀取容量中…</div>
+      <div class="queue-storage">
+        <section id="staging-panel" hidden class="capacity-card" aria-labelledby="staging-heading">
+          <div class="capacity-head">
+            <div><h3 id="staging-heading">本機暫存空間</h3><p>下載作業使用的本機磁碟</p></div>
+            <button id="staging-refresh" type="button" onclick="refreshStaging()" class="capacity-control">更新容量</button>
+          </div>
+          <div class="capacity-reading">
+            <div><span>可用容量</span><strong id="staging-capacity" class="capacity-value">讀取中…</strong></div>
+            <span id="staging-total"></span>
+          </div>
+          <meter id="staging-meter" hidden min="0" max="1" value="0" aria-label="暫存磁碟已使用比例" class="capacity-meter"></meter>
+          <div class="capacity-meta"><span id="staging-used"></span><span id="staging-updated"></span></div>
+          <p id="staging-delta" class="mt-2 text-sm text-gray-400 empty:hidden"></p>
+          <dl class="staging-activity" aria-label="暫存任務狀態">
+            <div><dt>處理暫存</dt><dd id="staging-processing">0 筆</dd></div>
+            <div><dt>儲存成品</dt><dd id="staging-saving">0 筆</dd></div>
+            <div><dt>等待空間</dt><dd id="staging-waiting">0 筆</dd></div>
+          </dl>
+          <p id="staging-status" role="status" class="capacity-note"></p>
+          <p id="staging-result" role="status" class="text-sm text-emerald-300 mt-2 empty:hidden"></p>
+          <details id="staging-rule">
+            <summary>暫存規則與清理說明</summary>
+            <p id="staging-path" class="break-all"></p>
+            <p class="mt-2">一般下載存妥後清理該筆暫存。暫停或失敗會保留片段供續傳，強制合併也會保留原片段。</p>
+            <p class="mt-2">同一顆磁碟的暫存資料夾共用名額，每有 5 GB 可用空間就提供 1 個名額。條件恢復後，等待的任務會自動開始。已有分片的任務可能需要更多空間。</p>
+            <p class="mt-2">容量包含同磁碟上的其他檔案。處理及儲存筆數只計入使用此暫存路徑的任務，等待筆數包含使用其他暫存路徑的任務。</p>
+            <p class="mt-2">只列出可安全清理的失敗暫存。既有任務保留建立時的暫存路徑。沒有可清理的項目時，可釋出該任務原先使用的磁碟空間或擴充磁碟。</p>
+          </details>
+          <div id="staging-failed" class="space-y-2"></div>
+        </section>
+        <section id="nas-space-queue" class="hidden capacity-card" aria-labelledby="nas-space-queue-title">
+          <div class="capacity-head">
+            <div><h3 id="nas-space-queue-title">NAS 空間</h3><p>成品儲存位置</p></div>
+            <button type="button" onclick="NasSettings.refreshSpace()" class="capacity-control">更新容量</button>
+          </div>
+          <div id="nas-space-queue-values" role="status">讀取容量中…</div>
+        </section>
       </div>
-      <section id="staging-panel" hidden class="space-y-2 bg-[#1a1a22] border border-[#2e2e3a] rounded-xl p-4">
-        <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-semibold text-white">本機暫存空間</h3><button id="staging-refresh" type="button" onclick="refreshStaging()" class="min-h-10 px-2 text-sm text-brand-500">更新容量</button></div>
-        <div class="rounded-lg bg-[#22222c] p-3 space-y-2">
-          <div class="flex flex-wrap items-baseline justify-between gap-1"><span class="text-sm text-gray-300">可用容量</span><span id="staging-capacity" role="status" class="text-xl font-semibold text-white">讀取中…</span></div>
-          <meter id="staging-meter" hidden min="0" max="1" value="0" aria-label="暫存磁碟可用容量比例" class="w-full h-2"></meter>
-          <p id="staging-status" role="status" class="text-sm text-gray-300"></p>
-        </div>
-        <ol aria-label="暫存使用流程" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-300">
-          <li class="rounded bg-[#22222c] px-2 py-1">下載占用</li>
-          <li><span aria-hidden="true" class="mr-2 text-gray-500">→</span><span class="inline-block rounded bg-[#22222c] px-2 py-1">儲存到目的地</span></li>
-          <li><span aria-hidden="true" class="mr-2 text-gray-500">→</span><span class="inline-block rounded bg-emerald-950/60 px-2 py-1 text-emerald-200">釋放給下一筆</span></li>
-        </ol>
-        <p id="staging-result" role="status" class="text-sm text-emerald-300"></p>
-        <details class="text-xs text-gray-400"><summary class="cursor-pointer py-1">暫存規則與清理說明</summary>
-          <p id="staging-path" class="mt-2 break-all"></p>
-          <p class="mt-2">一般下載存妥後清理該筆暫存。暫停或失敗會保留片段供續傳，強制合併也會保留原片段。</p>
-          <p class="mt-2">同一顆磁碟的暫存資料夾共用名額，每有 5 GB 可用空間就提供 1 個名額。空間不足或名額用完時，新任務會等待，條件恢復後自動開始。已有分片的任務可能需要更多空間。</p>
-          <p class="mt-2">只列出可確認歸屬且可安全清理的失敗暫存；受保護或找不到的目錄不會列出。既有任務保留建立時的暫存路徑。</p>
-        </details>
-        <div id="staging-failed" class="space-y-2"></div>
-      </section>
       <dialog id="staging-clear-dialog" aria-labelledby="staging-clear-title" class="max-w-md w-[calc(100%-2rem)] rounded-xl bg-[#1a1a22] border border-[#3e3e4e] p-5 text-white backdrop:bg-black/70">
         <h3 id="staging-clear-title" class="font-semibold">清除此任務的本機暫存？</h3>
         <p id="staging-clear-name" class="mt-2 text-sm break-all"></p>
@@ -586,10 +713,12 @@
   </div>
 
   <!-- Bottom Floating Selection Bar -->
-  <div id="selection-bar" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#1a1a22] border border-[#3e3e4e] px-6 py-3 rounded-full shadow-2xl flex items-center gap-4 z-40">
-    <span class="text-sm font-medium text-white">已選取 <span id="selected-count" class="text-brand-500 font-bold">0</span> 部影片</span>
-    <button onclick="selection.download()" class="px-4 py-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-full shadow transition">加入佇列下載</button>
-    <button id="browse-clear-mobile" onclick="selection.clear()" class="text-xs text-gray-400 hover:text-white">清除勾選</button>
+  <div id="selection-bar" class="hidden fixed z-40" aria-label="已選影片操作">
+    <div class="selection-inner">
+      <span class="text-sm font-semibold text-white" role="status">已選 <span id="selected-count" class="text-brand-500">0</span> 部</span>
+      <button id="browse-clear-mobile" onclick="selection.clear()" class="rounded-lg text-sm text-gray-300 hover:text-white">清除</button>
+      <button id="browse-download-action" onclick="selection.download()" class="px-4 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-lg">下載已選</button>
+    </div>
   </div>
 
   <script src="/nas-settings.js"></script>
@@ -666,37 +795,41 @@
       <div class="flex justify-end gap-3"><button type="button" onclick="document.getElementById('task-edit-dialog').close()" class="p-2">關閉</button><button id="task-edit-save" type="submit" class="bg-brand-600 rounded px-4 py-2 disabled:opacity-40">套用至所選任務</button></div>
     </form>
   </dialog>
-  <dialog id="download-batch-dialog" aria-labelledby="batch-title" class="bg-[#1a1a22] text-gray-200 rounded-xl border border-[#3e3e4e] p-6 w-[min(95vw,32rem)] backdrop:bg-black/60">
-    <form id="download-batch-form" class="space-y-4">
-      <h2 id="batch-title" class="text-lg font-semibold">下載 <span id="batch-count"></span> 部影片</h2>
-      <fieldset class="space-y-3">
-        <legend class="mb-2">儲存方式</legend>
-        <p class="text-xs text-gray-400">此瀏覽器會記住上次選擇，下次自動預選。</p>
-        <label class="block rounded-lg border border-[#3e3e4e] p-3 cursor-pointer">
-          <span class="flex items-center gap-2"><input id="batch-storage-settings" type="radio" name="batch-storage" value="settings" class="accent-brand-600">使用目前設定的下載路徑</span>
-          <output id="batch-base-destination" class="block mt-2 text-sm text-gray-400 storage-path">讀取設定中…</output>
-        </label>
-        <div class="rounded-lg border border-[#3e3e4e] p-3">
-          <label class="flex items-center gap-2 cursor-pointer"><input id="batch-storage-query" type="radio" name="batch-storage" value="query" checked class="accent-brand-600">以搜尋條件建立資料夾</label>
-          <label for="batch-name" class="block text-sm mt-3">資料夾名稱（可修改）</label>
-          <input id="batch-name" maxlength="100" aria-describedby="batch-name-help" class="block w-full bg-[#282832] rounded p-2 mt-1 disabled:opacity-40">
-          <p id="batch-name-help" class="text-xs text-gray-400 mt-2">已預填搜尋條件，可直接確認或修改名稱。資料夾會建立在上方下載路徑內。</p>
-        </div>
-      </fieldset>
-      <p class="text-sm storage-path">本次儲存位置：<output id="batch-destination"></output></p>
-      <fieldset id="batch-conflict" hidden class="space-y-3 border border-[#3e3e4e] rounded p-3">
-        <legend>同名資料夾已存在</legend>
-        <label class="block">處理方式<select id="batch-policy" class="block w-full bg-[#282832] rounded p-2 mt-1"><option value="new">建立新資料夾（建議）</option><option value="merge">存入既有資料夾，略過已有影片</option><option value="overwrite">覆寫同名檔案，保留其他檔案</option></select></label>
-        <label id="batch-naming-row" class="block">命名方式<select id="batch-naming" class="block w-full bg-[#282832] rounded p-2 mt-1"><option value="date">日期後綴</option><option value="number">流水號</option><option value="custom">自行修改上方名稱</option></select></label>
-      </fieldset>
-      <fieldset class="space-y-2 rounded border border-[#3e3e4e] p-3">
-        <legend class="px-1">下載後的字幕流程</legend>
-        <label class="flex min-h-10 items-center gap-2 text-sm"><input id="batch-subtitles" type="checkbox" class="h-5 w-5 accent-brand-600">完成下載後，依字幕工作目前設定自動排入所選階段</label>
-        <p id="batch-subtitle-summary" class="text-xs text-gray-400">未啟用獨立字幕工作；沿用既有下載字幕設定。</p>
-        <a href="#" onclick="switchTab('subtitles'); return false" class="inline-block min-h-10 py-2 text-xs text-brand-500">前往字幕工作設定</a>
-      </fieldset>
-      <p id="batch-status" role="status" class="text-sm text-amber-300"></p>
-      <div class="flex justify-end gap-3"><button id="batch-cancel" type="button" class="h-10 px-3">取消</button><button id="batch-submit" type="submit" disabled class="h-10 px-4 bg-brand-600 rounded disabled:opacity-40">開始下載</button></div>
+  <dialog id="download-batch-dialog" aria-labelledby="batch-title" class="bg-[#1a1a22] text-gray-200 rounded-xl border border-[#3e3e4e] w-[min(95vw,32rem)] backdrop:bg-black/60">
+    <form id="download-batch-form">
+      <div class="batch-body space-y-4">
+        <h2 id="batch-title" class="text-lg font-semibold">下載 <span id="batch-count"></span> 部影片</h2>
+        <fieldset class="space-y-3">
+          <legend class="mb-2">儲存方式</legend>
+          <p class="text-xs text-gray-400">此瀏覽器會記住上次選擇，下次自動預選。</p>
+          <label class="block rounded-lg border border-[#3e3e4e] p-3 cursor-pointer">
+            <span class="flex items-center gap-2"><input id="batch-storage-settings" type="radio" name="batch-storage" value="settings" class="accent-brand-600">使用目前設定的下載路徑</span>
+            <output id="batch-base-destination" class="block mt-2 text-sm text-gray-400 storage-path">讀取設定中…</output>
+          </label>
+          <div class="rounded-lg border border-[#3e3e4e] p-3">
+            <label class="flex items-center gap-2 cursor-pointer"><input id="batch-storage-query" type="radio" name="batch-storage" value="query" checked class="accent-brand-600">以搜尋條件建立資料夾</label>
+            <label for="batch-name" class="block text-sm mt-3">資料夾名稱（可修改）</label>
+            <input id="batch-name" maxlength="100" aria-describedby="batch-name-help" class="block w-full bg-[#282832] rounded p-2 mt-1 disabled:opacity-40">
+            <p id="batch-name-help" class="text-xs text-gray-400 mt-2">已預填搜尋條件，可直接確認或修改名稱。資料夾會建立在上方下載路徑內。</p>
+          </div>
+        </fieldset>
+        <p class="text-sm storage-path">本次儲存位置：<output id="batch-destination"></output></p>
+        <fieldset id="batch-conflict" hidden class="space-y-3 border border-[#3e3e4e] rounded p-3">
+          <legend>同名資料夾已存在</legend>
+          <label class="block">處理方式<select id="batch-policy" class="block w-full bg-[#282832] rounded p-2 mt-1"><option value="new">建立新資料夾（建議）</option><option value="merge">存入既有資料夾，略過已有影片</option><option value="overwrite">覆寫同名檔案，保留其他檔案</option></select></label>
+          <label id="batch-naming-row" class="block">命名方式<select id="batch-naming" class="block w-full bg-[#282832] rounded p-2 mt-1"><option value="date">日期後綴</option><option value="number">流水號</option><option value="custom">自行修改上方名稱</option></select></label>
+        </fieldset>
+        <fieldset class="space-y-2 rounded border border-[#3e3e4e] p-3">
+          <legend class="px-1">下載後的字幕流程</legend>
+          <label class="flex min-h-10 items-center gap-2 text-sm"><input id="batch-subtitles" type="checkbox" class="h-5 w-5 accent-brand-600">完成下載後，依字幕工作目前設定自動排入所選階段</label>
+          <p id="batch-subtitle-summary" class="text-xs text-gray-400">未啟用獨立字幕工作；沿用既有下載字幕設定。</p>
+          <a href="#" onclick="switchTab('subtitles'); return false" class="inline-block min-h-10 py-2 text-xs text-brand-500">前往字幕工作設定</a>
+        </fieldset>
+      </div>
+      <div class="batch-footer">
+        <p id="batch-status" role="status" class="text-sm text-amber-300"></p>
+        <div class="flex justify-end gap-3"><button id="batch-cancel" type="button" class="min-h-11 px-3">取消</button><button id="batch-submit" type="submit" disabled class="min-h-11 px-4 bg-brand-600 rounded-lg disabled:opacity-40">開始下載</button></div>
+      </div>
     </form>
   </dialog>
   <script src="/download-batch.js"></script>
@@ -773,41 +906,108 @@
       return result;
     }
     let stagingRefreshVersion = 0;
-    let stagingTaskSummary = "";
-    async function refreshStaging() {
+    let stagingFullReads = 0;
+    let stagingCapacityReading = false;
+    let stagingTaskUpdating = false;
+    let stagingSample = null;
+    let stagingPath = '';
+    let stagingFailedSignature = '';
+    let stagingTaskSummary = '';
+
+    function showStagingTasks() {
+      let processing = 0;
+      let saving = 0;
+      for (const task of latestDownloadTasks) {
+        if (!stagingPath || task.staging_dir !== stagingPath || task.subtitles_only || task.phase === '等待暫存空間') continue;
+        if (['publishing', 'uploading'].includes(task.status)) saving++;
+        else if (['preparing', 'downloading', 'subtitles', 'merging', 'pausing'].includes(task.status)) processing++;
+      }
+      document.getElementById('staging-processing').textContent = `${processing} 筆`;
+      document.getElementById('staging-saving').textContent = `${saving} 筆`;
+    }
+
+    function showStagingCapacity(data) {
+      const capacity = document.getElementById('staging-capacity');
+      const meter = document.getElementById('staging-meter');
+      const delta = document.getElementById('staging-delta');
+      const valid = data.enabled && Number.isFinite(data.available_bytes) &&
+        data.available_bytes >= 0 && Number.isFinite(data.total_bytes) &&
+        data.total_bytes > 0 && data.available_bytes <= data.total_bytes;
+      const free = data.available_bytes;
+      const size = NasSettings.formatSize;
+      capacity.textContent = valid ? size(free) : data.enabled ? '無法取得' : '未啟用';
+      document.getElementById('staging-total').textContent = valid ? `總容量 ${size(data.total_bytes)}` : '';
+      document.getElementById('staging-updated').textContent = valid
+        ? `回報時間：${new Date().toLocaleTimeString('zh-TW')}` : '';
+      meter.hidden = !valid;
+      const usedRatio = valid ? 1 - free / data.total_bytes : 0;
+      if (valid) meter.value = usedRatio;
+      document.getElementById('staging-used').textContent = valid
+        ? `已使用 ${(usedRatio * 100).toFixed(1)}%` : '';
+      const comparable = valid && stagingSample?.path === data.path && stagingSample.total === data.total_bytes;
+      const change = comparable ? free - stagingSample.free : 0;
+      if (!comparable) {
+        delta.textContent = valid ? '等待容量變動' : '';
+        delete delta.dataset.direction;
+      } else if (Math.abs(change) >= 1_000_000) {
+        delta.textContent = `最近可用空間${change > 0 ? '增加' : '減少'} ${size(Math.abs(change))}`;
+        delta.dataset.direction = change > 0 ? 'up' : 'down';
+      }
+      stagingSample = valid ? {path: data.path, total: data.total_bytes, free} : null;
+    }
+
+    async function refreshStaging(capacityOnly = false) {
+      if (capacityOnly && (stagingFullReads || stagingCapacityReading || stagingTaskUpdating)) return;
+      if (capacityOnly) stagingCapacityReading = true;
+      else stagingFullReads++;
       const version = ++stagingRefreshVersion;
       const status = document.getElementById('staging-status');
       const panel = document.getElementById('staging-panel');
-      const capacity = document.getElementById('staging-capacity');
-      const meter = document.getElementById('staging-meter');
+      const waiting = document.getElementById('staging-waiting');
       const pathLabel = document.getElementById('staging-path');
       const result = document.getElementById('staging-result');
       const list = document.getElementById('staging-failed');
       try {
-        const data = await stagingAction({action:'staging_status'});
+        const data = await stagingAction(capacityOnly ? {action:'staging_status', capacity_only:true} : {action:'staging_status'});
         if (version !== stagingRefreshVersion) return;
-        panel.hidden = !data.enabled && !data.waiting_count && !data.failed.length && !result.textContent;
-        const free = Number.isFinite(data.available_bytes) ? NasSettings.formatSize(data.available_bytes) : '無法取得';
-        const hasMeter = Number.isFinite(data.available_bytes) && data.available_bytes >= 0 && Number.isFinite(data.total_bytes) && data.total_bytes > 0;
-        capacity.textContent = data.enabled ? `${free}${hasMeter ? ` / ${NasSettings.formatSize(data.total_bytes)}` : ''}` : '未設定';
-        meter.hidden = !hasMeter;
-        if (hasMeter) meter.value = Math.min(1, data.available_bytes / data.total_bytes);
+        if (capacityOnly && data.path !== stagingPath) {
+          await refreshStaging();
+          return;
+        }
+        if (!capacityOnly) panel.hidden = !data.enabled && !data.waiting_count && !data.failed.length && !result.textContent;
+        stagingPath = data.path;
+        showStagingTasks();
+        showStagingCapacity(data);
         pathLabel.textContent = data.enabled ? `已儲存路徑：${data.path}` : '未設定本機暫存區';
-        status.className = `text-sm ${data.waiting_count ? 'text-amber-300' : 'text-gray-300'}`;
-        status.textContent = `${data.waiting_count} 個任務等待暫存空間`;
+        const waitingText = `${data.waiting_count} 筆`;
+        if (waiting.textContent !== waitingText) waiting.textContent = waitingText;
+        waiting.toggleAttribute('data-waiting', data.waiting_count > 0);
+        const hint = data.waiting_count ? '待空間或暫存名額恢復後，任務會自動開始。' : '';
+        if (status.textContent !== hint) status.textContent = hint;
+        status.hidden = !hint;
+        if (capacityOnly) return;
+        const signature = JSON.stringify([data.path, data.failed]);
+        if (signature === stagingFailedSignature) return;
+        stagingFailedSignature = signature;
         list.replaceChildren();
-        if (!data.failed.length) { list.textContent = data.waiting_count ? '沒有可清理的失敗任務。請釋放等待任務所在磁碟的空間或擴充磁碟。' : '沒有可清理的失敗任務。'; return; }
+        if (!data.failed.length) {
+          list.className = 'staging-empty';
+          list.textContent = '沒有可清理的失敗任務。';
+          return;
+        }
+        list.className = 'space-y-2';
         for (const item of data.failed) {
           const row = document.createElement('div');
-          row.className = 'flex flex-wrap items-center gap-2 border-t border-[#3e3e4e] pt-2 text-sm';
+          row.className = 'capacity-row text-sm';
           const label = document.createElement('span');
           label.className = 'min-w-0 flex-1 break-all text-gray-300';
           label.textContent = `${item.name}：佔用 ${NasSettings.formatSize(item.staging_bytes)}${item.staging_dir !== data.path ? `；暫存路徑：${item.staging_dir}` : ''}`;
           const retry = document.createElement('button');
-          retry.className = 'min-h-10 px-3 rounded bg-[#282832]'; retry.textContent = '重試';
+          retry.className = 'capacity-control'; retry.textContent = '重試';
           const clear = document.createElement('button');
-          clear.className = 'min-h-10 px-3 rounded bg-[#282832]'; clear.textContent = '清除暫存';
+          clear.className = 'capacity-control'; clear.textContent = '清除暫存';
           clear.onclick = () => {
+            if (stagingTaskUpdating) return;
             const dialog = document.getElementById('staging-clear-dialog');
             document.getElementById('staging-clear-name').textContent = item.name;
             dialog.returnValue = '';
@@ -818,29 +1018,48 @@
             dialog.showModal();
           };
           async function updateTask(action, message) {
+            if (stagingTaskUpdating) return;
             retry.disabled = clear.disabled = true;
+            stagingTaskUpdating = true;
             ++stagingRefreshVersion;
             result.textContent = '';
+            result.classList.remove('text-rose-300');
+            result.classList.add('text-emerald-300');
             try {
               await stagingAction({action, task_id:item.task_id});
               result.textContent = message;
               await refreshStaging();
               document.getElementById('staging-refresh').focus();
             } catch (error) {
-              status.textContent = error.message;
+              result.classList.replace('text-emerald-300', 'text-rose-300');
+              result.textContent = error.message;
+            } finally {
               retry.disabled = clear.disabled = false;
+              stagingTaskUpdating = false;
             }
           }
           retry.onclick = () => updateTask('retry', '已排入重試；空間不足時會等候。');
           row.append(label, retry, clear); list.append(row);
         }
-      } catch (error) { if (version === stagingRefreshVersion) { status.textContent = `無法讀取暫存空間：${error.message}`; capacity.textContent = '無法取得'; meter.hidden = true; pathLabel.textContent = ''; list.replaceChildren(); } }
+      } catch (error) {
+        if (version !== stagingRefreshVersion) return;
+        panel.hidden = false;
+        status.textContent = `無法讀取暫存空間：${error.message}`;
+        status.hidden = false;
+        showStagingCapacity({enabled:true});
+      } finally {
+        if (capacityOnly) stagingCapacityReading = false;
+        else stagingFullReads--;
+      }
     }
 
     // Tabs switching
     function switchTab(tabId) {
+      document.body.dataset.currentTab = tabId;
+      if (window.matchMedia?.('(max-width: 639px)').matches) document.getElementById('app-nav-extras').open = false;
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.remove('bg-brand-600', 'text-white', 'shadow-brand-600/30');
+        btn.removeAttribute('aria-current');
         btn.classList.add('text-gray-400', 'hover:text-white', 'hover:bg-[#282832]');
       });
       document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
@@ -848,6 +1067,7 @@
       const activeBtn = document.getElementById(`tab-btn-${tabId}`);
       if (activeBtn) {
         activeBtn.classList.add('bg-brand-600', 'text-white', 'shadow-brand-600/30');
+        activeBtn.setAttribute('aria-current', 'page');
         activeBtn.classList.remove('text-gray-400', 'hover:text-white', 'hover:bg-[#282832]');
       }
       document.getElementById(`tab-${tabId}`).classList.remove('hidden');
@@ -861,6 +1081,10 @@
 
     if (window.matchMedia) {
       document.getElementById('category-sidebar').open = window.matchMedia('(min-width: 900px)').matches;
+      const compactNav = window.matchMedia('(max-width: 639px)');
+      const syncNav = () => { document.getElementById('app-nav-extras').open = !compactNav.matches; };
+      compactNav.addEventListener?.('change', syncNav);
+      syncNav();
     }
     const categoryBrowser = window.createCategoryBrowser?.(
       document.getElementById('category-groups'), item => {
@@ -899,8 +1123,11 @@
       document.getElementById('selected-category-label').textContent = '';
       currentSite = site;
       currentPage = 1;
+      document.getElementById('browse-source-select').value = site;
       document.querySelectorAll('.site-btn').forEach(btn => {
-        if (btn.dataset.site === site) {
+        const active = btn.dataset.site === site;
+        btn.setAttribute('aria-pressed', String(active));
+        if (active) {
           btn.classList.add('bg-brand-600', 'text-white');
           btn.classList.remove('bg-[#282832]', 'text-gray-300');
         } else {
@@ -1077,30 +1304,31 @@
         return;
       }
 
+      const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+      })[char]);
       videos.forEach(v => {
-        const card = document.createElement('div');
-        card.className = 'group relative bg-[#1a1a22] rounded-xl overflow-hidden border border-[#2e2e3a] hover:border-brand-600/50 transition shadow-md flex flex-col';
+        const card = document.createElement('article');
+        card.className = 'video-card group relative bg-[#1a1a22] rounded-xl overflow-hidden border border-[#2e2e3a] hover:border-brand-600/50 transition shadow-md flex flex-col';
 
         const isChecked = selection.has(v.url) ? 'checked' : '';
-        const pageUrl = /^https?:\/\//i.test(v.url || '') ? v.url.replace(/[&<>"]/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[char])) : '';
+        const url = escape(v.url);
+        const title = escape(v.title);
+        const pageUrl = /^https?:\/\//i.test(v.url || '') ? url : '';
 
         card.innerHTML = `
           <div class="relative aspect-video bg-[#282832] overflow-hidden">
-            <img src="${v.thumbnail || ''}" alt="" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-            ${v.duration ? `<span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 text-[11px] bg-black/80 font-medium rounded text-white">${v.duration}</span>` : ''}
-            <input type="checkbox" onchange="selection.toggle('${v.url}', this.checked)" ${isChecked} class="absolute top-2 left-2 w-4 h-4 accent-brand-600 rounded cursor-pointer z-10">
+            <img src="${escape(v.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+            ${v.duration ? `<span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 text-[11px] bg-black/80 font-medium rounded text-white">${escape(v.duration)}</span>` : ''}
+            <label class="video-check"><input type="checkbox" aria-label="選取影片：${title}" data-url="${url}" onchange="selection.toggle(this.dataset.url, this.checked)" ${isChecked}></label>
           </div>
           <div class="p-3 flex-1 flex flex-col justify-between">
-            <h4 class="text-xs font-semibold text-gray-200 line-clamp-2 leading-snug group-hover:text-brand-500 transition" title="${v.title}">
-              ${v.title}
-            </h4>
-            <div class="mt-2.5 flex items-center justify-between text-[11px] text-gray-400">
-              <span>${v.date || currentSite}</span>
-              <div class="flex shrink-0 items-center gap-1.5">
-              ${pageUrl ? `<a href="${pageUrl}" target="_blank" rel="noopener noreferrer" title="在新分頁開啟原始影片頁面" class="px-2 py-1 bg-[#282832] hover:bg-brand-600 hover:text-white rounded border border-[#3e3e4e] transition text-gray-200">開啟原頁 ↗</a>` : ''}
-              <button onclick="startSingleDownload('${v.url}')" class="px-2 py-1 bg-[#282832] hover:bg-brand-600 hover:text-white rounded border border-[#3e3e4e] transition text-gray-200">
-                立即下載
-              </button>
+            <h3 class="font-semibold text-gray-200 line-clamp-2 leading-snug group-hover:text-brand-500 transition" title="${title}">${title}</h3>
+            <div class="video-details mt-2 text-xs text-gray-400">
+              <span>${escape(v.date || currentSite)}</span>
+              <div class="video-actions flex flex-wrap gap-1.5">
+                ${pageUrl ? `<a href="${pageUrl}" target="_blank" rel="noopener noreferrer" title="在新分頁開啟原始影片頁面" class="px-2 bg-[#282832] hover:bg-brand-600 hover:text-white rounded-lg border border-[#3e3e4e] transition text-gray-200">開啟原頁 ↗</a>` : ''}
+                <button data-url="${url}" onclick="startSingleDownload(this.dataset.url)" class="px-2 bg-[#282832] hover:bg-brand-600 hover:text-white rounded-lg border border-[#3e3e4e] transition text-gray-200">立即下載</button>
               </div>
             </div>
           </div>
@@ -1172,6 +1400,7 @@
     function renderTasks(tasks) {
       const container = document.getElementById('tasks-container');
       latestDownloadTasks = tasks;
+      if (!document.getElementById('staging-panel').hidden) showStagingTasks();
       const stagingSummary = tasks
         .filter(task => task.staging_dir && (task.phase === '等待暫存空間' ||
           ['completed', 'skipped', 'cancelled', 'failed'].includes(task.status)))
@@ -1591,6 +1820,10 @@
       Promise.all([window.subtitleSettings.load(),window.subtitleTasks.refresh({scanVideos:true})]).catch(error => { const status=document.getElementById('subtitle-error'); if(status){status.textContent=error.message;status.setAttribute('role','alert');} });
       NasSettings.refreshSpace();
       setInterval(() => { if (!document.hidden) NasSettings.refreshSpace(); }, 60000);
+      setInterval(() => {
+        if (!document.hidden && !document.getElementById('tab-queue').classList.contains('hidden') &&
+            !document.getElementById('staging-panel').hidden) refreshStaging(true);
+      }, 5000);
     });
   </script>
 </body>
