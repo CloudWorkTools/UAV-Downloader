@@ -97,12 +97,13 @@ class DeploymentQueue:
             raise RuntimeError('Queue identity changed; recovery journal retained')
         known = {'pending', 'preparing', 'downloading', 'completed', 'skipped', 'cancelled', 'failed', 'paused', 'merging', 'uploading', 'publishing', 'subtitles', 'pausing', 'cancelling'}
         counts = collections.Counter(task.get('status') if task.get('status') in known else 'unknown' for task in current.values())
-        resumed = len(journal['resume_ids'])
+        resumed = 0
         for tid in list(journal['resume_ids']):
             if current[tid]['status'] == 'paused':
                 result = self.call('/api/download/action', {'action': 'resume', 'task_id': tid})
                 if not result.get('success'):
                     raise RuntimeError('Queue resume failed; recovery journal retained')
+                resumed += 1
             elif current[tid]['status'] not in ('pending', 'preparing', 'downloading', 'completed', 'skipped', 'cancelled'):
                 raise RuntimeError('Queue task cannot resume safely; recovery journal retained')
             journal['resume_ids'].remove(tid)

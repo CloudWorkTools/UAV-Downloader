@@ -494,6 +494,22 @@ def test_queue_journal_preserves_identity_and_only_resumes_owned_tasks(queue, mo
     assert tasks['external']['status'] == 'paused'
 
 
+def test_queue_receipt_counts_only_resume_requests_sent(queue, monkeypatch):
+    queue.save({'identities': {'paused': {}, 'completed': {}},
+                'resume_ids': ['paused', 'completed']})
+    monkeypatch.setattr(queue, 'tasks', lambda: {
+        'paused': {'status': 'paused'}, 'completed': {'status': 'completed'},
+    })
+    requests = []
+    monkeypatch.setattr(queue, 'call', lambda path, body: requests.append(body) or {'success': True})
+
+    receipt = queue.resume()
+
+    assert requests == [{'action': 'resume', 'task_id': 'paused'}]
+    assert receipt['resume_requested'] == 1
+    assert not queue.path.exists()
+
+
 def test_queue_partial_resume_retains_retry_journal(queue, monkeypatch):
     queue.save({'identities': {'a': {'url': 'url'}, 'b': {'url': 'url'}}, 'resume_ids': ['a', 'b']})
     monkeypatch.setattr(queue, 'tasks', lambda: {tid: dict(status='paused', url='url') for tid in ('a', 'b')})
