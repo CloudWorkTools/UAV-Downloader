@@ -1595,6 +1595,13 @@
       "reviewer": "Codex /root/staging_deploy_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/4eff17ddd0860b112137e394978e8b5e0a582ab382461e994a8acfb16d64194c.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "52357c07409763af2f6703a4a796839ba6a4ad5ab542f192771956e9b6f47c6d",
+      "reviewer": "Codex /root/staging_deploy_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/52357c07409763af2f6703a4a796839ba6a4ad5ab542f192771956e9b6f47c6d.json"
     }
   ],
   "policy_inputs": [
