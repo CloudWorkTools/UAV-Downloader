@@ -392,7 +392,8 @@
             <legend class="font-medium text-white">下載存放</legend>
             <div>
               <label class="flex items-center gap-2 mb-1"><input id="setting-staging-enabled" type="checkbox" onchange="document.getElementById('setting-staging-dir').disabled = !this.checked">使用暫存區</label>
-              <input id="setting-staging-dir" type="text" placeholder="例如 /downloads/.staging" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
+              <input id="setting-staging-dir" aria-describedby="setting-staging-space" type="text" placeholder="例如 /downloads/.staging" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
+              <p id="setting-staging-space" role="status" class="mt-1 text-xs text-gray-400"></p>
               <p class="text-xs text-gray-400 mt-1">分段、合成與字幕先在這裡處理，完成後才移到下方位置。成功後清除暫存，失敗則保留。關閉後直接在下載位置處理，不使用暫存磁碟。</p>
             </div>
             <label for="nas-storage-mode" class="block">2. 完成後存放位置</label>
@@ -1405,6 +1406,9 @@
         document.getElementById('setting-staging-dir').value = data.staging_dir || '';
         document.getElementById('setting-staging-enabled').checked = !!data.staging_dir;
         document.getElementById('setting-staging-dir').disabled = !data.staging_dir;
+        document.getElementById('setting-staging-space').textContent = data.staging_dir
+          ? `已儲存的暫存區可用空間：${Number.isFinite(data.staging_available_bytes) && data.staging_available_bytes >= 0 ? NasSettings.formatSize(data.staging_available_bytes) : '無法取得'}`
+          : '';
         document.getElementById('setting-resolution').value = data.resolution || 'highest';
         document.getElementById('setting-filename-mode').value = data.filename_mode || 'full-title';
         document.getElementById('setting-concurrency').value = data.download_concurrency || 2;

@@ -103,5 +103,5 @@ window.NasSettings = (() => {
       finally { updateMode(); }
     }
 
-    return {load, payload, updateMode, testConnection, refreshSpace, renderSpace};
+    return {load, payload, updateMode, testConnection, refreshSpace, renderSpace, formatSize};
 })();

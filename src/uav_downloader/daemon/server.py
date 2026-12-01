@@ -6,6 +6,7 @@ import argparse
 import json
 import re
 import os
+import shutil
 import sys
 import threading
 import time
@@ -195,11 +196,19 @@ class DaemonRequestHandler(BaseHTTPRequestHandler):
 
             elif path == "/api/settings":
                 prefs = config._load_prefs()
+                staging_dir = prefs.get("staging_dir", "")
+                staging_available_bytes = None
+                if staging_dir:
+                    try:
+                        staging_available_bytes = max(0, shutil.disk_usage(staging_dir).free)
+                    except (OSError, TypeError, ValueError):
+                        pass
                 return self._send_json({
                     "nas": nas.load_settings(),
                     "firecrawl": firecrawl.settings(),
                     "download_dir": prefs.get("download_dir") or os.environ.get("DOWNLOAD_DIR") or os.path.abspath("download"),
-                    "staging_dir": prefs.get("staging_dir", ''),
+                    "staging_dir": staging_dir,
+                    "staging_available_bytes": staging_available_bytes,
                     "resolution": config.get_resolution_pref(),
                     "subtitle_pref": config.get_subtitle_pref(),
                     "download_cover": config.get_download_cover(),
