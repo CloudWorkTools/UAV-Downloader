@@ -32,9 +32,9 @@ Web 與 NAS 操作、字幕設定及限制見[使用說明](docs/web-ui.md)。�
 
 ![取消查詢後保留已顯示結果，並確認後端工作已移除](docs/assets/web-search-cancelled.png)
 
-下載佇列提供容量資訊與批次管理。
+下載佇列提供容量資訊、任務工作流程及批次管理。
 
-![下載佇列中的本機暫存動態與 NAS 容量，使用合成測試資料](docs/assets/web-workbench-queue-desktop.png)
+![兩筆測試影片依序完成，下載佇列顯示各自的工作流程與暫存容量](docs/assets/web-download-workflow-desktop.png)
 
 ![來源分頁異常時保留 14 筆交集結果，顯示警告並繼續比對其他來源](docs/assets/web-search-warning.png)
 
