@@ -60,6 +60,16 @@ async function checkMobileActions(url) {
     await c.until('!document.querySelector("#quick-modal").classList.contains("hidden")');
     await c.evaluate('closeQuickDownloadModal()');
     await click('#mobile-action-fab');
+    await c.command('Emulation.setDeviceMetricsOverride', {width:320, height:844, deviceScaleFactor:1, mobile:true});
+    assert.ok(await c.evaluate(`(() => {
+      const badge = document.querySelector('#queue-badge');
+      badge.textContent = '999';
+      badge.classList.remove('hidden');
+      const count = badge.getBoundingClientRect();
+      const menu = document.querySelector('#app-nav-extras summary').getBoundingClientRect();
+      const queue = document.querySelector('#tab-btn-queue').getBoundingClientRect();
+      return count.left >= queue.left && count.right <= queue.right && count.right <= menu.left;
+    })()`), 'A three-digit queue count must fit in its button without covering mobile navigation');
     await c.command('Emulation.setDeviceMetricsOverride', {width:1280, height:900, deviceScaleFactor:1, mobile:false});
     await c.until('document.querySelector("#mobile-action-dialog").hidden');
     await c.evaluate('switchTab("browse")');
