@@ -1,10 +1,11 @@
 flowchart TD
-START["影片下載任務保留工作名額；字幕專用任務不在本圖"]
-ATTEMPT["連接目的地，沿用任務暫存及檔案歸屬，擷取並下載影片。自動合併顯示片段進度。有可用片長時依影音時間估算重新封裝百分比。等候封裝資料及儲存時顯示處理中"]
+START["派送及立即下載先檢查暫存需求和小磁碟是否有其他暫存任務。空間不足時留在佇列，不占工作名額或重試次數；條件恢復後保留工作名額。字幕專用任務不在本圖"]
+ATTEMPT["連接目的地，沿用任務暫存及檔案歸屬，擷取並下載影片。自動合併顯示片段進度。補抓時顯示輪次、剩餘片段數與最近的失敗類型。有可用片長時依影音時間估算重新封裝百分比。等候封裝資料及儲存時顯示處理中"]
+SUBTITLE["受管語音辨識先驗證時間與重複；失敗保留影片並顯示字幕錯誤"]
 RESULT{"下載嘗試結果"}
-WAIT["記錄重試進度，等待後再試；最多重試五次"]
+WAIT["記錄整筆任務的重試進度，片段補抓耗盡時附上剩餘片段數與原因。等待後再試；最多重試五次"]
 STOP{"等待期間被取消或暫停？"}
-FINISHFAIL["重試耗盡後標記失敗並保留暫存"]
+FINISHFAIL["標記失敗，顯示原因並保留暫存，釋出工作名額；暫存寫滿時先釋出空間再手動重試"]
 PUBLISH["執行目前步驟：發布完成檔或傳送影片至 NAS"]
 NEXT{"上傳模式且 NAS 尚未傳送？"}
 STORE{"發布或傳送結果"}
@@ -29,11 +30,13 @@ FORCE -->|儲存成功| PARTIAL
 FORCE -->|合併或寫入失敗| FORCEFAIL
 FORCE -->|取消任務| CANCEL
 FORCE -->|服務停止或沒有可用片段| PAUSED
-PAUSECHECK -->|釋放成功且有合併請求，重新排入佇列| FORCE
-ATTEMPT --> RESULT
+PAUSECHECK -->|釋放成功且有合併請求，重新檢查暫存空間| START
+ATTEMPT -->|需要內建語音辨識| SUBTITLE
+ATTEMPT -->|其他結果| RESULT
+SUBTITLE --> RESULT
 RESULT -->|成功| PUBLISH
 RESULT -->|失敗且仍可重試| WAIT
-RESULT -->|重試耗盡| FINISHFAIL
+RESULT -->|重試耗盡或本機暫存寫滿| FINISHFAIL
 RESULT -->|失敗且清理或釋放失敗| RELEASEFAIL
 RESULT -->|略過| SKIP
 RESULT -->|取消| CANCEL

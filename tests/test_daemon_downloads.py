@@ -1814,3 +1814,220 @@ def test_force_merge_stopped_before_publish_leaves_no_output(manager, monkeypatc
     assert not task.force_merged_file
     assert not list(Path(task.dest).glob('*.mp4'))
     assert (segments / '000000.mp4').is_file() is stop_service
+
+
+def test_staging_wait_allows_other_tasks_and_resumes(manager, monkeypatch, tmp_path):
+    import threading
+    import time
+    staging = tmp_path / 'staging'
+    staging.mkdir()
+    free = [0]
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=12 * 1024**3, free=free[0]))
+    waiting = manager.add_task('https://missav.ai/mimk-801', staging_dir=str(staging))
+    other = manager.add_task('https://missav.ai/mimk-802', staging_dir='')
+    ran = []
+    def worker(task):
+        ran.append(task.task_id)
+        with manager._lock:
+            manager._active.pop(task.task_id, None)
+    monkeypatch.setattr(manager, '_run_task_with_retries', worker)
+    assert manager.start_now(waiting.task_id)
+    assert waiting.phase == '等待暫存空間' and waiting.task_id not in manager._active
+    thread = threading.Thread(target=manager._dispatch_loop, daemon=True)
+    thread.start()
+    try:
+        deadline = time.monotonic() + 3
+        while other.task_id not in ran and time.monotonic() < deadline:
+            time.sleep(.02)
+        assert ran == [other.task_id]
+        updated = waiting.updated_at
+        time.sleep(.6)
+        assert waiting.updated_at == updated
+        free[0] = 4 * 1024**3
+        deadline = time.monotonic() + 3
+        while waiting.task_id not in ran and time.monotonic() < deadline:
+            time.sleep(.02)
+        assert ran == [other.task_id, waiting.task_id]
+    finally:
+        manager._running = False
+        thread.join(2)
+
+
+def test_clear_staging_smb_keeps_destination_and_rejects_links(manager, tmp_path):
+    staging = tmp_path / 'staging'
+    staging.mkdir()
+    destination = tmp_path / 'videos'
+    destination.mkdir()
+    sentinel = destination / 'keep.mp4'
+    sentinel.write_bytes(b'keep')
+    task = manager.add_task('https://missav.ai/mimk-803', dest=str(destination), staging_dir=str(staging))
+    manager._queue.remove(task.task_id)
+    task.status = 'failed'
+    task.nas_settings = {'enabled': True, 'mode': 'smb'}
+    task.files = tm.DownloadFiles(str(destination), task.task_id, str(staging))
+    workspace = Path(task.files.workdir)
+    (workspace / 'part').write_bytes(b'partial')
+    assert manager.staging_status()['failed'][0]['staging_bytes'] == 7
+    (workspace / 'link').symlink_to(sentinel)
+    assert manager.staging_status()['failed'] == []
+    with pytest.raises(ValueError):
+        manager.clear_staging(task.task_id)
+    (workspace / 'link').unlink()
+    manager.clear_staging(task.task_id)
+    assert not workspace.exists() and sentinel.read_bytes() == b'keep'
+    assert task.files is None and task.status == 'failed'
+
+
+def test_staging_wait_persists_and_same_small_disk_serializes(manager, monkeypatch, tmp_path):
+    staging = tmp_path / 'staging'
+    staging.mkdir()
+    manager._state_path = tmp_path / 'tasks.json'
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=12 * 1024**3, free=4 * 1024**3))
+    first = manager.add_task('https://missav.ai/mimk-804', staging_dir=str(staging))
+    second = manager.add_task('https://missav.ai/mimk-805', staging_dir=str(staging))
+    manager._active[first.task_id] = first
+    assert manager.start_now(second.task_id)
+    assert second.phase == '等待暫存空間'
+    restored = tm.TaskManager(state_path=manager._state_path)
+    assert restored.get_task(second.task_id).status == 'pending'
+    assert second.task_id in restored._queue
+    assert restored.get_task(first.task_id).status == 'failed'
+
+
+def test_staging_space_exhaustion_preserves_fragments_without_automatic_retry(manager, monkeypatch, tmp_path):
+    import errno
+
+    staging = tmp_path / 'staging'
+    task = manager.add_task('https://missav.ai/mimk-806', staging_dir=str(staging))
+    def download(job):
+        fragment = Path(job.dest_folder()) / 'keep-fragment'
+        fragment.write_bytes(b'partial')
+        raise tm.StorageWriteError(str(fragment), OSError(errno.ENOSPC, 'full'))
+
+    def unexpected_retry(*args):
+        pytest.fail('暫存區寫滿後不應自動重試')
+
+    monkeypatch.setattr(tm.M3U8Sites, 'CreateSite', lambda url, savepath, **kw: job_at(savepath, download))
+    monkeypatch.setattr(manager, '_wait_for_download_retry', unexpected_retry)
+    manager._run_task_with_retries(task)
+    assert task.status == 'failed'
+    assert '暫存空間不足' in task.error
+    assert (Path(task.files.workdir) / 'keep-fragment').read_bytes() == b'partial'
+
+
+@pytest.mark.parametrize('restriction', ['upload', 'overwrite', 'published', 'force_merged'])
+def test_staging_estimates_segments_even_when_cleanup_forbidden(manager, monkeypatch, tmp_path, restriction):
+    staging = tmp_path / 'staging'
+    staging.mkdir()
+    task = manager.add_task('https://missav.ai/mimk-807', staging_dir=str(staging))
+    manager._queue.remove(task.task_id)
+    task.status = 'failed'
+    task.files = tm.DownloadFiles(task.dest, task.task_id, str(staging))
+    segments = Path(task.files.workdir) / 'segments'
+    segments.mkdir()
+    fragment = segments / '000000.mp4'
+    fragment.write_bytes(b'fragment')
+    if restriction == 'upload':
+        task.nas_settings = {'enabled': True, 'mode': 'upload'}
+    elif restriction == 'overwrite':
+        task.folder_policy = 'overwrite'
+    elif restriction == 'published':
+        task.files.published = True
+    else:
+        task.force_merged_file = 'output.mp4'
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=20 * 1024**3, free=tm._STAGING_FLOOR + 1))
+    assert not manager._staging_admit(task)
+    with pytest.raises(ValueError):
+        manager.clear_staging(task.task_id)
+    assert fragment.read_bytes() == b'fragment'
+
+
+def test_staging_missing_directory_uses_existing_ancestor_without_creating_it(manager, monkeypatch, tmp_path):
+    staging = tmp_path / 'missing' / 'staging'
+    task = manager.add_task('https://missav.ai/mimk-808', staging_dir=str(staging))
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=12 * 1024**3, free=4 * 1024**3))
+    assert manager._staging_admit(task)
+    assert not staging.exists()
+    other = manager.add_task('https://missav.ai/mimk-809', staging_dir=str(tmp_path / 'other' / 'staging'))
+    manager._active[other.task_id] = other
+    assert not manager._staging_admit(task)
+    assert not staging.exists()
+
+
+def test_hls_403_retry_visibility_preserves_fragments_and_releases_slot(manager, monkeypatch):
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from uav_downloader.sites import base
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(403 if self.path.startswith('/missing') else 200)
+            self.end_headers()
+            if not self.path.startswith('/missing'):
+                self.wfile.write(b'\x47' + b'\0' * 187)
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    task = manager.add_task('https://missav.ai/mimk-290')
+    phases = []
+    original_set_phase = task.set_phase
+    def record_phase(message, *args):
+        phases.append(message)
+        original_set_phase(message, *args)
+    monkeypatch.setattr(task, 'set_phase', record_phase)
+    monkeypatch.setattr(tm, '_DOWNLOAD_RETRY_LIMIT', 1)
+    monkeypatch.setattr(manager, '_wait_for_download_retry', lambda *args: False)
+    monkeypatch.setattr(base, '_is_valid_ts_segment', lambda data: True)
+    def download(job):
+        crawler = base.M3U8Crawler.__new__(base.M3U8Crawler)
+        crawler._cancel_job = False
+        crawler._speed_lock = threading.Lock()
+        crawler._tsList = [f'http://127.0.0.1:{server.server_port}/ok',
+                           f'http://127.0.0.1:{server.server_port}/missing?token=secret']
+        crawler._seg_savename = lambda i: str(Path(job.dest_folder()) / f'{i}.ts')
+        crawler._m3u8_headers = lambda: {}
+        crawler._key_content = None
+        crawler._transform_segment = lambda data: data
+        crawler._max_workers = 1
+        crawler._segment_retry_rounds = 2
+        crawler._segment_retry_base_delay = 0
+        crawler._segment_retry_max_delay = 0
+        crawler._progress_callback = job._progress_callback
+        crawler._stage_callback = job._stage_callback
+        crawler._prepareCrawl()
+        raise base.DownloadIncompleteError(len(crawler._pending_set))
+    next_task = manager.add_task('https://missav.ai/mimk-291')
+    next_started = threading.Event()
+    def create(url, savepath, **kwargs):
+        if '291' in url:
+            return job_at(savepath, lambda job: next_started.set() or False, 'MIMK-291')
+        return job_at(savepath, download)
+    monkeypatch.setattr(tm.M3U8Sites, 'CreateSite', create)
+    manager.max_concurrent = 1
+    manager._running = True
+    dispatcher = threading.Thread(target=manager._dispatch_loop, daemon=True)
+    try:
+        dispatcher.start()
+        assert next_started.wait(10)
+        task.thread.join(5)
+        next_task.thread.join(5)
+        assert task.status == 'failed'
+        assert task.phase == '下載片段失敗，剩餘 1 個（HTTP 403）'
+        assert task.error == task.phase
+        assert '下載片段重試 2/2，剩餘 1 個（HTTP 403）' in phases
+        assert any('等待重試 1/1；下載片段失敗，剩餘 1 個（HTTP 403）' in p for p in phases)
+        assert all('secret' not in p for p in phases)
+        assert (Path(task.files.workdir) / '0.ts').is_file()
+        assert task.task_id not in manager._active
+        assert next_task.status == 'failed'
+        assert next_task.task_id not in manager._active
+    finally:
+        manager._running = False
+        dispatcher.join(5)
+        server.shutdown()
+        server.server_close()
+        thread.join()

@@ -1,0 +1,28 @@
+{
+  "feature": "download.batch",
+  "fingerprint": "89bfe913d1c1a90b889be35dae893db90b4ab5fa66eae1c37af04e3e1f3d2ddd",
+  "reviewer": "Codex /root/remux_review",
+  "verdict": "pass",
+  "base": "15c4150d4aceaef2174afa34566e091871a90142",
+  "candidate": "fcc5fafe342966dc079c9ddd452c1c733665085a",
+  "findings": [],
+  "limitations": [
+    "僅審查候選差異與直接受影響流程。"
+  ],
+  "evidence": [
+    "候選批次預覽、提交及重送邏輯的檔案無變更。共用任務畫面仍接收相同欄位，封裝百分比只影響下載開始後的呈現。",
+    "獨立執行 node tests/download_batch.cjs 通過，涵蓋取消、過時預覽、覆寫、重試及重複提交。"
+  ],
+  "newly_read_paths": [
+    "docs/flows/download.batch.mmd",
+    "uav-web/frontend/index.html",
+    "docs/flow-manifest.json"
+  ],
+  "additional_reads": [],
+  "reused_evidence": [
+    "使用同一候選的 download.execute 與 storage.destination 審查結果，核對流程依賴。"
+  ],
+  "token_usage": {
+    "status": "unavailable"
+  }
+}

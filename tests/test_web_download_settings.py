@@ -446,6 +446,31 @@ def test_staging_preference_does_not_change_existing_destination_or_nas(web_sett
     assert restored.staging_dir == staging and restored.nas_settings == original
 
 
+def test_saved_staging_available_space(web_settings, monkeypatch):
+    import shutil
+    from types import SimpleNamespace
+
+    request, _, root = web_settings
+    disk_usage = MagicMock(wraps=shutil.disk_usage)
+    monkeypatch.setattr('uav_downloader.daemon.server.shutil.disk_usage', disk_usage)
+    status, settings = request('/api/settings')
+    assert status == 200 and settings['staging_available_bytes'] is None
+    disk_usage.assert_not_called()
+
+    staging = root / 'staging'
+    staging.mkdir()
+    assert request('/api/settings', {'staging_dir': str(staging)})[0] == 200
+    status, settings = request('/api/settings')
+    assert status == 200 and settings['staging_available_bytes'] >= 0
+    disk_usage.assert_called_with(str(staging))
+
+    disk_usage.return_value = SimpleNamespace(free=0)
+    assert request('/api/settings')[1]['staging_available_bytes'] == 0
+    disk_usage.side_effect = OSError('unavailable')
+    status, settings = request('/api/settings')
+    assert status == 200 and settings['staging_available_bytes'] is None
+
+
 @pytest.mark.parametrize('value', [12, [], 'smb://nas/video', '/tmp/../__uav_smb__/fake', '/tmp/invalid\npath'])
 def test_invalid_staging_directory_is_rejected_without_changing_destination(web_settings, value):
     request, _, _ = web_settings

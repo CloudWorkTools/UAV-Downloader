@@ -6,6 +6,7 @@ import argparse
 import json
 import re
 import os
+import shutil
 import sys
 import threading
 import time
@@ -195,11 +196,19 @@ class DaemonRequestHandler(BaseHTTPRequestHandler):
 
             elif path == "/api/settings":
                 prefs = config._load_prefs()
+                staging_dir = prefs.get("staging_dir", "")
+                staging_available_bytes = None
+                if staging_dir:
+                    try:
+                        staging_available_bytes = max(0, shutil.disk_usage(staging_dir).free)
+                    except (OSError, TypeError, ValueError):
+                        pass
                 return self._send_json({
                     "nas": nas.load_settings(),
                     "firecrawl": firecrawl.settings(),
                     "download_dir": prefs.get("download_dir") or os.environ.get("DOWNLOAD_DIR") or os.path.abspath("download"),
-                    "staging_dir": prefs.get("staging_dir", ''),
+                    "staging_dir": staging_dir,
+                    "staging_available_bytes": staging_available_bytes,
                     "resolution": config.get_resolution_pref(),
                     "subtitle_pref": config.get_subtitle_pref(),
                     "download_cover": config.get_download_cover(),
@@ -342,6 +351,13 @@ class DaemonRequestHandler(BaseHTTPRequestHandler):
                                                             dest=body.get('dest'), subtitle_mode=body.get('subtitle_mode'),
                                                             nas_settings=body.get('nas'), staging_dir=body.get('staging_dir'))
                     return self._send_json({'success': True, **result})
+                if action == 'staging_status':
+                    return self._send_json({'success': True, **self.task_manager.staging_status()})
+                if action == 'clear_staging':
+                    if not isinstance(task_id, str) or not task_id:
+                        return self._send_error('請提供有效的 task_id', 400)
+                    self.task_manager.clear_staging(task_id)
+                    return self._send_json({'success': True})
                 if action == 'nas_space':
                     return self._send_json({'success': True, **nas.storage_space()})
                 if action == 'resume_unfinished':
@@ -467,6 +483,8 @@ class DaemonRequestHandler(BaseHTTPRequestHandler):
     def _dispatch_subtitle_api(self, method, path, body):
         from uav_downloader.daemon import subtitle_http
         try:
+            if method == 'GET' and subtitle_http.serve_preview(self, path):
+                return
             status, value = subtitle_http.route(self, method, path, body)
         except Exception:
             return self._send_error('字幕服務發生內部錯誤', 500)

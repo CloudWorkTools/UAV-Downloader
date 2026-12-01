@@ -15,7 +15,10 @@ async function checkMobileActions(url) {
     await click('[data-mobile-group=selection]');
   };
   try {
-    await c.start(url);
+    await c.start('about:blank');
+    await c.command('Network.setBlockedURLs', {urls: [new URL('/api/browse*', url).href]});
+    await c.command('Page.navigate', {url});
+    await c.until('document.readyState !== "loading"', 45000);
     await c.command('Emulation.setDeviceMetricsOverride', {width:390, height:844, deviceScaleFactor:1, mobile:true});
     await c.until('document.querySelector("#mobile-action-fab") && !document.querySelector("#mobile-action-fab").hidden');
     await c.until('document.querySelector("#mobile-action-fab img").complete && document.querySelector("#mobile-action-fab img").naturalWidth > 0');
@@ -69,7 +72,7 @@ async function checkMobileActions(url) {
       const path = new URL(request.url).pathname;
       const action = JSON.parse(request.postData).action;
       return (path === '/api/download/batch' && action === 'preview')
-        || (path === '/api/download/action' && action === 'nas_space');
+        || (path === '/api/download/action' && ['nas_space', 'staging_status'].includes(action));
     }), 'acceptance must only preview/read space; never submit or mutate tasks/settings');
     console.log('Full application mobile actions, selection, dialogs and desktop controls: PASS');
   } finally { c.close(); chrome.kill(); }
