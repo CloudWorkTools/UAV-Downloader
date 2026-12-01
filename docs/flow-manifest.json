@@ -429,7 +429,8 @@
       "policy_inputs": [
         "tests/download_batch.cjs",
         "tests/mobile_actions.cjs",
-        "tools/web-ci/check_mobile_actions.cjs"
+        "tools/web-ci/check_mobile_actions.cjs",
+        "tests/web_browse.cjs"
       ]
     },
     {
@@ -634,7 +635,9 @@
         }
       ],
       "policy_inputs": [
-        "tests/test_web_download_settings.py"
+        "tests/test_web_download_settings.py",
+        "tests/web_staging_space.cjs",
+        "tests/web_nas_space.cjs"
       ]
     },
     {
