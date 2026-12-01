@@ -29,6 +29,7 @@ async function test() {
     {enabled:true, path:'/staging', available_bytes:1.5e7, total_bytes:2e7, waiting_count:0},
     {enabled:true, path:'/new-staging', available_bytes:1e7, total_bytes:2e7, waiting_count:0},
     {...initial, path:'/new-staging'},
+    {enabled:false, path:'', available_bytes:null, total_bytes:null, waiting_count:1, failed:[]},
   ];
   const context = vm.createContext({
     document:{getElementById, createElement:element},
@@ -60,6 +61,9 @@ async function test() {
   await context.refreshStaging(true);
   assert.deepEqual(calls.slice(-2), [{action:'staging_status', capacity_only:true}, {action:'staging_status'}]);
   assert.match(list.children[0].children[0].textContent, /暫存路徑：\/staging/);
+  await context.refreshStaging();
+  assert.equal(getElementById('staging-capacity').textContent, '預設暫存未啟用');
+  assert.match(getElementById('staging-status').textContent, /既有任務仍使用原先的暫存磁碟/);
   console.log('Live staging capacity, lightweight request and retry recovery: PASS');
 }
 

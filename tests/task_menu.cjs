@@ -219,6 +219,24 @@ try {
       check(!meter() && taskList.textContent.includes('已完成'), 'Completed automatic merge must remove the progress bar');
       renderTasks([task]);
       check(!meter() && taskList.textContent.includes('10%'), 'Regular downloads must keep their download progress');
+      const currentStep = () => taskList.querySelector('ol[aria-label="任務流程"] [aria-current="step"]')?.textContent;
+      for (const [phase, label] of [['等待暫存空間：空間不足', '等待暫存空間'], ['下載影片片段', '下載片段'],
+        ['合併影片片段', '合併片段'], ['重新封裝 MP4，讀取及寫回目的地', '重新封裝'], ['儲存合成影片', '儲存']]) {
+        renderTasks([{...task, phase}]);
+        check(currentStep()?.includes(label), 'Workflow must identify ' + label);
+      }
+      renderTasks([merging]);
+      check(currentStep()?.includes('強制合併'), 'Force merge must show its own stage');
+      renderTasks([{...task, status:'subtitles', subtitles_only:true}]);
+      check(currentStep()?.includes('字幕處理') && !taskList.textContent.includes('下載片段'), 'Subtitle-only workflow must omit video stages');
+      renderTasks([{...task, status:'publishing', total_segments:0}]);
+      check(currentStep()?.includes('儲存') && !taskList.textContent.includes('下載片段'), 'Non-segmented tasks must not imply segment stages');
+      for (const status of ['paused', 'failed', 'unknown']) {
+        renderTasks([{...task, status, phase:'下載影片片段'}]);
+        check(!currentStep(), 'Inactive or unknown tasks must not claim an active step');
+      }
+      renderTasks([{...task, status:'completed', total_segments:0}]);
+      check(currentStep()?.includes('完成') && !taskList.textContent.includes('合併片段'), 'Historical completed tasks must not claim unrecorded stages');
       document.body.innerHTML = '<p>MENU_TEST_PASS</p>';
     })().catch(error => { document.body.innerHTML = '<p>MENU_TEST_FAIL: ' + error.message + '</p>'; });
     </script>`);
