@@ -4,6 +4,7 @@ import argparse
 import ast
 import copy
 import fnmatch
+import fcntl
 import hashlib
 import json
 import os
@@ -472,7 +473,7 @@ def import_review(args, tree, oid):
         require(entry.get('verdict') in ('pass', 'PASS') and entry.get('findings') == [], 'feature must pass with empty findings: ' + identity)
         path = safe_path(f'docs/flow-evidence/reviews/{identity}/{fingerprint}.json')
         evidence = {**{key: value for key, value in report.items() if key != 'features'}, **entry,
-                    'reviewer': reviewer, 'verdict': 'pass'}
+                    'candidate': head, 'base': oid, 'reviewer': reviewer, 'verdict': 'pass'}
         record = {'feature': identity, 'fingerprint': fingerprint, 'reviewer': reviewer,
                   'verdict': 'pass', 'evidence': path}
         matches = [item for item in reviews if item.get('feature') == identity and item.get('fingerprint') == fingerprint]
@@ -489,7 +490,7 @@ def import_review(args, tree, oid):
         if not matches:
             reviews.append(record)
     manifest['reviews'] = reviews
-    manifest_data = json.dumps(manifest, indent=2, ensure_ascii=True) + '\n'
+    manifest_data = json.dumps(manifest, indent=2, ensure_ascii=False) + '\n'
     if manifest != tree.json(args.manifest):
         writes[args.manifest] = manifest_data
     print(json.dumps({'mode': 'apply' if args.apply else 'preview', 'files': sorted(writes)}, indent=2))
@@ -556,7 +557,15 @@ def run(args):
         return
     oid = tree.git('rev-parse', '--verify', args.base + '^{commit}').decode().strip()
     if args.command == 'import-review':
-        import_review(args, tree, oid)
+        if args.apply:
+            lock_path = Path(os.fsdecode(tree.git('rev-parse', '--git-path', 'flow-review.lock')).strip())
+            if not lock_path.is_absolute():
+                lock_path = root / lock_path
+            with lock_path.open('a') as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                import_review(args, tree, oid)
+        else:
+            import_review(args, tree, oid)
         return
     loaded = load(tree, args.manifest, refresh=args.command == 'impact')
     current = fingerprints(tree, loaded, oid)

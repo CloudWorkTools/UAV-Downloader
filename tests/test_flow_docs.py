@@ -421,6 +421,7 @@ class ImportReviewTests(FlowCheckerFixture):
 
     def test_preview_apply_and_retry(self):
         original = (self.root / 'docs/flow-manifest.json').read_bytes()
+        self.report['features'][0].update(candidate='wrong', base='wrong')
         preview = json.loads(self.run_import())
         self.assertEqual(len(preview['files']), 2)
         self.assertEqual((self.root / 'docs/flow-manifest.json').read_bytes(), original)
@@ -429,6 +430,8 @@ class ImportReviewTests(FlowCheckerFixture):
         self.load()
         record = self.manifest['reviews'][-1]
         evidence = json.loads((self.root / record['evidence']).read_text())
+        self.assertEqual(evidence['candidate'], self.head)
+        self.assertEqual(evidence['base'], self.base)
         self.assertEqual(evidence['verdict'], 'pass')
         self.assertEqual(evidence['evidence'], ['checked'])
         self.assertEqual(json.loads(self.run_import(apply=True))['files'], [])
@@ -456,6 +459,28 @@ class ImportReviewTests(FlowCheckerFixture):
         self.report['features'].append(dict(entry))
         self.run_import(apply=True, ok=False)
         self.assertEqual((self.root / 'docs/flow-manifest.json').read_bytes(), original)
+
+    def test_parallel_imports_preserve_both_reviews_and_unicode(self):
+        self.load()
+        self.manifest['reviews'][0]['note'] = '審查'
+        self.save()
+        commands = []
+        for index, feature in enumerate(('shared', 'job.run')):
+            report = {**self.report, 'features': [{'feature': feature,
+                       'fingerprint': self.fingerprint(feature), 'verdict': 'pass', 'findings': []}]}
+            path = self.root / f'report-{index}.json'
+            path.write_text(json.dumps(report))
+            commands.append([sys.executable, str(CHECKER), 'import-review', '--root', str(self.root),
+                             '--base', self.base, '--report', str(path), '--apply'])
+        processes = [subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                     for command in commands]
+        for process in processes:
+            stdout, stderr = process.communicate(timeout=30)
+            self.assertEqual(process.returncode, 0, stdout + stderr)
+        self.load()
+        self.assertTrue({'shared', 'job.run'} <= {r['feature'] for r in self.manifest['reviews']
+                        if r['reviewer'] == 'reviewer'})
+        self.assertIn('審查', (self.root / 'docs/flow-manifest.json').read_text())
 
     def test_worktree_change_and_conflicting_evidence_rejected(self):
         self.write('src/shared.py', 'def helper():\n    return 5\n')
