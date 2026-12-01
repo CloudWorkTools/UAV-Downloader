@@ -1602,6 +1602,41 @@
       "reviewer": "Codex /root/staging_deploy_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/52357c07409763af2f6703a4a796839ba6a4ad5ab542f192771956e9b6f47c6d.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "fe1350364b26dfd47118f1de722dc246ef061cd121d7247be321a0c184447113",
+      "reviewer": "/root/ship49_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/fe1350364b26dfd47118f1de722dc246ef061cd121d7247be321a0c184447113.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "7f4e1a7a50b6d2d33cef4f47f7106e5052fa01d946d7ecfbbfa0807027be3253",
+      "reviewer": "/root/ship49_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/7f4e1a7a50b6d2d33cef4f47f7106e5052fa01d946d7ecfbbfa0807027be3253.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "bf1daa6f50a4704f1daf0b13f2d7799b13ba7911243d45b18fc265339f37bb48",
+      "reviewer": "/root/ship49_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/bf1daa6f50a4704f1daf0b13f2d7799b13ba7911243d45b18fc265339f37bb48.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "ad3dd01c22e0bc9e8aacd883db81faf2632eede9e3993c38289f540df3903ccb",
+      "reviewer": "/root/ship49_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/ad3dd01c22e0bc9e8aacd883db81faf2632eede9e3993c38289f540df3903ccb.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "0d9bfc0e24645d35676e1a1bde95c862e04fd7295b2ea03c7f07e1f488fe4648",
+      "reviewer": "/root/ship49_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/0d9bfc0e24645d35676e1a1bde95c862e04fd7295b2ea03c7f07e1f488fe4648.json"
     }
   ],
   "policy_inputs": [

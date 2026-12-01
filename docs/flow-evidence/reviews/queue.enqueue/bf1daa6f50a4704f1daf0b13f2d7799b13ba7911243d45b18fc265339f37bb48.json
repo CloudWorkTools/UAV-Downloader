@@ -1,0 +1,62 @@
+{
+  "feature": "queue.enqueue",
+  "fingerprint": "bf1daa6f50a4704f1daf0b13f2d7799b13ba7911243d45b18fc265339f37bb48",
+  "verdict": "pass",
+  "findings": [],
+  "conclusion": "批次建立、去重與持久化入口沒有變更；預檢只讀清單並彙總狀態，不暫停、不重排、不寫入。部署鎖內仍再次檢查映像與恢復紀錄。",
+  "newly_read_paths": [
+    "docs/flows/queue.enqueue.mmd",
+    "scripts/deploy_queue.py"
+  ],
+  "reviewer": "/root/ship49_review",
+  "candidate": "b198f8c2b84642e08eb1f5eb1a9260b2944b9b4a",
+  "base": "1b8a4e547e24c8061161ec5a8fd549b2e86349f1",
+  "patch_id": "d624802f0a22a7a89774d39a4de2dd89cbdf48fa",
+  "shipping": "PASS+NOTES",
+  "verification": {
+    "shipping_deploy_tests": "72 passed",
+    "shipping_targeted_tests": "18 passed, 201 deselected",
+    "earlier_application_regressions": "414 passed",
+    "formal_container_log": "/tmp/uav-review49.2KGYHI/container.log",
+    "head_browser_log": "/tmp/uav-review49.2KGYHI/proof-head/drive.log",
+    "base_browser_log": "/tmp/uav-review49.2KGYHI/proof-base-valid/drive.log",
+    "visual_images": [
+      "/tmp/uav-review49.2KGYHI/proof-head/retry-desktop.png",
+      "/tmp/uav-review49.2KGYHI/proof-head/retry-mobile.png",
+      "/tmp/uav-review49.2KGYHI/proof-head/failed-mobile.png"
+    ],
+    "cleanup": "已確認三個測試 session 的暫存資料夾及連接埠都清理。"
+  },
+  "reused_evidence": [
+    "32fcc89 上 414 個離線測試通過。b198f8c 與其應用程式來源相同，只改部署預檢與對應測試，沿用該次應用測試與視覺證據。",
+    "正式 Web 映像及正式 Web 瀏覽器容器測試通過。",
+    "候選與基準各自使用原始碼建置正式 Rust Web 並執行相同的本機 HTTP 403 HLS 測試。"
+  ],
+  "token_usage": "unavailable",
+  "additional_reads": [
+    {
+      "path": "scripts/deploy_remote.py",
+      "reason": "比對預檢讀取的來源、安裝實際使用的來源及鎖內再次核對。"
+    },
+    {
+      "path": "src/uav_downloader/daemon/task_manager.py",
+      "reason": "比對重試等待、暫停、取消與工作名額釋出的相鄰程式。"
+    },
+    {
+      "path": "src/uav_downloader/sites/base.py",
+      "reason": "比對片段保留與進入正常合併的條件。"
+    },
+    {
+      "path": "uav-web/frontend/index.html",
+      "reason": "確認重試與失敗文字使用既有欄位、速度狀態及安全輸出。"
+    },
+    {
+      "path": "verify 技能和隔離操作腳本",
+      "reason": "核對固定版本、合成資料、瀏覽器及清理。"
+    }
+  ],
+  "limitations": [
+    "省略選填 staging_host_dir 時，預檢報告目前的掛載。安裝本來就只自動建立預設掛載與明確設定的額外掛載。",
+    "本輪未變更正式環境，也未操作實際 NAS、外站或字幕模型。"
+  ]
+}
