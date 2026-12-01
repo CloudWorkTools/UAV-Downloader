@@ -1955,6 +1955,13 @@
       "reviewer": "Codex /root/workbench_gate",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/2ace79ed0c67f90bb17b47c17642f69887a522aa8834f0bc704fa8dd97cb8119.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "86b252a5399df27cfca47d6c2336ac9f881b8a29f82713f7997f3fc0a702ed0a",
+      "reviewer": "Codex /root/mobile_regression_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/86b252a5399df27cfca47d6c2336ac9f881b8a29f82713f7997f3fc0a702ed0a.json"
     }
   ],
   "policy_inputs": [
