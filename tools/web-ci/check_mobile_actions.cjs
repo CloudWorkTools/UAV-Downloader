@@ -26,7 +26,7 @@ async function checkMobileActions(url) {
     assert.equal(await c.evaluate('getComputedStyle(document.querySelector("#mobile-action-fab")).position'), 'fixed');
     const position = await c.evaluate('(() => {const r=document.querySelector("#mobile-action-fab").getBoundingClientRect();return r.bottom <= 844 && r.right <= 390 && r.top >= 0 && r.left >= 0})()');
     assert.equal(position, true);
-    assert.equal(await c.evaluate('getComputedStyle(document.querySelector("#select-page-button")).display'), 'none');
+    assert.notEqual(await c.evaluate('getComputedStyle(document.querySelector("#select-page-button")).display'), 'none');
     await c.evaluate('renderVideos([{url:"https://example.invalid/mobile-check",title:"Mobile acceptance",thumbnail:"/mascot-fab.svg"}])');
     await openSelection();
     assert.equal(await c.evaluate('document.querySelector("[data-mobile-source=download-selected-button]").hidden'), true);

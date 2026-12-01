@@ -54,7 +54,7 @@ async function run() {
   boxes = [{checked: false}, {checked: false}];
   assert.equal(element('download-selected-button').disabled, true);
   selection.togglePage();
-  assert.equal(element('select-page-button').textContent, '清除勾選');
+  assert.equal(element('select-page-button').textContent, '清除本頁');
   assert.equal(element('download-selected-button').textContent, '下載已選 (2)');
   assert.ok(boxes.every(b => b.checked));
   selection.togglePage();

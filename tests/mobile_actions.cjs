@@ -57,7 +57,7 @@ const {Cdp} = require('./subtitle_cdp.cjs');
     assert.equal(await c.evaluate('!!document.getElementById("mobile-action-fab")'), true);
     assert.equal(await c.evaluate('document.querySelector("#mobile-action-fab img").getAttribute("src")'), '/mascot-fab.svg');
     assert.equal(await c.evaluate('document.querySelector("#mobile-selection-count").hidden'), true);
-    assert.equal(await c.evaluate('getComputedStyle(document.querySelector("#select-page-button")).display'), 'none');
+    assert.notEqual(await c.evaluate('getComputedStyle(document.querySelector("#select-page-button")).display'), 'none');
     await c.evaluate(`document.querySelector('#tab-queue').classList.add('hidden');document.querySelector('#tab-browse').classList.remove('hidden');window.hits=0;const b=document.querySelector('#select-page-button');b.disabled=false;b.onclick=()=>hits++`);
     await c.evaluate('document.querySelector("#mobile-action-fab").click()');
     assert.equal(await c.evaluate('document.querySelector("#mobile-action-dialog").contains(document.querySelector("#mobile-action-fab"))'), true);

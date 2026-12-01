@@ -23,11 +23,9 @@
   #mobile-action-fab:active { transform: scale(.92); }
   #mobile-action-dialog { position: fixed; inset: auto max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) auto; width: min(288px, calc(100vw - 32px - env(safe-area-inset-right))); height: min(var(--menu-height, 270px), calc(100dvh - 32px - env(safe-area-inset-bottom))); max-width: none; max-height: none; overflow: visible; margin: 0; }
   #mobile-action-dialog #mobile-action-fab { position: absolute; right: 0; bottom: 0; }
-  #select-page-button, #download-selected-button, #queue-selection-mode, #queue-add-mobile, #queue-more-mobile, #queue-batch-actions { display: none !important; }
-  #selection-bar:not(.hidden) { display: flex; justify-content: flex-start; gap: 8px; padding: 10px 88px 10px 12px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
-  #selection-bar > span { font-size: 12px; }
-  #selection-bar #browse-clear-mobile { display: none; }
-  #selection-bar button { min-height: 44px; }
+  #download-selected-button, #queue-selection-mode, #queue-add-mobile, #queue-more-mobile, #queue-batch-actions { display: none !important; }
+  body[data-current-tab="browse"]:has(#selection-bar:not(.hidden)) > #mobile-action-fab,
+  body[data-current-tab="browse"]:has(#selection-bar:not(.hidden)) > #mobile-action-dialog { bottom: calc(80px + env(safe-area-inset-bottom)); }
   #tab-browse, #tab-queue { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { #mobile-action-fab { transition: none; } #mobile-action-items button, #mobile-action-trail button { animation: none; } }
