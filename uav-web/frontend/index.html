@@ -970,6 +970,10 @@
       try {
         const data = await stagingAction(capacityOnly ? {action:'staging_status', capacity_only:true} : {action:'staging_status'});
         if (version !== stagingRefreshVersion) return;
+        if (capacityOnly && data.path !== stagingPath) {
+          await refreshStaging();
+          return;
+        }
         if (!capacityOnly) panel.hidden = !data.enabled && !data.waiting_count && !data.failed.length && !result.textContent;
         stagingPath = data.path;
         showStagingTasks();

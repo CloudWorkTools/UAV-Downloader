@@ -27,6 +27,8 @@ async function test() {
   const replies = [
     initial, {success:true}, new Error('容量暫時無法讀取'), initial,
     {enabled:true, path:'/staging', available_bytes:1.5e7, total_bytes:2e7, waiting_count:0},
+    {enabled:true, path:'/new-staging', available_bytes:1e7, total_bytes:2e7, waiting_count:0},
+    {...initial, path:'/new-staging'},
   ];
   const context = vm.createContext({
     document:{getElementById, createElement:element},
@@ -55,6 +57,9 @@ async function test() {
   assert.equal(getElementById('staging-delta').dataset.direction, 'up');
   assert.equal(getElementById('staging-meter').value, 0.25);
   assert.equal(list.children[0].children[1], retry);
+  await context.refreshStaging(true);
+  assert.deepEqual(calls.slice(-2), [{action:'staging_status', capacity_only:true}, {action:'staging_status'}]);
+  assert.match(list.children[0].children[0].textContent, /暫存路徑：\/staging/);
   console.log('Live staging capacity, lightweight request and retry recovery: PASS');
 }
 
