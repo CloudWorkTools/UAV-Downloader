@@ -984,7 +984,8 @@ class TaskManager:
                         break
                     task.job = None
                     task.status = 'preparing'
-                    task.set_phase(f'下載失敗，等待重試 {attempt + 1}/{_DOWNLOAD_RETRY_LIMIT}')
+                    detail = f'；{task.phase}' if task.phase.startswith('下載片段失敗，') else ''
+                    task.set_phase(f'下載失敗，等待重試 {attempt + 1}/{_DOWNLOAD_RETRY_LIMIT}{detail}')
                     self._save_tasks()
                 if self._wait_for_download_retry(task, _DOWNLOAD_RETRY_DELAY):
                     break
@@ -1216,7 +1217,8 @@ class TaskManager:
                     return
                 task.downloaded_segments = downloaded
                 task.progress_unit = getattr(job, '_progress_unit', 'segments')
-                task.set_phase('下載影片片段', downloaded, total)
+                if not task.phase.startswith('下載片段重試 '):
+                    task.set_phase('下載影片片段', downloaded, total)
                 task.total_segments = total
                 task.speed_bps = speed
                 if total > 0:

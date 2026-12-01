@@ -1952,3 +1952,81 @@ def test_staging_missing_directory_uses_existing_ancestor_without_creating_it(ma
     manager._active[other.task_id] = other
     assert not manager._staging_admit(task)
     assert not staging.exists()
+
+
+def test_hls_403_retry_visibility_preserves_fragments_and_releases_slot(manager, monkeypatch):
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from uav_downloader.sites import base
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(403 if self.path.startswith('/missing') else 200)
+            self.end_headers()
+            if not self.path.startswith('/missing'):
+                self.wfile.write(b'\x47' + b'\0' * 187)
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    task = manager.add_task('https://missav.ai/mimk-290')
+    phases = []
+    original_set_phase = task.set_phase
+    def record_phase(message, *args):
+        phases.append(message)
+        original_set_phase(message, *args)
+    monkeypatch.setattr(task, 'set_phase', record_phase)
+    monkeypatch.setattr(tm, '_DOWNLOAD_RETRY_LIMIT', 1)
+    monkeypatch.setattr(manager, '_wait_for_download_retry', lambda *args: False)
+    monkeypatch.setattr(base, '_is_valid_ts_segment', lambda data: True)
+    def download(job):
+        crawler = base.M3U8Crawler.__new__(base.M3U8Crawler)
+        crawler._cancel_job = False
+        crawler._speed_lock = threading.Lock()
+        crawler._tsList = [f'http://127.0.0.1:{server.server_port}/ok',
+                           f'http://127.0.0.1:{server.server_port}/missing?token=secret']
+        crawler._seg_savename = lambda i: str(Path(job.dest_folder()) / f'{i}.ts')
+        crawler._m3u8_headers = lambda: {}
+        crawler._key_content = None
+        crawler._transform_segment = lambda data: data
+        crawler._max_workers = 1
+        crawler._segment_retry_rounds = 2
+        crawler._segment_retry_base_delay = 0
+        crawler._segment_retry_max_delay = 0
+        crawler._progress_callback = job._progress_callback
+        crawler._stage_callback = job._stage_callback
+        crawler._prepareCrawl()
+        raise base.DownloadIncompleteError(len(crawler._pending_set))
+    next_task = manager.add_task('https://missav.ai/mimk-291')
+    next_started = threading.Event()
+    def create(url, savepath, **kwargs):
+        if '291' in url:
+            return job_at(savepath, lambda job: next_started.set() or False, 'MIMK-291')
+        return job_at(savepath, download)
+    monkeypatch.setattr(tm.M3U8Sites, 'CreateSite', create)
+    manager.max_concurrent = 1
+    manager._running = True
+    dispatcher = threading.Thread(target=manager._dispatch_loop, daemon=True)
+    try:
+        dispatcher.start()
+        assert next_started.wait(10)
+        task.thread.join(5)
+        next_task.thread.join(5)
+        assert task.status == 'failed'
+        assert task.phase == '下載片段失敗，剩餘 1 個（HTTP 403）'
+        assert '下載片段重試 2/2，剩餘 1 個（HTTP 403）' in phases
+        assert any('等待重試 1/1；下載片段失敗，剩餘 1 個（HTTP 403）' in p for p in phases)
+        assert all('secret' not in p for p in phases)
+        assert (Path(task.files.workdir) / '0.ts').is_file()
+        assert task.task_id not in manager._active
+        assert next_task.status == 'failed'
+        assert next_task.task_id not in manager._active
+    finally:
+        manager._running = False
+        dispatcher.join(5)
+        server.shutdown()
+        server.server_close()
+        thread.join()
