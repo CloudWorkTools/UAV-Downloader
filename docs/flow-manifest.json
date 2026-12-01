@@ -2004,6 +2004,41 @@
       "reviewer": "Codex /root/capacity_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/7a5774f0bc43e1742a70195706d08c1c8e57b14b2a8254d63dada6caa588d55f.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "af8d7a3bd81f168c0b058d4813c93595f0eec8e1671ce1f70fa32a27b5fc5085",
+      "reviewer": "Codex /root/refresh_release_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/af8d7a3bd81f168c0b058d4813c93595f0eec8e1671ce1f70fa32a27b5fc5085.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "343930153b626bb8c07ccaaed0d732ffcc734d70278f871dd14f97b10c0fd141",
+      "reviewer": "Codex /root/refresh_release_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/343930153b626bb8c07ccaaed0d732ffcc734d70278f871dd14f97b10c0fd141.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "562d1da6f08955e3f16501febfcdd2bf7b997858f3d1fa243c0c1b471d2b41a3",
+      "reviewer": "Codex /root/refresh_release_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/562d1da6f08955e3f16501febfcdd2bf7b997858f3d1fa243c0c1b471d2b41a3.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "5daef706848e27792d9042bbe3a98cb415280bcc8cafc4dec3fbd065cfb23957",
+      "reviewer": "Codex /root/refresh_release_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/5daef706848e27792d9042bbe3a98cb415280bcc8cafc4dec3fbd065cfb23957.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "348833f455358745ffe56254781b429a7200ee89f673de1500e52c55eba03c11",
+      "reviewer": "Codex /root/refresh_release_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/348833f455358745ffe56254781b429a7200ee89f673de1500e52c55eba03c11.json"
     }
   ],
   "policy_inputs": [

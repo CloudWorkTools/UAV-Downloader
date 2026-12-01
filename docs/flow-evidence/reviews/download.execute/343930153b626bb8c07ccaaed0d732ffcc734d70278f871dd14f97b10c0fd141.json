@@ -1,0 +1,9 @@
+{
+  "base": "a27e742bcca94b2c04f9116dce74b75c7742338b",
+  "candidate": "8ad340dbdd3297a6b0073a45701ac97df252ade7",
+  "reviewer": "Codex /root/refresh_release_review",
+  "feature": "download.execute",
+  "fingerprint": "343930153b626bb8c07ccaaed0d732ffcc734d70278f871dd14f97b10c0fd141",
+  "verdict": "pass",
+  "findings": []
+}
