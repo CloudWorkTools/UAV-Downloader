@@ -81,8 +81,8 @@ NAS 帳密、真實位址、影片與任務狀態檔不是文件輸出。依賴�
 
 ## 本機暫存區
 
-`GET /api/settings` 的 `staging_available_bytes` 為已儲存暫存路徑所在磁碟的可用位元組數。停用或無法取得時回傳 `null`，空間用完時回傳 `0`。`POST /api/download/action` 的 `staging_status` 同時回報 `enabled`、`path`、`available_bytes`、`waiting_count` 及 `failed`。每筆可清理項目含 `task_id`、`name`、`staging_bytes` 和該任務的 `staging_dir`。
+`GET /api/settings` 的 `staging_available_bytes` 為已儲存暫存路徑所在磁碟的可用位元組數。停用或無法取得時回傳 `null`，空間用完時回傳 `0`。`POST /api/download/action` 的 `staging_status` 同時回報 `enabled`、`path`、`available_bytes`、`total_bytes`、`waiting_count` 及 `failed`。兩項容量取自同一次磁碟查詢，無法取得時回傳 `null`。佇列只在容量有效時顯示可用比例。每筆可清理項目含 `task_id`、`name`、`staging_bytes` 和該任務的 `staging_dir`。
 
 使用者確認後以相同端點送 `action: "clear_staging"` 和單筆 `task_id`。後端只允許失敗且未執行或排隊的任務，重新驗證本機工作目錄及輸出歸屬，才刪除工作目錄。既有任務紀錄、發布檔與 NAS 資料保留。重試時重新下載該筆暫存。
 
-一般下載和強制合併在派送前檢查暫存空間。立即下載沿用同一檢查。等待不保留工作名額，條件允許後自動開始。若處理途中才偵測到本機暫存寫滿，保留片段並停止自動重試。
+一般下載、強制合併與立即下載共用暫存檢查。同一顆磁碟按每 5,000,000,000 個可用位元組提供一個名額，扣除正在使用同一顆磁碟的任務。已有分片時另核對合併及封裝所需空間。等待不保留工作名額，條件允許後自動開始。若處理途中才偵測到本機暫存寫滿，保留片段並停止自動重試。

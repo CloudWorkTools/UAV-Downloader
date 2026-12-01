@@ -1816,12 +1816,31 @@ def test_force_merge_stopped_before_publish_leaves_no_output(manager, monkeypatc
     assert (segments / '000000.mp4').is_file() is stop_service
 
 
+def test_staging_status_reports_capacity_from_one_snapshot(manager, monkeypatch, tmp_path):
+    staging = str(tmp_path / 'staging')
+    monkeypatch.setattr(tm.config, '_load_prefs', lambda: {'staging_dir': staging})
+    calls = []
+    def disk_usage(path):
+        calls.append(path)
+        return SimpleNamespace(total=100, free=0)
+    monkeypatch.setattr(tm.shutil, 'disk_usage', disk_usage)
+    status = manager.staging_status()
+    assert (status['available_bytes'], status['total_bytes']) == (0, 100)
+    assert calls == [staging]
+
+    def unavailable(_path):
+        raise OSError('unavailable')
+    monkeypatch.setattr(tm.shutil, 'disk_usage', unavailable)
+    status = manager.staging_status()
+    assert status['available_bytes'] is None and status['total_bytes'] is None
+
+
 def test_staging_wait_allows_other_tasks_and_resumes(manager, monkeypatch, tmp_path):
     import threading
     import time
     staging = tmp_path / 'staging'
     staging.mkdir()
-    free = [0]
+    free = [4_999_999_999]
     monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=12 * 1024**3, free=free[0]))
     waiting = manager.add_task('https://missav.ai/mimk-801', staging_dir=str(staging))
     other = manager.add_task('https://missav.ai/mimk-802', staging_dir='')
@@ -1843,7 +1862,7 @@ def test_staging_wait_allows_other_tasks_and_resumes(manager, monkeypatch, tmp_p
         updated = waiting.updated_at
         time.sleep(.6)
         assert waiting.updated_at == updated
-        free[0] = 4 * 1024**3
+        free[0] = 5_000_000_000
         deadline = time.monotonic() + 3
         while waiting.task_id not in ran and time.monotonic() < deadline:
             time.sleep(.02)
@@ -1878,11 +1897,11 @@ def test_clear_staging_smb_keeps_destination_and_rejects_links(manager, tmp_path
     assert task.files is None and task.status == 'failed'
 
 
-def test_staging_wait_persists_and_same_small_disk_serializes(manager, monkeypatch, tmp_path):
+def test_staging_wait_persists_and_same_disk_shares_slots(manager, monkeypatch, tmp_path):
     staging = tmp_path / 'staging'
     staging.mkdir()
     manager._state_path = tmp_path / 'tasks.json'
-    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=12 * 1024**3, free=4 * 1024**3))
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=12 * 1024**3, free=5_000_000_000))
     first = manager.add_task('https://missav.ai/mimk-804', staging_dir=str(staging))
     second = manager.add_task('https://missav.ai/mimk-805', staging_dir=str(staging))
     manager._active[first.task_id] = first
@@ -1892,6 +1911,20 @@ def test_staging_wait_persists_and_same_small_disk_serializes(manager, monkeypat
     assert restored.get_task(second.task_id).status == 'pending'
     assert second.task_id in restored._queue
     assert restored.get_task(first.task_id).status == 'failed'
+
+
+def test_staging_slots_follow_free_space_on_same_device(manager, monkeypatch, tmp_path):
+    first = manager.add_task('https://missav.ai/mimk-810', staging_dir=str(tmp_path / 'one'))
+    second = manager.add_task('https://missav.ai/mimk-811', staging_dir=str(tmp_path / 'two'))
+    free = [4_999_999_999]
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=20_000_000_000, free=free[0]))
+    assert not manager._staging_admit(first)
+    free[0] = 5_000_000_000
+    assert manager._staging_admit(first)
+    manager._active[first.task_id] = first
+    assert not manager._staging_admit(second)
+    free[0] = 10_000_000_000
+    assert manager._staging_admit(second)
 
 
 def test_staging_space_exhaustion_preserves_fragments_without_automatic_retry(manager, monkeypatch, tmp_path):
@@ -1935,7 +1968,8 @@ def test_staging_estimates_segments_even_when_cleanup_forbidden(manager, monkeyp
         task.files.published = True
     else:
         task.force_merged_file = 'output.mp4'
-    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=20 * 1024**3, free=tm._STAGING_FLOOR + 1))
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=20 * 1024**3, free=5_000_000_000))
+    monkeypatch.setattr(manager, '_workspace_bytes', lambda *args, **kwargs: 2_000_000_000)
     assert not manager._staging_admit(task)
     with pytest.raises(ValueError):
         manager.clear_staging(task.task_id)
@@ -1945,7 +1979,7 @@ def test_staging_estimates_segments_even_when_cleanup_forbidden(manager, monkeyp
 def test_staging_missing_directory_uses_existing_ancestor_without_creating_it(manager, monkeypatch, tmp_path):
     staging = tmp_path / 'missing' / 'staging'
     task = manager.add_task('https://missav.ai/mimk-808', staging_dir=str(staging))
-    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=12 * 1024**3, free=4 * 1024**3))
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=12 * 1024**3, free=5_000_000_000))
     assert manager._staging_admit(task)
     assert not staging.exists()
     other = manager.add_task('https://missav.ai/mimk-809', staging_dir=str(tmp_path / 'other' / 'staging'))

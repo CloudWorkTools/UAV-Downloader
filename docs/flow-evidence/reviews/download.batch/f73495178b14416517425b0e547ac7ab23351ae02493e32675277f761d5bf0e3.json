@@ -1,0 +1,129 @@
+{
+  "candidate": "111442be67c0300b48908ddd853a0ce8c25fb86d",
+  "base": "a3e3dfe0712ed716aad80e7053e24a336fa5042a",
+  "reviewer": "/root/fivegb_release_review",
+  "stable_patch_id": "c42a4a72d8eae87f5ee32a5414d7cdd9bffae0d3",
+  "newly_read_paths": [
+    "CONTRIBUTING.md",
+    "GLOSSARY.md",
+    "docs/agents/domain.md",
+    "docs/agents/flow-docs-sync.md",
+    "docs/agents/review-efficiency.md",
+    "docs/flow-manifest.json",
+    "docs/flows/README.md",
+    "docs/flows/contracts.md",
+    "docs/flows/download.batch.mmd",
+    "docs/flows/download.execute.mmd",
+    "docs/flows/queue.enqueue.mmd",
+    "docs/flows/storage.destination.mmd",
+    "docs/flows/subtitle.library.mmd",
+    "docs/web-ui.md",
+    "src/uav_downloader/daemon/task_manager.py",
+    "tests/test_daemon_downloads.py",
+    "uav-web/frontend/index.html"
+  ],
+  "reused_evidence": [
+    "/tmp/uav-release-tools.LctCSY/ui-independent-review.json",
+    "/tmp/uav-release-tools.LctCSY/fivegb-impact.json",
+    "/tmp/uav-release-tools.LctCSY/fivegb-tests.log",
+    "/tmp/uav-release-tools.LctCSY/fivegb-formal-web.log",
+    "/tmp/uav-release-tools.LctCSY/fivegb-proof/stage-browser-proof.json"
+  ],
+  "additional_reads": [
+    {
+      "paths": [
+        "src/uav_downloader/daemon/server.py",
+        "uav-web/src/routes.rs",
+        "uav-web/src/client.rs"
+      ],
+      "reason": "\u5b9a\u4f4d\u65e2\u6709 API \u64cd\u4f5c\u5165\u53e3\uff0c\u78ba\u8a8d\u7acb\u5373\u4e0b\u8f09\u3001\u5f37\u5236\u5408\u4f75\u3001\u66ab\u5b58\u72c0\u614b\u53ca\u6e05\u9664\u66ab\u5b58\u4ecd\u4f7f\u7528\u76f8\u540c\u8def\u5f91\u3002"
+    },
+    {
+      "paths": [
+        "/tmp/uav-release-tools.LctCSY/fivegb-drive.cjs",
+        "/tmp/uav-release-tools.LctCSY/fivegb-session.py"
+      ],
+      "reason": "\u5340\u5206\u6e2c\u8a66\u63a7\u5236\u7684\u5bb9\u91cf\u8b80\u503c\u8207\u5be6\u969b\u4e0b\u8f09\u3001\u5408\u4f75\u3001\u6e05\u7406\u64cd\u4f5c\u3002"
+    }
+  ],
+  "independent_checks": [
+    "\u7531\u51cd\u7d50\u63d0\u4ea4\u5efa\u7acb\u7368\u7acb detached worktree\u3002\u91cd\u7b97 impact \u8207\u4e94\u9805\u6307\u7d0b\u4e26\u9a57\u8b49 stable patch ID\u3002",
+    "\u4ee5 PYTHONPATH=src \u8207\u5171\u7528 .venv \u57f7\u884c python -m pytest -q tests/test_daemon_downloads.py -k \"staging or start_now or force_merge or dispatcher\" -p no:cacheprovider\uff0c34 \u9805\u901a\u904e\u3002",
+    "\u6838\u5c0d\u65bc 5b4a2b7 \u7522\u751f\u7684 Web \u57f7\u884c\u6a94\u53ca HTML SHA-256\uff0c\u4e26\u9a57\u8b49\u5f9e 5b4a2b7 \u5230\u5019\u9078\u53ea\u6709\u622a\u5716\u53ca manifest \u7684\u8b8a\u66f4\u3002\u7248\u672c\u7d00\u9304\u3001\u670d\u52d9 HTML\u3001\u5be6\u969b\u4e0b\u8f09\u76ee\u9304\u53ca\u5065\u5eb7\u72c0\u614b\u7531 doctor \u9a57\u8b49\u3002",
+    "\u4ee5\u7cbe\u78ba\u5019\u9078\u4f86\u6e90\u8dd1\u9694\u96e2 Chromium\u3001Web \u8207 daemon\u3002\u78ba\u8a8d\u4f4e\u5bb9\u91cf\u7acb\u5373\u4e0b\u8f09\u7b49\u5f85\u3001\u53d6\u6d88\u78ba\u8a8d\u4fdd\u7559\u66ab\u5b58\u3001\u6e05\u9664\u5931\u6557\u66ab\u5b58\u5f8c\u5728\u6070\u597d 5 GB \u6642\u81ea\u52d5\u6062\u5fa9\u3001100 \u5f71\u683c MP4 \u901a\u904e ffprobe\u3002"
+  ],
+  "evidence": [
+    "/tmp/uav-release-tools.LctCSY/fivegb-independent-proof/doctor.json",
+    "/tmp/uav-release-tools.LctCSY/fivegb-independent-proof/stage-browser-proof.json",
+    "/tmp/uav-release-tools.LctCSY/fivegb-independent-proof/drive.log",
+    "/tmp/uav-release-tools.LctCSY/fivegb-independent-proof/session.log"
+  ],
+  "visual_review": {
+    "verdict": "PASS",
+    "candidate": "111442be67c0300b48908ddd853a0ce8c25fb86d",
+    "reviewer": "/root/fivegb_release_review",
+    "viewed_screenshots": [
+      {
+        "path": "/tmp/uav-release-tools.LctCSY/fivegb-proof/stage-guard-desktop.png",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "path": "/tmp/uav-release-tools.LctCSY/fivegb-proof/stage-guard-mobile.png",
+        "width": 390,
+        "height": 844
+      },
+      {
+        "path": "/tmp/uav-release-tools.LctCSY/fivegb-proof/stage-discard-confirm-mobile.png",
+        "width": 390,
+        "height": 844
+      },
+      {
+        "path": "/tmp/uav-release-tools.LctCSY/fivegb-proof/stage-reclaimed-card-desktop.png",
+        "width": 1232,
+        "height": 310
+      },
+      {
+        "path": "/tmp/uav-release-tools.LctCSY/fivegb-independent-proof/stage-guard-desktop.png",
+        "width": 1280,
+        "height": 900
+      },
+      {
+        "path": "/tmp/uav-release-tools.LctCSY/fivegb-independent-proof/stage-guard-mobile.png",
+        "width": 390,
+        "height": 844
+      },
+      {
+        "path": "/tmp/uav-release-tools.LctCSY/fivegb-independent-proof/stage-discard-confirm-mobile.png",
+        "width": 390,
+        "height": 844
+      },
+      {
+        "path": "/tmp/uav-release-tools.LctCSY/fivegb-independent-proof/stage-reclaimed-card-desktop.png",
+        "width": 1232,
+        "height": 310
+      },
+      {
+        "path": "/tmp/uav-release-tools.LctCSY/fivegb-independent-proof/stage-rules-desktop.png",
+        "width": 1232,
+        "height": 403
+      },
+      {
+        "path": "/tmp/uav-release-tools.LctCSY/fivegb-independent-proof/stage-rules-mobile.png",
+        "width": 350,
+        "height": 483
+      }
+    ],
+    "result": "\u5728 1280 \u00d7 900 \u53ca 390 \u00d7 844 \u6838\u5c0d\u7b49\u5f85\u548c\u5bb9\u91cf\uff1b\u5c55\u958b\u898f\u5247\u5f8c 5 GB \u8aaa\u660e\u6e05\u695a\uff0c\u624b\u6a5f\u63db\u884c\u5b8c\u6574\uff0c\u6c92\u6709\u5167\u5bb9\u88c1\u5207\u6216\u6309\u9215\u906e\u64cb\u3002\u624b\u6a5f\u6e05\u9664\u78ba\u8a8d\u6307\u51fa\u5c0d\u61c9\u4efb\u52d9\u53ca\u91cd\u8a66\u9700\u91cd\u65b0\u4e0b\u8f09\uff0c\u7126\u9ede\u9810\u8a2d\u5728\u53d6\u6d88\u3002\u6e05\u7406\u5f8c\u5bb9\u91cf\u70ba 5.00 GB\u3001\u7b49\u5019\u6b78\u96f6\u4e14\u6e05\u7406\u63d0\u793a\u53ef\u898b\u3002"
+  },
+  "limitations": [
+    "\u9a57\u8b49\u4f7f\u7528 Chromium \u8207\u53d7\u63a7\u5bb9\u91cf\u8b80\u503c\uff0c\u4e0b\u8f09\u3001\u5c01\u88dd\u3001MP4 \u6aa2\u67e5\u548c\u66ab\u5b58\u6e05\u7406\u5be6\u969b\u57f7\u884c\u3002\u672a\u9a57\u8b49\u6b63\u5f0f\u74b0\u5883\u3001\u5916\u7ad9\u3001\u5be6\u9ad4\u78c1\u789f\u5bb9\u91cf\u8017\u76e1\u6216\u771f\u4eba\u8b80\u5c4f\u3002",
+    "\u5716\u7d22\u5f15\u5c6c\u4e3b\u5de5\u4f5c\u6a39\uff0c\u7248\u672c\u4e0d\u540c\u3002\u5019\u9078\u7684\u51c6\u5165\u548c\u5b8c\u6574\u547c\u53eb\u8def\u5f91\u4f7f\u7528\u51cd\u7d50\u5de5\u4f5c\u6a39\u7684\u5be6\u969b\u4f86\u6e90\u6838\u5c0d\u3002"
+  ],
+  "token_usage": "unavailable",
+  "feature": "download.batch",
+  "fingerprint": "f73495178b14416517425b0e547ac7ab23351ae02493e32675277f761d5bf0e3",
+  "verdict": "pass",
+  "findings": [],
+  "summary": "\u6279\u6b21\u9810\u89bd\u3001\u63d0\u4ea4\u8207\u91cd\u8a66\u908a\u754c\u6cbf\u7528\u5df2\u901a\u904e\u7684\u5be9\u67e5\u3002\u6279\u6b21\u63d0\u4ea4\u5f8c\u4ecd\u5f9e\u4e00\u822c\u4f47\u5217\u6d3e\u9001\uff0c\u9069\u7528\u65b0\u66ab\u5b58\u540d\u984d\u53ca\u65e2\u6709\u5168\u57df\u4e0a\u9650\u3002"
+}

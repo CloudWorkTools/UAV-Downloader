@@ -120,8 +120,8 @@
     {
       "path": "src/uav_downloader/daemon/task_manager.py",
       "kind": "python-module",
-      "md5": "35523f43fe0d37450713f3efddaea031",
-      "semantic_hash": "da66f2f22fd24ccaa14ea31306c0121d2acfe9e0a8439f764d76c5a34d36151a"
+      "md5": "8d063e0d95ec9bd7ea5e138b8d2bd728",
+      "semantic_hash": "0c74b0bb8715711c78a0f26615c99f5d5464bf5a40a7c45ef1c9efd354af658d"
     },
     {
       "path": "src/uav_downloader/metadata.py",
@@ -149,7 +149,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "c4904eae47f19fffca8e62d8c9bd2ae7"
+      "md5": "0da27e395ee9cf8c4c37641a6a107387"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -1847,6 +1847,76 @@
       "reviewer": "/root/retro_tools_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/f97a24fd681e8e2a39c10fec78e36e889ee078ea52ce22241a9c9b8408a2e912.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "8562d2f1a43e0009a4035dacbaba086ebdaf89a5f9afe5f9a0bc8a09eb5ec702",
+      "reviewer": "/root/staging_cycle_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/8562d2f1a43e0009a4035dacbaba086ebdaf89a5f9afe5f9a0bc8a09eb5ec702.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "87d7d6a296957c8ceca892630160c64c3e651edab2bad69b1a7014e18346ffd3",
+      "reviewer": "/root/staging_cycle_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/87d7d6a296957c8ceca892630160c64c3e651edab2bad69b1a7014e18346ffd3.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "c366b0697ddb9777ec62ec51b49923784511df13854b00dc6e44d250fc5cef97",
+      "reviewer": "/root/staging_cycle_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/c366b0697ddb9777ec62ec51b49923784511df13854b00dc6e44d250fc5cef97.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "4f1192d5c6daed9b267d0212a96cf53cbc216e862e805d1883117c55e9082b81",
+      "reviewer": "/root/staging_cycle_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/4f1192d5c6daed9b267d0212a96cf53cbc216e862e805d1883117c55e9082b81.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "940c5eb3c5a78f20cf4e629671fb919f2325b389819c7e3e9758f1e10685b411",
+      "reviewer": "/root/staging_cycle_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/940c5eb3c5a78f20cf4e629671fb919f2325b389819c7e3e9758f1e10685b411.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "f73495178b14416517425b0e547ac7ab23351ae02493e32675277f761d5bf0e3",
+      "reviewer": "/root/fivegb_release_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/f73495178b14416517425b0e547ac7ab23351ae02493e32675277f761d5bf0e3.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "6d6eac7f566ffef66d5b921bc5ffcf602f3909b668cca14d953dac9152621b52",
+      "reviewer": "/root/fivegb_release_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/6d6eac7f566ffef66d5b921bc5ffcf602f3909b668cca14d953dac9152621b52.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "cf5add2e7bdb3e5643df5d97c0fcbbcd8d4d3d672b8df967b43a3e93443921ed",
+      "reviewer": "/root/fivegb_release_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/cf5add2e7bdb3e5643df5d97c0fcbbcd8d4d3d672b8df967b43a3e93443921ed.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "9bc21825cf0802054e3d3095cfc83c5b3c1f53fe7c16ef460ec0a4f24b671192",
+      "reviewer": "/root/fivegb_release_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/9bc21825cf0802054e3d3095cfc83c5b3c1f53fe7c16ef460ec0a4f24b671192.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "5dc15ae4efc4bd07254689a275ed6aedfe22bc271d5c19c41d8f8a8619eb8d8a",
+      "reviewer": "/root/fivegb_release_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/5dc15ae4efc4bd07254689a275ed6aedfe22bc271d5c19c41d8f8a8619eb8d8a.json"
     }
   ],
   "policy_inputs": [
