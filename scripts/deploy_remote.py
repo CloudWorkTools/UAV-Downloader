@@ -267,7 +267,44 @@ except FileNotFoundError:
     pass
 except Exception:
     result['configured_staging'] = 'unreadable'
+names = subprocess.check_output(['docker', 'ps', '-a', '--format', '{{.Names}}'], text=True).splitlines()
 source = planned or result['configured_staging']
+result['mounted_source'] = None
+if 'uav-downloader' in names:
+    info = json.loads(subprocess.check_output(['docker', 'inspect', 'uav-downloader'], text=True))[0]
+    result['image'] = info['Config']['Image']
+    staging = result['configured_staging']
+    if not staging:
+        result['mount'] = 'disabled' if not planned else 'planned change'
+    elif staging == 'unreadable':
+        result['mount'] = 'unknown (settings unreadable)'
+    else:
+        matches = []
+        for mount in info.get('Mounts', []):
+            try:
+                relative = pathlib.PurePosixPath(staging).relative_to(mount['Destination'])
+                matches.append((len(pathlib.PurePosixPath(mount['Destination']).parts), mount, relative))
+            except (KeyError, ValueError):
+                continue
+        if matches:
+            _, mount, relative = max(matches, key=lambda item: item[0])
+            result['mounted_source'] = str(pathlib.PurePosixPath(mount['Source']) / relative)
+            result['mount'] = 'mounted' if mount.get('RW', False) else 'mounted read-only'
+            if not planned or planned == staging:
+                source = result['mounted_source']
+        else:
+            result['mount'] = 'missing current mount'
+        if planned and (planned != staging or result['mounted_source'] != planned):
+            result['mount'] += '; planned change'
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open('http://' + host + ':' + port + '/api/download/tasks', timeout=8) as response:
+            tasks = json.load(response)['tasks']
+        known = {'pending', 'preparing', 'downloading', 'completed', 'skipped', 'cancelled', 'failed', 'paused', 'merging', 'uploading', 'publishing', 'subtitles', 'pausing', 'cancelling'}
+        counts = collections.Counter(t.get('status') if t.get('status') in known else 'unknown' for t in tasks)
+        result['queue'] = dict(sorted(counts.items()))
+    except Exception:
+        result['queue'] = 'unavailable'
 if source and source != 'unreadable':
     try:
         if pathlib.Path(source).is_dir():
@@ -278,30 +315,6 @@ if source and source != 'unreadable':
             result['source'] = 'missing'
     except OSError:
         result['source'] = 'unavailable'
-names = subprocess.check_output(['docker', 'ps', '-a', '--format', '{{.Names}}'], text=True).splitlines()
-if 'uav-downloader' in names:
-    info = json.loads(subprocess.check_output(['docker', 'inspect', 'uav-downloader'], text=True))[0]
-    result['image'] = info['Config']['Image']
-    staging = result['configured_staging']
-    if not staging:
-        result['mount'] = 'disabled' if not planned else 'planned change'
-    elif staging == 'unreadable':
-        result['mount'] = 'unknown (settings unreadable)'
-    else:
-        mounts = info.get('Mounts', [])
-        matches = [m for m in mounts if m.get('Destination') == staging and m.get('Source') == staging]
-        result['mount'] = 'mounted' if matches else 'missing current mount'
-        if planned and planned != staging:
-            result['mount'] += '; planned change'
-    try:
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        with opener.open('http://' + host + ':' + port + '/api/download/tasks', timeout=8) as response:
-            tasks = json.load(response)['tasks']
-        known = {'pending', 'preparing', 'downloading', 'completed', 'skipped', 'cancelled', 'failed', 'paused', 'merging', 'uploading'}
-        counts = collections.Counter(t.get('status') if t.get('status') in known else 'unknown' for t in tasks)
-        result['queue'] = dict(sorted(counts.items()))
-    except Exception:
-        result['queue'] = 'unavailable'
 print(json.dumps(result))
 '''
 
@@ -319,14 +332,6 @@ def remote_preflight(ssh, config):
         result['image'] = 'unknown'
     print('Deployment preflight: ' + json.dumps(result, ensure_ascii=False, sort_keys=True), flush=True)
     return image
-
-
-def remote_deployed_image(ssh):
-    code = """import subprocess
-names = subprocess.check_output(['docker', 'ps', '-a', '--format', '{{.Names}}'], text=True).splitlines()
-print(subprocess.check_output(['docker', 'inspect', 'uav-downloader', '--format', '{{.Config.Image}}'], text=True).strip() if 'uav-downloader' in names else '-')
-"""
-    return subprocess.check_output([*ssh, 'python3 -'], input=code, text=True).strip()
 
 
 def check_deployment_revision(image, commit, *, allow_rollback=False):
