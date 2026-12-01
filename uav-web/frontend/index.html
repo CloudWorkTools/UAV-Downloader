@@ -38,6 +38,9 @@
     :focus-visible { outline: 2px solid var(--uav-focus); outline-offset: 3px; }
     .app-header { background: var(--uav-bg); }
     .app-header .tab-btn { box-shadow: none; }
+    .app-nav-extras > div { display: flex; gap: 4px; }
+    .app-nav-extras > summary { display: none; }
+    html { scroll-padding-top: 80px; }
     .backend-summary-content { display: inline-flex; align-items: center; gap: 10px; width: calc(100% - 1.25rem); vertical-align: middle; }
     .backend-summary-preview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .backend-work-list { display: flex; gap: 12px; overflow-x: auto; margin-top: 8px; padding-bottom: 4px; min-width: 0; }
@@ -73,6 +76,9 @@
     .video-check { position: absolute; top: 0; left: 0; z-index: 10; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; }
     .video-check input { width: 19px; height: 19px; accent-color: var(--uav-accent); box-shadow: 0 0 0 4px #121217cc; }
     .video-card:has(input:checked) { border-color: var(--uav-focus); }
+    .video-card h3 { font-size: .9375rem; }
+    .video-details { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+    .video-actions a, .video-actions button { display: inline-flex; min-height: 36px; align-items: center; }
     @media (prefers-reduced-motion: reduce) { #video-grid * { transition: none !important; } }
     .browse-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "toolbar" "filters" "results"; gap: 16px; align-items: start; }
     #category-groups { display: flex; flex-direction: column; gap: 8px; padding: 0 8px 8px; }
@@ -117,13 +123,27 @@
     .capacity-row > span { flex: 1 1 12rem; min-width: 0; }
     .staging-empty { border-top: 1px solid var(--uav-line, #2e2e3a); padding-top: 10px; color: var(--uav-muted, #a5a7b3); font-size: .8125rem; }
     #tab-queue { min-width: 0; overflow-wrap: anywhere; }
+    #tasks-container progress { appearance: none; border: 0; border-radius: 99px; height: 6px; background: var(--uav-raised); }
+    #tasks-container progress::-webkit-progress-bar { background: var(--uav-raised); border-radius: 99px; }
+    #tasks-container progress::-webkit-progress-value { background: var(--uav-accent); border-radius: 99px; }
+    #tasks-container progress::-moz-progress-bar { background: var(--uav-accent); border-radius: 99px; }
+    #tasks-container progress:indeterminate { appearance: auto; accent-color: var(--uav-accent); }
     #tasks-container > div { min-width: 0; max-width: 100%; }
     #tasks-container input[type="checkbox"] { display: none; }
     #tasks-container.selecting input[type="checkbox"] { display: block; }
     .task-info-popup { overflow-wrap: anywhere; max-height: 60dvh; overflow-y: auto; }
     .storage-path { white-space: normal; overflow-wrap: anywhere; }
     @media (max-width: 639px) {
+      html { scroll-padding-top: 132px; }
+      .app-header nav { overflow: visible; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 4px; }
+      .app-header .tab-btn { min-height: 44px; padding-inline: 7px; }
+      .app-nav-extras { position: relative; }
+      .app-nav-extras > summary { display: flex; align-items: center; min-height: 44px; border-radius: 8px; padding-inline: 9px; cursor: pointer; background: var(--uav-raised); color: var(--uav-text); font-size: .875rem; }
+      .app-nav-extras > div { position: absolute; inset: calc(100% + 6px) 0 auto auto; z-index: 1; min-width: 8rem; flex-direction: column; padding: 6px; border: 1px solid var(--uav-line); border-radius: 8px; background: var(--uav-surface); }
+      .app-nav-extras:not([open]) > div { display: none; }
       .browse-layout { gap: 12px; }
+      .video-actions { order: -1; }
+      .video-actions a, .video-actions button { min-height: 44px; }
       .browse-toolbar .browse-search { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
       .browse-search-row { grid-column: 1 / -1; }
       .browse-search #category-select, #browse-source-select { width: 100%; min-width: 0; max-width: none; padding-inline: 8px; }
@@ -163,7 +183,7 @@
       </div>
 
       <!-- Navigation Tabs -->
-      <nav aria-label="主導覽" class="order-last lg:order-none w-full lg:w-auto min-w-0 overflow-x-auto whitespace-nowrap flex items-center space-x-1 sm:space-x-2">
+      <nav aria-label="主導覽" class="order-last lg:order-none w-full lg:w-auto min-w-0 whitespace-nowrap flex items-center gap-1 lg:gap-2">
         <button onclick="switchTab('browse')" id="tab-btn-browse" aria-current="page" class="tab-btn h-10 shrink-0 px-3.5 rounded-lg text-sm font-medium transition bg-brand-600 text-white shadow-sm shadow-brand-600/30">
           瀏覽
         </button>
@@ -172,15 +192,20 @@
           下載佇列
           <span id="queue-badge" class="hidden ml-1 px-1.5 py-0.2 text-[10px] bg-brand-600 text-white rounded-full">0</span>
         </button>
-        <button onclick="switchTab('watcher')" id="tab-btn-watcher" class="tab-btn h-10 shrink-0 px-3.5 rounded-lg text-sm font-medium transition text-gray-400 hover:text-white hover:bg-[#282832]">
-          追新監控
-        </button>
-        <button onclick="switchTab('history')" id="tab-btn-history" class="tab-btn h-10 shrink-0 px-3.5 rounded-lg text-sm font-medium transition text-gray-400 hover:text-white hover:bg-[#282832]">
-          歷史記錄
-        </button>
-        <button onclick="switchTab('settings')" id="tab-btn-settings" class="tab-btn h-10 shrink-0 px-3.5 rounded-lg text-sm font-medium transition text-gray-400 hover:text-white hover:bg-[#282832]">
-          設定
-        </button>
+        <details id="app-nav-extras" class="app-nav-extras" open>
+          <summary>更多<span class="sr-only">導覽</span></summary>
+          <div>
+            <button onclick="switchTab('watcher')" id="tab-btn-watcher" class="tab-btn h-10 shrink-0 px-3.5 rounded-lg text-sm font-medium transition text-gray-400 hover:text-white hover:bg-[#282832]">
+              追新監控
+            </button>
+            <button onclick="switchTab('history')" id="tab-btn-history" class="tab-btn h-10 shrink-0 px-3.5 rounded-lg text-sm font-medium transition text-gray-400 hover:text-white hover:bg-[#282832]">
+              歷史記錄
+            </button>
+            <button onclick="switchTab('settings')" id="tab-btn-settings" class="tab-btn h-10 shrink-0 px-3.5 rounded-lg text-sm font-medium transition text-gray-400 hover:text-white hover:bg-[#282832]">
+              設定
+            </button>
+          </div>
+        </details>
       </nav>
 
       <!-- Quick Download URL Button -->
@@ -1015,6 +1040,7 @@
     // Tabs switching
     function switchTab(tabId) {
       document.body.dataset.currentTab = tabId;
+      if (window.matchMedia?.('(max-width: 639px)').matches) document.getElementById('app-nav-extras').open = false;
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.remove('bg-brand-600', 'text-white', 'shadow-brand-600/30');
         btn.removeAttribute('aria-current');
@@ -1039,6 +1065,10 @@
 
     if (window.matchMedia) {
       document.getElementById('category-sidebar').open = window.matchMedia('(min-width: 900px)').matches;
+      const compactNav = window.matchMedia('(max-width: 639px)');
+      const syncNav = () => { document.getElementById('app-nav-extras').open = !compactNav.matches; };
+      compactNav.addEventListener?.('change', syncNav);
+      syncNav();
     }
     const categoryBrowser = window.createCategoryBrowser?.(
       document.getElementById('category-groups'), item => {
@@ -1258,30 +1288,31 @@
         return;
       }
 
+      const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+      })[char]);
       videos.forEach(v => {
-        const card = document.createElement('div');
+        const card = document.createElement('article');
         card.className = 'video-card group relative bg-[#1a1a22] rounded-xl overflow-hidden border border-[#2e2e3a] hover:border-brand-600/50 transition shadow-md flex flex-col';
 
         const isChecked = selection.has(v.url) ? 'checked' : '';
-        const pageUrl = /^https?:\/\//i.test(v.url || '') ? v.url.replace(/[&<>"]/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[char])) : '';
+        const url = escape(v.url);
+        const title = escape(v.title);
+        const pageUrl = /^https?:\/\//i.test(v.url || '') ? url : '';
 
         card.innerHTML = `
           <div class="relative aspect-video bg-[#282832] overflow-hidden">
-            <img src="${v.thumbnail || ''}" alt="" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-            ${v.duration ? `<span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 text-[11px] bg-black/80 font-medium rounded text-white">${v.duration}</span>` : ''}
-            <label class="video-check"><input type="checkbox" aria-label="選取影片" onchange="selection.toggle('${v.url}', this.checked)" ${isChecked}></label>
+            <img src="${escape(v.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+            ${v.duration ? `<span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 text-[11px] bg-black/80 font-medium rounded text-white">${escape(v.duration)}</span>` : ''}
+            <label class="video-check"><input type="checkbox" aria-label="選取影片：${title}" data-url="${url}" onchange="selection.toggle(this.dataset.url, this.checked)" ${isChecked}></label>
           </div>
           <div class="p-3 flex-1 flex flex-col justify-between">
-            <h4 class="text-xs font-semibold text-gray-200 line-clamp-2 leading-snug group-hover:text-brand-500 transition" title="${v.title}">
-              ${v.title}
-            </h4>
-            <div class="mt-2.5 flex items-center justify-between text-[11px] text-gray-400">
-              <span>${v.date || currentSite}</span>
-              <div class="flex shrink-0 items-center gap-1.5">
-              ${pageUrl ? `<a href="${pageUrl}" target="_blank" rel="noopener noreferrer" title="在新分頁開啟原始影片頁面" class="px-2 py-1 bg-[#282832] hover:bg-brand-600 hover:text-white rounded border border-[#3e3e4e] transition text-gray-200">開啟原頁 ↗</a>` : ''}
-              <button onclick="startSingleDownload('${v.url}')" class="px-2 py-1 bg-[#282832] hover:bg-brand-600 hover:text-white rounded border border-[#3e3e4e] transition text-gray-200">
-                立即下載
-              </button>
+            <h3 class="font-semibold text-gray-200 line-clamp-2 leading-snug group-hover:text-brand-500 transition" title="${title}">${title}</h3>
+            <div class="video-details mt-2 text-xs text-gray-400">
+              <span>${escape(v.date || currentSite)}</span>
+              <div class="video-actions flex flex-wrap gap-1.5">
+                ${pageUrl ? `<a href="${pageUrl}" target="_blank" rel="noopener noreferrer" title="在新分頁開啟原始影片頁面" class="px-2 bg-[#282832] hover:bg-brand-600 hover:text-white rounded-lg border border-[#3e3e4e] transition text-gray-200">開啟原頁 ↗</a>` : ''}
+                <button data-url="${url}" onclick="startSingleDownload(this.dataset.url)" class="px-2 bg-[#282832] hover:bg-brand-600 hover:text-white rounded-lg border border-[#3e3e4e] transition text-gray-200">立即下載</button>
               </div>
             </div>
           </div>

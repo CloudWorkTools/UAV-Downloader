@@ -28,6 +28,9 @@ async function run() {
   assert.match(cards.at(-1).innerHTML, /referrerpolicy="no-referrer"/, 'Preview must not send the application Referer to image CDNs');
   assert.match(cards.at(-1).innerHTML, /<a href="https:\/\/example.com\/video" target="_blank" rel="noopener noreferrer"/);
   assert.match(cards.at(-1).innerHTML, /開啟原頁/);
+  context.renderVideos([{url: "https://example.com/last'one", title: '雨後 <街角>'}]);
+  assert.match(cards.at(-1).innerHTML, /aria-label="選取影片：雨後 &lt;街角&gt;"/);
+  assert.match(cards.at(-1).innerHTML, /data-url="https:\/\/example.com\/last&#39;one"/);
   context.renderVideos([{url:'https://example.com/watch?v=1&name="quoted"'}]);
   assert.match(cards.at(-1).innerHTML, /href="https:\/\/example.com\/watch\?v=1&amp;name=&quot;quoted&quot;"/);
   context.renderVideos([{url:'javascript:alert(1)'}]);
@@ -48,7 +51,7 @@ async function run() {
   await newer;
   respond(pending[3], {videos:[{url:'old'}]});
   await older;
-  assert.match(cards.at(-1).innerHTML, /'new'/, 'Stale lists must not replace the current page');
+  assert.match(cards.at(-1).innerHTML, /data-url="new"/, 'Stale lists must not replace the current page');
   const failure = context.fetchBrowse();
   respond(pending[5], {videos:[],blocked:true,error:'站台防護阻擋'});
   await failure;
@@ -89,7 +92,7 @@ async function run() {
   respond(pending[9], {videos:[{url:'search-page-1'}]});
   await new Promise(setImmediate);
   assert.equal(element('btn-next-page').disabled, false);
-  assert.match(cards.at(-1).innerHTML, /'search-page-1'/);
+  assert.match(cards.at(-1).innerHTML, /data-url="search-page-1"/);
   chooseCategory({name:'分類',url:'https://missav.ai/latest'});
   assert.equal(pending[10].path, '/api/browse', 'Selecting a category exits search mode');
   respond(pending[10], {videos:[]});
