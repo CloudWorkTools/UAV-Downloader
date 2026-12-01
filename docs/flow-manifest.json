@@ -1969,6 +1969,41 @@
       "reviewer": "Codex /root/mobile_regression_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/ba1cb64360c636ff37bcf377c759de191637f206912897258d9d64bcf1938317.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "b2ee4584e29acb203adea414ebc2ce1bd3cad3db81e861d81d5f7eb3c101dd2a",
+      "reviewer": "Codex /root/capacity_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/b2ee4584e29acb203adea414ebc2ce1bd3cad3db81e861d81d5f7eb3c101dd2a.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "7ce24aac8a8d718b1306102f47271e1e4a2f091caa01935d40cb436ff98039fb",
+      "reviewer": "Codex /root/capacity_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/7ce24aac8a8d718b1306102f47271e1e4a2f091caa01935d40cb436ff98039fb.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "116059cdbacde7cfd3b4d00ff273f6dc2d0d4ceaeb701bcf52d45d97c8c1616b",
+      "reviewer": "Codex /root/capacity_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/116059cdbacde7cfd3b4d00ff273f6dc2d0d4ceaeb701bcf52d45d97c8c1616b.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "7582060d7df40f7554d466e5956ca7471424672fdf56a520e4fa0ea21c5b4acd",
+      "reviewer": "Codex /root/capacity_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/7582060d7df40f7554d466e5956ca7471424672fdf56a520e4fa0ea21c5b4acd.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "7a5774f0bc43e1742a70195706d08c1c8e57b14b2a8254d63dada6caa588d55f",
+      "reviewer": "Codex /root/capacity_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/7a5774f0bc43e1742a70195706d08c1c8e57b14b2a8254d63dada6caa588d55f.json"
     }
   ],
   "policy_inputs": [

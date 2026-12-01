@@ -1,0 +1,9 @@
+{
+  "candidate": "4e2b980f0824e2e56b7e5b93b07375535b2d8f63",
+  "base": "5d7570f6f0add72b80e2adc9654679e205beb7b1",
+  "reviewer": "Codex /root/capacity_review",
+  "feature": "download.batch",
+  "fingerprint": "b2ee4584e29acb203adea414ebc2ce1bd3cad3db81e861d81d5f7eb3c101dd2a",
+  "verdict": "pass",
+  "findings": []
+}
