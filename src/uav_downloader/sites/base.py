@@ -1109,6 +1109,8 @@ class M3U8Crawler:
                 self._segment_previous_failure = self._segment_failure or self._segment_previous_failure
                 if round_num < max_rounds:
                     self._segment_retry_round = round_num + 1
+                    if self._progress_callback:
+                        self._progress_callback(total - still_pending, total, 0)
                 self._report_segment_retry(still_pending, exhausted=round_num == max_rounds)
             if round_num < max_rounds:
                 print(f'\n重試第 {round_num} 次，剩餘 {still_pending} 片段...', flush=True)
