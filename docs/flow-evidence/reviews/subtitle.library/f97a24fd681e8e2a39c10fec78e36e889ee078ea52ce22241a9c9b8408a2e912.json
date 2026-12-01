@@ -1,0 +1,113 @@
+{
+  "candidate": "b356a6660084614d5b03929140d23e41ac9d77f5",
+  "base": "c90344177efce7354c0277029b60fb48c9a68dab",
+  "patch_id": "7abd108f8afed821cead88b8c3dc00a178827180",
+  "reviewer": "/root/retro_tools_review",
+  "shipping_verdict": "PASS",
+  "reviewed_paths": [
+    "docs/agents/deployment-safety.md",
+    "docs/agents/flow-docs-sync.md",
+    "docs/agents/review-efficiency.md",
+    "docs/delivery-status.md",
+    "docs/flow-manifest.json",
+    "scripts/deploy_queue.py",
+    "scripts/deploy_remote.py",
+    "tests/test_deploy_remote.py",
+    "tests/test_flow_docs.py",
+    "tools/flow-docs/flow_checker.py",
+    "docs/flows/README.md",
+    "docs/flows/contracts.md",
+    "docs/flows/download.batch.mmd",
+    "docs/flows/download.execute.mmd",
+    "docs/flows/queue.enqueue.mmd",
+    "docs/flows/storage.destination.mmd",
+    "docs/flows/subtitle.library.mmd"
+  ],
+  "newly_read_paths": [
+    "docs/agents/deployment-safety.md",
+    "docs/agents/flow-docs-sync.md",
+    "docs/agents/review-efficiency.md",
+    "docs/delivery-status.md",
+    "docs/flow-manifest.json",
+    "scripts/deploy_queue.py",
+    "scripts/deploy_remote.py",
+    "tests/test_deploy_remote.py",
+    "tests/test_flow_docs.py",
+    "tools/flow-docs/flow_checker.py"
+  ],
+  "reused_evidence": [
+    {
+      "feature": "download.batch",
+      "evidence": "docs/flow-evidence/reviews/download.batch/288998a1ed2c99e37d44db5d6b4b32a4049b3bb5dba48fe9c42dc5ef4348ee29.json",
+      "scope": "\u6cbf\u7528\u4e0a\u6b21\u6574\u5408\u5be9\u67e5\u7684\u61c9\u7528\u7a0b\u5f0f\u884c\u70ba\u8b49\u64da\u3002\u672c\u6b21\u4e94\u500b\u6307\u7d0b\u56e0\u5171\u7528\u653f\u7b56\u66f4\u65b0\u800c\u91cd\u5be9\u3002"
+    },
+    {
+      "feature": "download.execute",
+      "evidence": "docs/flow-evidence/reviews/download.execute/d4d01627ba3dd7e5ce7977472ea65a31b448c9c58bdec0505f728c994dda24ae.json",
+      "scope": "\u6cbf\u7528\u4e0a\u6b21\u6574\u5408\u5be9\u67e5\u7684\u61c9\u7528\u7a0b\u5f0f\u884c\u70ba\u8b49\u64da\u3002\u672c\u6b21\u4e94\u500b\u6307\u7d0b\u56e0\u5171\u7528\u653f\u7b56\u66f4\u65b0\u800c\u91cd\u5be9\u3002"
+    },
+    {
+      "feature": "queue.enqueue",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/28e67bedb58be3934a91a2291c23bcb96fc40ffaf4a1b8ff4ca36f66c78b7f7c.json",
+      "scope": "\u6cbf\u7528\u4e0a\u6b21\u6574\u5408\u5be9\u67e5\u7684\u61c9\u7528\u7a0b\u5f0f\u884c\u70ba\u8b49\u64da\u3002\u672c\u6b21\u4e94\u500b\u6307\u7d0b\u56e0\u5171\u7528\u653f\u7b56\u66f4\u65b0\u800c\u91cd\u5be9\u3002"
+    },
+    {
+      "feature": "storage.destination",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/f74c0a18e1ed4e02032e7281ecbeb343e6a28acafad78d6724f9acf2889bb992.json",
+      "scope": "\u6cbf\u7528\u4e0a\u6b21\u6574\u5408\u5be9\u67e5\u7684\u61c9\u7528\u7a0b\u5f0f\u884c\u70ba\u8b49\u64da\u3002\u672c\u6b21\u4e94\u500b\u6307\u7d0b\u56e0\u5171\u7528\u653f\u7b56\u66f4\u65b0\u800c\u91cd\u5be9\u3002"
+    },
+    {
+      "feature": "subtitle.library",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/5c5936920f688cdf10f3eeeac1c57daf2c3f6f817f577a89191685f2e903f776.json",
+      "scope": "\u6cbf\u7528\u4e0a\u6b21\u6574\u5408\u5be9\u67e5\u7684\u61c9\u7528\u7a0b\u5f0f\u884c\u70ba\u8b49\u64da\u3002\u672c\u6b21\u4e94\u500b\u6307\u7d0b\u56e0\u5171\u7528\u653f\u7b56\u66f4\u65b0\u800c\u91cd\u5be9\u3002"
+    }
+  ],
+  "additional_reads": [
+    {
+      "path": "docs/flows/README.md",
+      "reason": "\u78ba\u8a8d\u6d41\u7a0b\u57fa\u7dda\u53ca\u5132\u5b58\u3001\u4f47\u5217\u548c\u5b57\u5e55\u7684\u65e2\u6709\u884c\u70ba\u908a\u754c"
+    },
+    {
+      "path": "docs/flows/contracts.md",
+      "reason": "\u78ba\u8a8d\u6d41\u7a0b\u57fa\u7dda\u53ca\u5132\u5b58\u3001\u4f47\u5217\u548c\u5b57\u5e55\u7684\u65e2\u6709\u884c\u70ba\u908a\u754c"
+    },
+    {
+      "path": "docs/flows/download.batch.mmd",
+      "reason": "\u78ba\u8a8d\u6d41\u7a0b\u57fa\u7dda\u53ca\u5132\u5b58\u3001\u4f47\u5217\u548c\u5b57\u5e55\u7684\u65e2\u6709\u884c\u70ba\u908a\u754c"
+    },
+    {
+      "path": "docs/flows/download.execute.mmd",
+      "reason": "\u78ba\u8a8d\u6d41\u7a0b\u57fa\u7dda\u53ca\u5132\u5b58\u3001\u4f47\u5217\u548c\u5b57\u5e55\u7684\u65e2\u6709\u884c\u70ba\u908a\u754c"
+    },
+    {
+      "path": "docs/flows/queue.enqueue.mmd",
+      "reason": "\u78ba\u8a8d\u6d41\u7a0b\u57fa\u7dda\u53ca\u5132\u5b58\u3001\u4f47\u5217\u548c\u5b57\u5e55\u7684\u65e2\u6709\u884c\u70ba\u908a\u754c"
+    },
+    {
+      "path": "docs/flows/storage.destination.mmd",
+      "reason": "\u78ba\u8a8d\u6d41\u7a0b\u57fa\u7dda\u53ca\u5132\u5b58\u3001\u4f47\u5217\u548c\u5b57\u5e55\u7684\u65e2\u6709\u884c\u70ba\u908a\u754c"
+    },
+    {
+      "path": "docs/flows/subtitle.library.mmd",
+      "reason": "\u78ba\u8a8d\u6d41\u7a0b\u57fa\u7dda\u53ca\u5132\u5b58\u3001\u4f47\u5217\u548c\u5b57\u5e55\u7684\u65e2\u6709\u884c\u70ba\u908a\u754c"
+    }
+  ],
+  "token_usage": "unavailable",
+  "verification": [
+    "\u7368\u7acb\u5de5\u4f5c\u6a39\u91cd\u7b97 impact \u4e26\u6838\u5c0d patch-id\u3002\u4e94\u500b\u529f\u80fd\u53ea\u6709\u5171\u7528\u653f\u7b56\u8f38\u5165\u8b8a\u66f4\uff0c\u61c9\u7528\u4f86\u6e90\u8207\u6d41\u7a0b\u5951\u7d04\u7686\u7121\u5dee\u7570\u3002",
+    "\u5c0d\u6b63\u5f0f\u6a5f\u57f7\u884c\u552f\u8b80 --preflight\u3002\u6b63\u5f0f\u6620\u50cf\u53ca\u9060\u7aef master \u5747\u70ba c90344177efce7354c0277029b60fb48c9a68dab\uff0c\u5019\u9078\u5305\u542b\u8a72\u57fa\u6e96\u3002\u66ab\u5b58\u5df2\u639b\u8f09\u4e14\u4f86\u6e90\u5b58\u5728\uff0c\u6c92\u6709\u5f85\u6062\u5fa9\u7684\u7d00\u9304\u3002",
+    "\u4ee5\u9694\u96e2 Git \u5206\u5c94\u6b77\u53f2\u53ca\u6a21\u64ec GitHub \u6e05\u55ae\u9a57\u8b49\u672a\u5408\u4f75\u7684\u6b63\u5f0f\u6a5f\u63d0\u4ea4\u3002\u56de\u50b3\u524d\u7f6e PR\u3001\u6b63\u5f0f\u6a5f PR \u8207\u5f8c\u7e7c PR\uff0c\u6392\u9664\u7121\u95dc PR \u53ca\u5df2\u5728 master \u7684\u5171\u540c\u7956\u5148 PR\u3002",
+    "\u5728\u53ef\u4e1f\u68c4\u5de5\u4f5c\u6a39\u5be6\u969b\u57f7\u884c import-review\u3002\u9810\u89bd\u53ea\u5217\u51fa manifest \u8207\u4e94\u4efd\u8b49\u64da\uff0c\u672a\u5beb\u5165\u6a94\u6848\u3002\u5169\u500b apply \u4e26\u884c\u5408\u8a08\u53ea\u5beb\u5165\u4e00\u6b21\uff0c\u91cd\u8dd1\u7121\u8b8a\u66f4\uff0ccheck \u901a\u904e\u3002",
+    "\u57f7\u884c\u5be6\u969b\u5d4c\u5165\u7684\u9060\u7aef\u5b89\u88dd\u5668\uff0c\u4ee5\u6a21\u64ec Docker \u8207 HTTP \u5065\u5eb7\u3001\u8cc7\u7522\u3001\u5132\u5b58\u53ca\u4f47\u5217\u56de\u61c9\u3002\u6210\u529f\u6536\u64da\u53ea\u8a18\u9304\u5be6\u969b\u6210\u529f\u7684\u6062\u5fa9\u8acb\u6c42\uff0c\u7dad\u6301\u539f\u672c\u66ab\u505c\u7684\u4efb\u52d9\u3002\u5132\u5b58\u5931\u6557\u56de\u5fa9\u820a\u5bb9\u5668\u4e26\u4fdd\u7559\u5931\u6557\u8f38\u51fa\uff0c\u6062\u5fa9\u4f47\u5217\u5931\u6557\u4fdd\u7559\u91cd\u8a66\u65e5\u8a8c\uff0c\u5169\u7a2e\u5931\u6557\u90fd\u6c92\u6709\u6210\u529f\u6536\u64da\u3002",
+    "\u90e8\u7f72\u53ca\u6620\u50cf\u7522\u7269\u6e2c\u8a66 103 \u9805\u3001\u6d41\u7a0b\u6aa2\u67e5\u5668\u6e2c\u8a66 31 \u9805\u901a\u904e\u3002GitHub Actions 46625789181 \u7684 master push \u5df2\u6210\u529f\u5b8c\u6210\uff0c\u63d0\u4ea4\u7b26\u5408\u4ea4\u4ed8\u72c0\u614b\u6587\u4ef6\u3002"
+  ],
+  "notes": [
+    "\u7b2c\u4e00\u7248\u5df2\u8fa8\u8b58\u51fa\u6536\u64da\u5c07\u5168\u90e8 journal intent \u8aa4\u7b97\u70ba\u6210\u529f\u6062\u5fa9\u8acb\u6c42\u3002\u5019\u9078 b356a66 \u7528\u5be6\u969b\u6210\u529f\u7684 API \u8acb\u6c42\u8a08\u6578\u4e26\u901a\u904e\u7368\u7acb\u5b89\u88dd\u5668\u91cd\u73fe\u3002",
+    "\u6b63\u5f0f\u6a5f\u53ea\u9032\u884c\u552f\u8b80\u9810\u6aa2\u3002NAS\u3001Docker \u5207\u63db\u8207\u5931\u6557\u56de\u5fa9\u7531\u73fe\u6709\u56de\u6b78\u53ca\u7368\u7acb\u6a21\u64ec\u9a57\u8b49\u3002",
+    "\u7a0b\u5f0f\u5716\u7d22\u5f15\u6307\u5411\u4e3b\u5de5\u4f5c\u6a39\uff0c\u51cd\u7d50\u5019\u9078\u7684\u8b8a\u66f4\u53ca\u5d4c\u5165\u7d42\u7aef\u8173\u672c\u547c\u53eb\u76f4\u63a5\u6838\u5c0d\u7368\u7acb\u5de5\u4f5c\u6a39\u3002"
+  ],
+  "feature": "subtitle.library",
+  "fingerprint": "f97a24fd681e8e2a39c10fec78e36e889ee078ea52ce22241a9c9b8408a2e912",
+  "verdict": "pass",
+  "findings": []
+}
