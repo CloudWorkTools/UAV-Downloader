@@ -598,10 +598,11 @@ class TaskManager:
 
     def staging_status(self):
         path = config._load_prefs().get('staging_dir', '')
-        available = None
+        available = total = None
         if path:
             try:
-                available = shutil.disk_usage(path).free
+                usage = shutil.disk_usage(path)
+                available, total = usage.free, usage.total
             except OSError:
                 pass
         with self._lock:
@@ -616,7 +617,7 @@ class TaskManager:
                     except (OSError, ValueError):
                         continue
                     failed.append({'task_id': task.task_id, 'name': task.name or task.url, 'staging_bytes': size, 'staging_dir': task.staging_dir})
-            return {'enabled': bool(path), 'path': path, 'available_bytes': available,
+            return {'enabled': bool(path), 'path': path, 'available_bytes': available, 'total_bytes': total,
                     'waiting_count': sum(t.status in ('pending', 'merging') and t.phase == _STAGING_WAIT for t in self._tasks.values()),
                     'failed': failed}
 

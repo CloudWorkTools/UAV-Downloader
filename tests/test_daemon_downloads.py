@@ -1816,6 +1816,25 @@ def test_force_merge_stopped_before_publish_leaves_no_output(manager, monkeypatc
     assert (segments / '000000.mp4').is_file() is stop_service
 
 
+def test_staging_status_reports_capacity_from_one_snapshot(manager, monkeypatch, tmp_path):
+    staging = str(tmp_path / 'staging')
+    monkeypatch.setattr(tm.config, '_load_prefs', lambda: {'staging_dir': staging})
+    calls = []
+    def disk_usage(path):
+        calls.append(path)
+        return SimpleNamespace(total=100, free=0)
+    monkeypatch.setattr(tm.shutil, 'disk_usage', disk_usage)
+    status = manager.staging_status()
+    assert (status['available_bytes'], status['total_bytes']) == (0, 100)
+    assert calls == [staging]
+
+    def unavailable(_path):
+        raise OSError('unavailable')
+    monkeypatch.setattr(tm.shutil, 'disk_usage', unavailable)
+    status = manager.staging_status()
+    assert status['available_bytes'] is None and status['total_bytes'] is None
+
+
 def test_staging_wait_allows_other_tasks_and_resumes(manager, monkeypatch, tmp_path):
     import threading
     import time
