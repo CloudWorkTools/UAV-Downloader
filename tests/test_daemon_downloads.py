@@ -2017,6 +2017,7 @@ def test_hls_403_retry_visibility_preserves_fragments_and_releases_slot(manager,
         next_task.thread.join(5)
         assert task.status == 'failed'
         assert task.phase == '下載片段失敗，剩餘 1 個（HTTP 403）'
+        assert task.error == task.phase
         assert '下載片段重試 2/2，剩餘 1 個（HTTP 403）' in phases
         assert any('等待重試 1/1；下載片段失敗，剩餘 1 個（HTTP 403）' in p for p in phases)
         assert all('secret' not in p for p in phases)

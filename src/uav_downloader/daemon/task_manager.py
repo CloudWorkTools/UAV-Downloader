@@ -25,7 +25,7 @@ from uav_downloader.core.history import get_history_manager
 from uav_downloader.core.media_errors import MediaRemuxError, safe_media_message
 from uav_downloader.core.storage import SMB_PATH_ROOT, StorageWriteError, storage_fs, probe_destination
 from uav_downloader.core.video_identity import site_from_url
-from uav_downloader.sites.base import MirrorsBlockedError
+from uav_downloader.sites.base import DownloadIncompleteError, MirrorsBlockedError
 
 _DOWNLOAD_RETRY_LIMIT = 5
 _DOWNLOAD_RETRY_DELAY = 2.0
@@ -986,6 +986,8 @@ class TaskManager:
                     task.status = 'preparing'
                     detail = f'；{task.phase}' if task.phase.startswith('下載片段失敗，') else ''
                     task.set_phase(f'下載失敗，等待重試 {attempt + 1}/{_DOWNLOAD_RETRY_LIMIT}{detail}')
+                    if detail:
+                        task.error = None
                     self._save_tasks()
                 if self._wait_for_download_retry(task, _DOWNLOAD_RETRY_DELAY):
                     break
@@ -1320,6 +1322,8 @@ class TaskManager:
                 self._finish_task(task, "cancelled")
             else:
                 task.error = str(exc)
+                if isinstance(exc, DownloadIncompleteError) and task.phase.startswith('下載片段失敗，'):
+                    task.error = task.phase
                 if isinstance(exc, MediaRemuxError):
                     logging.error('Download task %s failed during %s: %s',
                                   task.task_id, safe_media_message(task.phase)[:256], task.error)
