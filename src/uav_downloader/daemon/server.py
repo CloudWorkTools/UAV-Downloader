@@ -209,6 +209,7 @@ class DaemonRequestHandler(BaseHTTPRequestHandler):
                     "download_dir": prefs.get("download_dir") or os.environ.get("DOWNLOAD_DIR") or os.path.abspath("download"),
                     "staging_dir": staging_dir,
                     "staging_available_bytes": staging_available_bytes,
+                    "staging_refresh_seconds": config.get_staging_refresh_seconds(prefs),
                     "resolution": config.get_resolution_pref(),
                     "subtitle_pref": config.get_subtitle_pref(),
                     "download_cover": config.get_download_cover(),
@@ -409,12 +410,20 @@ class DaemonRequestHandler(BaseHTTPRequestHandler):
                 })
 
             elif path == "/api/settings":
+                staging_prefs = {}
+                if 'staging_refresh_seconds' in body:
+                    value = body['staging_refresh_seconds']
+                    if type(value) is not int or not 1 <= value <= 300:
+                        raise ValueError('暫存容量更新間隔必須為 1 到 300 秒的整數')
+                    staging_prefs['staging_refresh_seconds'] = value
                 if 'staging_dir' in body:
                     staging = self.task_manager._staging_directory(body['staging_dir'])
                     if staging:
                         probe_destination(staging)
+                    staging_prefs['staging_dir'] = staging
+                if staging_prefs:
                     prefs = config._load_prefs()
-                    prefs['staging_dir'] = staging
+                    prefs.update(staging_prefs)
                     config._save_prefs(prefs)
                 if "translation_quality" in body:
                     config.set_translation_quality(body["translation_quality"])

@@ -2152,8 +2152,9 @@ def test_insufficient_retained_staging_stops_instead_of_spinning(manager, monkey
     fragment.write_bytes(b'keep')
     monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=12_570_000_000, free=4_000_000_000))
     assert manager.start_now(task.task_id)
-    assert task.status == 'failed' and task.task_id not in manager._queue
-    assert '尚缺' in task.error and '清理' in task.error
+    assert task.status == 'pending' and task.task_id in manager._queue
+    assert task.phase == '等待暫存空間'
+    assert '尚缺' in task.error and '自動繼續' in task.error
     assert fragment.read_bytes() == b'keep'
 
 
@@ -2247,3 +2248,186 @@ def test_two_four_gb_jobs_release_staging_before_next_dispatch(manager, monkeypa
         allow_first_finish.set()
         manager._running = False
         dispatcher.join(2)
+
+
+def test_staging_admission_waits_for_existing_fragments_until_space_returns(manager, monkeypatch, tmp_path):
+    staging = tmp_path / 'staging'
+    staging.mkdir()
+    task = manager.add_task('https://missav.ai/mimk-990', staging_dir=str(staging))
+    task.files = tm.DownloadFiles(task.dest, task.task_id, str(staging))
+    segments = Path(task.files.workdir) / 'segments'
+    segments.mkdir()
+    fragment = segments / '000000.mp4'
+    fragment.write_bytes(b'fragment')
+    free = [4_999_999_999]
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=20_000_000_000, free=free[0]))
+    assert not manager._staging_admit(task)
+    assert task.status == 'pending'
+    assert task.phase == '等待暫存空間'
+    assert fragment.read_bytes() == b'fragment'
+    free[0] = 5_000_000_000
+    assert manager._staging_admit(task)
+
+
+def test_guard_capacity_wait_survives_restart_and_requires_exact_space(manager, monkeypatch, tmp_path):
+    staging = tmp_path / 'staging'
+    manager._state_path = tmp_path / 'tasks.json'
+    task = manager.add_task('https://missav.ai/mimk-991', staging_dir=str(staging))
+    free = [5_000_000_000]
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=30_000_000_000, free=free[0]))
+    def download(job):
+        fragment = Path(job.dest_folder()) / 'keep-fragment'
+        fragment.write_bytes(b'partial')
+        raise tm._StagingCapacityError(str(fragment), '空間不足', 3_000_000_000, False)
+    monkeypatch.setattr(tm.M3U8Sites, 'CreateSite', lambda url, savepath, **kw: job_at(savepath, download))
+    manager._run_task_with_retries(task)
+    assert task.status == 'pending'
+    assert task.phase == '等待暫存空間'
+    assert task.task_id not in manager._active
+    assert (Path(task.files.workdir) / 'keep-fragment').read_bytes() == b'partial'
+    restored = tm.TaskManager(state_path=manager._state_path)
+    task = restored.get_task(task.task_id)
+    assert task.task_id in restored._queue
+    free[0] = 2_999_999_999
+    assert not restored._staging_admit(task)
+    free[0] = 3_000_000_000
+    assert restored._staging_admit(task)
+    assert task._staging_needed == 0
+
+
+def test_guard_intrinsic_capacity_stays_failed(manager, monkeypatch, tmp_path):
+    staging = tmp_path / 'staging'
+    task = manager.add_task('https://missav.ai/mimk-992', staging_dir=str(staging))
+    def download(job):
+        raise tm._StagingCapacityError(job.dest_folder(), '總容量不足', 10, True)
+    monkeypatch.setattr(tm.M3U8Sites, 'CreateSite', lambda url, savepath, **kw: job_at(savepath, download))
+    manager._queue.remove(task.task_id)
+    manager._run_task_with_retries(task)
+    assert task.status == 'failed'
+    assert task.task_id not in manager._queue
+
+
+def test_waiting_staging_can_be_cleared_safely(manager, tmp_path):
+    staging = tmp_path / 'staging'
+    staging.mkdir()
+    task = manager.add_task('https://missav.ai/mimk-993', staging_dir=str(staging))
+    task.files = tm.DownloadFiles(task.dest, task.task_id, str(staging))
+    task.set_phase('等待暫存空間')
+    task._staging_needed = 100
+    workspace = Path(task.files.workdir)
+    assert any(item['task_id'] == task.task_id for item in manager.staging_status()['failed'])
+    manager.clear_staging(task.task_id)
+    assert not workspace.exists()
+    assert task.status == 'paused'
+    assert task.task_id not in manager._queue
+    assert task._staging_needed == 0
+
+
+@pytest.mark.parametrize('action', ['pause', 'cancel'])
+def test_staging_wait_does_not_resume_after_pause_or_cancel(manager, monkeypatch, tmp_path, action):
+    manager._state_path = tmp_path / 'tasks.json'
+    task = manager.add_task('https://missav.ai/mimk-994', staging_dir=str(tmp_path / 'staging'))
+    def download(job):
+        raise tm._StagingCapacityError(job.dest_folder(), '空間不足', 3_000_000_000, False)
+    monkeypatch.setattr(tm.M3U8Sites, 'CreateSite', lambda url, savepath, **kw: job_at(savepath, download))
+    manager._run_task_with_retries(task)
+    assert task.status == 'pending'
+    assert getattr(manager, f'{action}_task')(task.task_id)
+    assert task.task_id not in manager._queue
+    restored = tm.TaskManager(state_path=manager._state_path)
+    assert restored.get_task(task.task_id).status == ('paused' if action == 'pause' else 'cancelled')
+    assert task.task_id not in restored._queue
+
+
+def test_dispatcher_starts_capacity_waiter_only_at_required_threshold(manager, monkeypatch, tmp_path):
+    import threading
+    staging = tmp_path / 'staging'
+    staging.mkdir()
+    task = manager.add_task('https://missav.ai/mimk-995', staging_dir=str(staging))
+    task.files = tm.DownloadFiles(task.dest, task.task_id, str(staging))
+    task._staging_needed = 3_000_000_000
+    task.set_phase('等待暫存空間')
+    free = [2_999_999_999]
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=20_000_000_000, free=free[0]))
+    started = threading.Event()
+    monkeypatch.setattr(manager, '_run_task_with_retries', lambda task: started.set())
+    dispatcher = threading.Thread(target=manager._dispatch_loop)
+    dispatcher.start()
+    try:
+        assert not started.wait(0.7)
+        free[0] = 3_000_000_000
+        assert started.wait(2)
+    finally:
+        manager._running = False
+        dispatcher.join(2)
+
+
+def test_capacity_wait_does_not_requeue_if_storage_close_fails(manager, monkeypatch, tmp_path):
+    task = manager.add_task('https://missav.ai/mimk-996', staging_dir=str(tmp_path / 'staging'))
+    manager._queue.remove(task.task_id)
+    def download(job):
+        raise tm._StagingCapacityError(job.dest_folder(), '空間不足', 3_000_000_000, False)
+    monkeypatch.setattr(tm.M3U8Sites, 'CreateSite', lambda url, savepath, **kw: job_at(savepath, download))
+    monkeypatch.setattr(tm.ExitStack, 'close', lambda self: (_ for _ in ()).throw(OSError('close failed')))
+    manager._run_task_with_retries(task)
+    assert task.status == 'failed'
+    assert task.task_id not in manager._queue
+    assert '釋放失敗' in task.error
+
+
+def test_capacity_wait_is_persisted_before_worker_cleanup(manager, monkeypatch, tmp_path):
+    import json
+    task = manager.add_task('https://missav.ai/mimk-997', staging_dir=str(tmp_path / 'staging'))
+    manager._state_path = tmp_path / 'tasks.json'
+    def download(job):
+        raise tm._StagingCapacityError(job.dest_folder(), '空間不足', 3_000_000_000, False)
+    monkeypatch.setattr(tm.M3U8Sites, 'CreateSite', lambda url, savepath, **kw: job_at(savepath, download))
+    original_close = tm.ExitStack.close
+    def check_before_close(stack):
+        record = json.loads(manager._state_path.read_text())[0]
+        assert (record['status'], record['phase']) == ('pending', '等待暫存空間')
+        assert task.task_id in manager._active
+        original_close(stack)
+    monkeypatch.setattr(tm.ExitStack, 'close', check_before_close)
+    manager._run_task_with_retries(task)
+
+
+def test_restored_waiter_recovers_saved_upload_password(manager, monkeypatch, tmp_path):
+    task = manager.add_task('https://missav.ai/mimk-998', staging_dir=str(tmp_path / 'staging'))
+    task.nas_settings = {'enabled': True, 'mode': 'upload', 'host': 'host', 'share': 'share',
+                         'username': 'user', 'password': 'test-password'}
+    task.files = tm.DownloadFiles(task.dest, task.task_id, task.staging_dir)
+    task.set_phase('等待暫存空間')
+    manager._state_path = tmp_path / 'tasks.json'
+    manager._save_tasks()
+    monkeypatch.setattr(tm.nas, 'load_settings', lambda **kw: {'enabled': True, 'mode': 'upload',
+                        'host': 'host', 'share': 'share', 'username': 'user', 'password': 'test-password'})
+    restored = tm.TaskManager(state_path=manager._state_path)
+    task = restored.get_task(task.task_id)
+    assert 'password' not in task.nas_settings
+    def download(job):
+        assert task.nas_settings['password'] == 'test-password'
+        return False
+    monkeypatch.setattr(tm.M3U8Sites, 'CreateSite', lambda url, savepath, **kw: job_at(savepath, download))
+    restored._run_task(task)
+    assert task.nas_settings['password'] == 'test-password'
+
+
+def test_restored_waiter_decrypts_custom_smb_password(manager, monkeypatch, tmp_path):
+    task = manager.add_task('https://missav.ai/mimk-999', staging_dir=str(tmp_path / 'staging'))
+    task.nas_settings = {'enabled': True, 'mode': 'smb', 'host': 'host', 'share': 'share',
+                         'username': 'user', '_task_password_encrypted': 'encrypted-test-value'}
+    task.files = tm.DownloadFiles(task.dest, task.task_id, task.staging_dir)
+    task.set_phase('等待暫存空間')
+    manager._state_path = tmp_path / 'tasks.json'
+    manager._save_tasks()
+    restored = tm.TaskManager(state_path=manager._state_path)
+    task = restored.get_task(task.task_id)
+    monkeypatch.setattr(tm.nas, 'decrypt_password', lambda value: 'test-password')
+    seen = []
+    def connect(settings, dest):
+        seen.append(settings.get('password'))
+        raise tm.nas.NasError('test stop')
+    monkeypatch.setattr(tm.nas, 'open_smb_storage', connect)
+    restored._run_task(task)
+    assert seen == ['test-password']

@@ -5,7 +5,7 @@ SUBTITLE["受管語音辨識先驗證時間與重複；失敗保留影片並顯�
 RESULT{"下載嘗試結果"}
 WAIT["記錄整筆任務的重試進度，片段補抓耗盡時附上剩餘片段數與原因。等待後再試；最多重試五次"]
 STOP{"等待期間被取消或暫停？"}
-FINISHFAIL["標記失敗，顯示原因並保留暫存，釋出工作名額。容量檢查未通過時顯示缺口並停止自動重試"]
+FINISHFAIL["標記失敗，顯示原因並保留暫存，釋出工作名額。總容量不足或無法估算需求時停止自動重試"]
 PUBLISH["執行目前步驟：發布完成檔或傳送影片至 NAS"]
 NEXT{"上傳模式且 NAS 尚未傳送？"}
 STORE{"發布或傳送結果"}
@@ -25,7 +25,7 @@ FORCE["強制合併使用原佇列名額；等待下載停止後讀取同任務�
 PARTIAL["依片段編號封裝 MP4，存至原指定目錄；以檔名及紀錄標記強制合併並標為已完成"]
 FORCEFAIL["合併或寫入失敗，顯示錯誤並保留原片段供重試"]
 START -->|一般下載| ATTEMPT
-START -->|磁碟太小或保留片段但無可回收空間| FINISHFAIL
+START -->|磁碟總容量不足| FINISHFAIL
 START -->|接受強制合併請求| FORCE
 FORCE -->|儲存成功| PARTIAL
 FORCE -->|合併或寫入失敗| FORCEFAIL
@@ -37,7 +37,8 @@ ATTEMPT -->|其他結果| RESULT
 SUBTITLE --> RESULT
 RESULT -->|成功| PUBLISH
 RESULT -->|失敗且仍可重試| WAIT
-RESULT -->|重試耗盡或暫存空間不足| FINISHFAIL
+RESULT -->|可用暫存空間不足且已知需求，保留片段並重新等待| START
+RESULT -->|重試耗盡或暫存容量不足且無法等待| FINISHFAIL
 RESULT -->|失敗且清理或釋放失敗| RELEASEFAIL
 RESULT -->|略過| SKIP
 RESULT -->|取消| CANCEL

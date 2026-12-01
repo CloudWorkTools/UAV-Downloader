@@ -81,10 +81,12 @@ NAS 帳密、真實位址、影片與任務狀態檔不是文件輸出。依賴�
 
 ## 本機暫存區
 
-`GET /api/settings` 的 `staging_available_bytes` 為已儲存暫存路徑所在磁碟的可用位元組數。停用或無法取得時回傳 `null`，空間用完時回傳 `0`。`POST /api/download/action` 的 `staging_status` 同時回報 `enabled`、`path`、`available_bytes`、`total_bytes`、`waiting_count` 及 `failed`。兩項容量取自同一次磁碟查詢，無法取得時回傳 `null`。佇列僅在容量有效時顯示已使用比例，並比對同一路徑及同一總容量的連續樣本。傳入 `capacity_only: true` 時省略 `failed`，也跳過失敗任務的工作目錄掃描。下載佇列開啟且分頁可見時，約每 5 秒使用精簡回應。手動更新或相關任務狀態改變時採用完整回應。每筆可清理項目含 `task_id`、`name`、`staging_bytes` 和該任務的 `staging_dir`。
+`GET /api/settings` 的 `staging_available_bytes` 為已儲存暫存路徑所在磁碟的可用位元組數。停用或無法取得時回傳 `null`，空間用完時回傳 `0`。`staging_refresh_seconds` 為 1 至 300 的整數，預設 5，由 `POST /api/settings` 儲存，並由設定與 `staging_status` 查詢回傳。它只控制畫面查詢頻率。
 
-使用者確認後以相同端點送 `action: "clear_staging"` 和單筆 `task_id`。後端只允許失敗且未執行或排隊的任務，重新驗證本機工作目錄及輸出歸屬，才刪除工作目錄。既有任務紀錄、發布檔與 NAS 資料保留。重試時重新下載該筆暫存。
+`POST /api/download/action` 的 `staging_status` 同時回報 `enabled`、`path`、`available_bytes`、`total_bytes`、`waiting_count` 及 `failed`。兩項容量取自同一次磁碟查詢，無法取得時回傳 `null`。佇列僅在容量有效時顯示已使用比例，並比對同一路徑及同一總容量的連續樣本。傳入 `capacity_only: true` 時省略 `failed` 及工作目錄掃描。下載佇列開啟且分頁可見時，依設定間隔使用精簡回應。手動更新或相關任務狀態改變時採用完整回應。每筆可清理項目含 `task_id`、`name`、`staging_bytes` 和該任務的 `staging_dir`。
+
+容量明細的可清理項目沿用 `failed` 陣列，`waiting: true` 表示該任務正在等待暫存空間。使用者確認後以相同端點送 `action: "clear_staging"` 和單筆 `task_id`。後端只允許失敗或等待空間且未執行的任務，重新驗證本機工作目錄及輸出歸屬，才刪除工作目錄。清除等待中的暫存會暫停該任務。既有任務紀錄、發布檔與 NAS 資料保留。再次開始時重新下載該筆暫存。
 
 一般下載、強制合併與立即下載共用暫存檢查。同一顆暫存磁碟同時只執行一筆。新任務須有 5,000,000,000 個可用位元組。已有片段時估算合併與封裝空間，已備齊片段且可開工的任務優先。等待不占工作名額，條件允許後自動開始。
 
-啟用本機暫存的 HLS 任務在寫入片段前檢查剩餘容量，將當前片段、後續合併與封裝都算入，合併開始前再以實際片段大小核對。容量不足時保留已下載的片段、停止自動重試，並在 `error` 顯示磁碟位置及缺口。任務卡依現有 `status` 與 `phase` 標示目前的工作流程。
+啟用本機暫存的 HLS 任務在寫入片段前檢查剩餘容量，將當前片段、後續合併與封裝都算入，合併開始前再以實際片段大小核對。若可用容量暫時不足，保留已下載的片段，以 `status: "pending"` 和 `phase: "等待暫存空間"` 回到佇列，並記住所需空間。達到所需的可用位元組數後，排程自動續傳。磁碟總容量不足或寫入錯誤無法算出需求時保留失敗狀態。等待與失敗原因均由 `error` 回報。
