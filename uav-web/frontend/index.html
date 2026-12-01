@@ -91,6 +91,12 @@
     [hidden] { display: none !important; }
     dialog:modal { overscroll-behavior: contain; }
     dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
+    #download-batch-dialog { padding: 0; overflow: hidden; }
+    #download-batch-form { display: flex; flex-direction: column; max-height: min(46rem, calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); }
+    .batch-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px; }
+    .batch-footer { padding: 12px 20px; border-top: 1px solid var(--uav-line); }
+    #batch-status:not(:empty) { max-height: min(18dvh, 6rem); margin-bottom: 8px; overflow-y: auto; overflow-wrap: anywhere; }
+
 
     .queue-storage { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 16px; align-items: start; }
     .capacity-card { min-width: 0; padding: 16px; border: 1px solid var(--uav-line, #2e2e3a); border-radius: 12px; background: var(--uav-surface, #1a1a22); }
@@ -153,7 +159,7 @@
       .selection-inner { padding-inline: 16px; }
       html:has(#selection-bar:not(.hidden)) { scroll-padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
       #tasks-container .task-info-popup { position: fixed; left: 16px; right: 16px; top: 25%; width: auto; max-width: none; }
-      #download-batch-dialog { padding: 16px; }
+      .batch-body, .batch-footer { padding-inline: 16px; }
     }
     @media (min-width: 900px) {
       .browse-layout { grid-template-columns: 174px minmax(0, 1fr); grid-template-areas: "filters toolbar" "filters results"; column-gap: 34px; }
@@ -788,37 +794,41 @@
       <div class="flex justify-end gap-3"><button type="button" onclick="document.getElementById('task-edit-dialog').close()" class="p-2">關閉</button><button id="task-edit-save" type="submit" class="bg-brand-600 rounded px-4 py-2 disabled:opacity-40">套用至所選任務</button></div>
     </form>
   </dialog>
-  <dialog id="download-batch-dialog" aria-labelledby="batch-title" class="bg-[#1a1a22] text-gray-200 rounded-xl border border-[#3e3e4e] p-6 w-[min(95vw,32rem)] backdrop:bg-black/60">
-    <form id="download-batch-form" class="space-y-4">
-      <h2 id="batch-title" class="text-lg font-semibold">下載 <span id="batch-count"></span> 部影片</h2>
-      <fieldset class="space-y-3">
-        <legend class="mb-2">儲存方式</legend>
-        <p class="text-xs text-gray-400">此瀏覽器會記住上次選擇，下次自動預選。</p>
-        <label class="block rounded-lg border border-[#3e3e4e] p-3 cursor-pointer">
-          <span class="flex items-center gap-2"><input id="batch-storage-settings" type="radio" name="batch-storage" value="settings" class="accent-brand-600">使用目前設定的下載路徑</span>
-          <output id="batch-base-destination" class="block mt-2 text-sm text-gray-400 storage-path">讀取設定中…</output>
-        </label>
-        <div class="rounded-lg border border-[#3e3e4e] p-3">
-          <label class="flex items-center gap-2 cursor-pointer"><input id="batch-storage-query" type="radio" name="batch-storage" value="query" checked class="accent-brand-600">以搜尋條件建立資料夾</label>
-          <label for="batch-name" class="block text-sm mt-3">資料夾名稱（可修改）</label>
-          <input id="batch-name" maxlength="100" aria-describedby="batch-name-help" class="block w-full bg-[#282832] rounded p-2 mt-1 disabled:opacity-40">
-          <p id="batch-name-help" class="text-xs text-gray-400 mt-2">已預填搜尋條件，可直接確認或修改名稱。資料夾會建立在上方下載路徑內。</p>
-        </div>
-      </fieldset>
-      <p class="text-sm storage-path">本次儲存位置：<output id="batch-destination"></output></p>
-      <fieldset id="batch-conflict" hidden class="space-y-3 border border-[#3e3e4e] rounded p-3">
-        <legend>同名資料夾已存在</legend>
-        <label class="block">處理方式<select id="batch-policy" class="block w-full bg-[#282832] rounded p-2 mt-1"><option value="new">建立新資料夾（建議）</option><option value="merge">存入既有資料夾，略過已有影片</option><option value="overwrite">覆寫同名檔案，保留其他檔案</option></select></label>
-        <label id="batch-naming-row" class="block">命名方式<select id="batch-naming" class="block w-full bg-[#282832] rounded p-2 mt-1"><option value="date">日期後綴</option><option value="number">流水號</option><option value="custom">自行修改上方名稱</option></select></label>
-      </fieldset>
-      <fieldset class="space-y-2 rounded border border-[#3e3e4e] p-3">
-        <legend class="px-1">下載後的字幕流程</legend>
-        <label class="flex min-h-10 items-center gap-2 text-sm"><input id="batch-subtitles" type="checkbox" class="h-5 w-5 accent-brand-600">完成下載後，依字幕工作目前設定自動排入所選階段</label>
-        <p id="batch-subtitle-summary" class="text-xs text-gray-400">未啟用獨立字幕工作；沿用既有下載字幕設定。</p>
-        <a href="#" onclick="switchTab('subtitles'); return false" class="inline-block min-h-10 py-2 text-xs text-brand-500">前往字幕工作設定</a>
-      </fieldset>
-      <p id="batch-status" role="status" class="text-sm text-amber-300"></p>
-      <div class="flex justify-end gap-3"><button id="batch-cancel" type="button" class="h-10 px-3">取消</button><button id="batch-submit" type="submit" disabled class="h-10 px-4 bg-brand-600 rounded disabled:opacity-40">開始下載</button></div>
+  <dialog id="download-batch-dialog" aria-labelledby="batch-title" class="bg-[#1a1a22] text-gray-200 rounded-xl border border-[#3e3e4e] w-[min(95vw,32rem)] backdrop:bg-black/60">
+    <form id="download-batch-form">
+      <div class="batch-body space-y-4">
+        <h2 id="batch-title" class="text-lg font-semibold">下載 <span id="batch-count"></span> 部影片</h2>
+        <fieldset class="space-y-3">
+          <legend class="mb-2">儲存方式</legend>
+          <p class="text-xs text-gray-400">此瀏覽器會記住上次選擇，下次自動預選。</p>
+          <label class="block rounded-lg border border-[#3e3e4e] p-3 cursor-pointer">
+            <span class="flex items-center gap-2"><input id="batch-storage-settings" type="radio" name="batch-storage" value="settings" class="accent-brand-600">使用目前設定的下載路徑</span>
+            <output id="batch-base-destination" class="block mt-2 text-sm text-gray-400 storage-path">讀取設定中…</output>
+          </label>
+          <div class="rounded-lg border border-[#3e3e4e] p-3">
+            <label class="flex items-center gap-2 cursor-pointer"><input id="batch-storage-query" type="radio" name="batch-storage" value="query" checked class="accent-brand-600">以搜尋條件建立資料夾</label>
+            <label for="batch-name" class="block text-sm mt-3">資料夾名稱（可修改）</label>
+            <input id="batch-name" maxlength="100" aria-describedby="batch-name-help" class="block w-full bg-[#282832] rounded p-2 mt-1 disabled:opacity-40">
+            <p id="batch-name-help" class="text-xs text-gray-400 mt-2">已預填搜尋條件，可直接確認或修改名稱。資料夾會建立在上方下載路徑內。</p>
+          </div>
+        </fieldset>
+        <p class="text-sm storage-path">本次儲存位置：<output id="batch-destination"></output></p>
+        <fieldset id="batch-conflict" hidden class="space-y-3 border border-[#3e3e4e] rounded p-3">
+          <legend>同名資料夾已存在</legend>
+          <label class="block">處理方式<select id="batch-policy" class="block w-full bg-[#282832] rounded p-2 mt-1"><option value="new">建立新資料夾（建議）</option><option value="merge">存入既有資料夾，略過已有影片</option><option value="overwrite">覆寫同名檔案，保留其他檔案</option></select></label>
+          <label id="batch-naming-row" class="block">命名方式<select id="batch-naming" class="block w-full bg-[#282832] rounded p-2 mt-1"><option value="date">日期後綴</option><option value="number">流水號</option><option value="custom">自行修改上方名稱</option></select></label>
+        </fieldset>
+        <fieldset class="space-y-2 rounded border border-[#3e3e4e] p-3">
+          <legend class="px-1">下載後的字幕流程</legend>
+          <label class="flex min-h-10 items-center gap-2 text-sm"><input id="batch-subtitles" type="checkbox" class="h-5 w-5 accent-brand-600">完成下載後，依字幕工作目前設定自動排入所選階段</label>
+          <p id="batch-subtitle-summary" class="text-xs text-gray-400">未啟用獨立字幕工作；沿用既有下載字幕設定。</p>
+          <a href="#" onclick="switchTab('subtitles'); return false" class="inline-block min-h-10 py-2 text-xs text-brand-500">前往字幕工作設定</a>
+        </fieldset>
+      </div>
+      <div class="batch-footer">
+        <p id="batch-status" role="status" class="text-sm text-amber-300"></p>
+        <div class="flex justify-end gap-3"><button id="batch-cancel" type="button" class="min-h-11 px-3">取消</button><button id="batch-submit" type="submit" disabled class="min-h-11 px-4 bg-brand-600 rounded-lg disabled:opacity-40">開始下載</button></div>
+      </div>
     </form>
   </dialog>
   <script src="/download-batch.js"></script>
