@@ -434,7 +434,7 @@
             <summary>暫存規則與清理說明</summary>
             <p id="staging-path" class="break-all"></p>
             <p class="mt-2">一般下載存妥後清理該筆暫存。暫停或失敗會保留片段供續傳，強制合併也會保留原片段。</p>
-            <p class="mt-2">同一顆磁碟的暫存資料夾共用名額，每有 5 GB 可用空間就提供 1 個名額。條件恢復後，等待的任務會自動開始。已有分片的任務可能需要更多空間。</p>
+            <p class="mt-2">同一顆暫存磁碟同時只執行一筆任務。新任務需要至少 5 GB 可用空間。分段下載在寫入片段前，會核對合併與封裝還需要多少空間。</p>
             <p class="mt-2">容量包含同磁碟上的其他檔案。處理及儲存筆數只計入使用此暫存路徑的任務，等待筆數包含使用其他暫存路徑的任務。</p>
             <p class="mt-2">只列出可安全清理的失敗暫存。既有任務保留建立時的暫存路徑。沒有可清理的項目時，可釋出該任務原先使用的磁碟空間或擴充磁碟。</p>
           </details>
@@ -918,7 +918,7 @@
       let processing = 0;
       let saving = 0;
       for (const task of latestDownloadTasks) {
-        if (!stagingPath || task.staging_dir !== stagingPath || task.subtitles_only || task.phase === '等待暫存空間') continue;
+        if (!stagingPath || task.staging_dir !== stagingPath || task.subtitles_only || (task.phase || '').startsWith('等待暫存空間')) continue;
         if (['publishing', 'uploading'].includes(task.status)) saving++;
         else if (['preparing', 'downloading', 'subtitles', 'merging', 'pausing'].includes(task.status)) processing++;
       }
@@ -935,7 +935,7 @@
         data.total_bytes > 0 && data.available_bytes <= data.total_bytes;
       const free = data.available_bytes;
       const size = NasSettings.formatSize;
-      capacity.textContent = valid ? size(free) : data.enabled ? '無法取得' : '未啟用';
+      capacity.textContent = valid ? size(free) : data.enabled ? '無法取得' : '預設暫存未啟用';
       document.getElementById('staging-total').textContent = valid ? `總容量 ${size(data.total_bytes)}` : '';
       document.getElementById('staging-updated').textContent = valid
         ? `回報時間：${new Date().toLocaleTimeString('zh-TW')}` : '';
@@ -982,7 +982,9 @@
         const waitingText = `${data.waiting_count} 筆`;
         if (waiting.textContent !== waitingText) waiting.textContent = waitingText;
         waiting.toggleAttribute('data-waiting', data.waiting_count > 0);
-        const hint = data.waiting_count ? '待空間或暫存名額恢復後，任務會自動開始。' : '';
+        const hint = data.waiting_count
+          ? (data.enabled ? '待空間或暫存名額恢復後，任務會自動開始。'
+            : '既有任務仍使用原先的暫存磁碟。待空間或名額恢復後會自動開始。') : '';
         if (status.textContent !== hint) status.textContent = hint;
         status.hidden = !hint;
         if (capacityOnly) return;
@@ -1397,12 +1399,55 @@
     }
 
     // Render Tasks in Downloads Tab
+    function taskWorkflow(task) {
+      const phase = task.phase || '';
+      const active = ['pending', 'preparing', 'downloading', 'merging', 'publishing', 'uploading', 'subtitles'].includes(task.status);
+      if (!active && task.status !== 'completed') return '';
+      let steps;
+      let current;
+      const waiting = phase.startsWith('等待暫存空間');
+      if (task.subtitles_only) {
+        steps = ['字幕處理', '完成'];
+        current = task.status === 'completed' ? 1 : task.status === 'subtitles' || phase === '等待字幕處理' ? 0 : -1;
+      } else if (task.status === 'merging' || task.force_merged_file) {
+        steps = ['強制合併', '重新封裝', '儲存', '完成'];
+        current = task.status === 'completed' ? 3 : phase.includes('重新封裝') ? 1 : phase.includes('儲存') ? 2 : phase.includes('強制合併') ? 0 : -1;
+      } else if (!task.total_segments && task.status === 'completed') {
+        steps = ['完成'];
+        current = 0;
+      } else if (!task.total_segments) {
+        steps = ['下載', '儲存', '完成'];
+        if (task.status === 'subtitles') {
+          steps.splice(1, 0, '字幕處理');
+          current = 1;
+        } else if (task.status === 'publishing' || task.status === 'uploading') current = 1;
+        else current = task.status === 'downloading' ? 0 : -1;
+      } else {
+        steps = ['下載片段', '合併片段', '重新封裝', '儲存', '完成'];
+        if (task.status === 'completed') current = 4;
+        else if (phase === '合併影片片段') current = 1;
+        else if (phase === mp4RemuxPhase) current = 2;
+        else if (task.status === 'publishing' || task.status === 'uploading' || phase === '儲存合成影片') current = 3;
+        else current = task.status === 'downloading' ? 0 : -1;
+        if (task.status === 'subtitles') {
+          steps.splice(3, 0, '字幕處理');
+          current = 3;
+        }
+      }
+      if (waiting || task.staging_dir && !task.subtitles_only) {
+        steps.unshift('等待暫存空間');
+        current = waiting ? 0 : current >= 0 ? current + 1 : -1;
+      }
+      if (current < 0) return '';
+      return `<ol role="list" aria-label="任務流程" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-400">${steps.map((step, index) => `<li class="rounded px-1.5 py-0.5${index === current ? ' bg-sky-500/10 text-sky-300 font-medium' : ''}"${index === current ? ' aria-current="step"' : ''}>${index + 1}. ${step}${index === current && task.status !== 'completed' ? '（目前）' : ''}</li>`).join('')}</ol>`;
+    }
+
     function renderTasks(tasks) {
       const container = document.getElementById('tasks-container');
       latestDownloadTasks = tasks;
       if (!document.getElementById('staging-panel').hidden) showStagingTasks();
       const stagingSummary = tasks
-        .filter(task => task.staging_dir && (task.phase === '等待暫存空間' ||
+        .filter(task => task.staging_dir && ((task.phase || '').startsWith('等待暫存空間') ||
           ['completed', 'skipped', 'cancelled', 'failed'].includes(task.status)))
         .map(task => `${task.task_id}:${task.status}:${task.phase}`).join('|');
       if (stagingSummary !== stagingTaskSummary) {
@@ -1460,6 +1505,8 @@
           statusBadge = '<span class="text-sm text-amber-400">暫停中，等待目前寫入結束</span>';
         } else if (t.status === 'preparing') {
           statusBadge = '<span class="text-sm text-sky-400">準備中</span>';
+        } else if (t.phase?.startsWith('等待暫存空間') && (t.status === 'pending' || merging)) {
+          statusBadge = '<span class="text-sm text-amber-300">等待暫存空間</span>';
         } else if (t.status === 'pending') {
           statusBadge = '<span class="text-sm text-gray-400">等待下載</span>';
         } else if (t.status === 'publishing') {
@@ -1510,7 +1557,8 @@
               </div>
             </div>
             ${(t.folder_policy || t.force_merged_file) ? `<p class="text-xs text-gray-400 storage-path" title="${safe(t.final_dest || t.dest)}">儲存至：${safe(window.formatStoragePath(t.final_dest || t.dest))}</p>` : ''}
-            ${t.error ? `<p role="alert" title="${safe(t.error)}" class="text-xs text-rose-400 whitespace-pre-wrap break-words">${safe(t.error)}</p>` : t.phase ? `<p title="${safe(t.phase)}" class="text-xs text-gray-400 whitespace-pre-wrap break-words">${safe(t.phase)}${phaseDetail ? ` · ${safe(phaseDetail)}` : ''}${mergePercent === null || remuxing ? '' : ` · ${mergePercent}%`}</p>` : ''}
+            ${t.error ? `<p role="alert" title="${safe(t.error)}" class="text-xs text-rose-400 whitespace-pre-wrap break-words">${safe(t.error)}</p>` : t.phase && t.phase !== '等待暫存空間' ? `<p title="${safe(t.phase)}" class="text-xs text-gray-400 whitespace-pre-wrap break-words">${safe(t.phase)}${phaseDetail ? ` · ${safe(phaseDetail)}` : ''}${mergePercent === null || remuxing ? '' : ` · ${mergePercent}%`}</p>` : ''}
+            ${taskWorkflow(t)}
             <!-- Progress Bar -->
             ${showingMerge ? `<progress aria-label="${safe(t.phase || '強制合併進度')}" max="100"${mergePercent === null ? '' : ` value="${mergePercent}"`} class="block w-full h-2 accent-brand-500"></progress>`
               : t.total_segments > 0 && !['completed', 'skipped', 'cancelled'].includes(t.status) ? `<div class="space-y-1">

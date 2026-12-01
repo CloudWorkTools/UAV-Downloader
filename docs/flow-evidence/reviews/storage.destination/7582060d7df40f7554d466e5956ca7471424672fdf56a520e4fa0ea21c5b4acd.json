@@ -1,0 +1,9 @@
+{
+  "candidate": "4e2b980f0824e2e56b7e5b93b07375535b2d8f63",
+  "base": "5d7570f6f0add72b80e2adc9654679e205beb7b1",
+  "reviewer": "Codex /root/capacity_review",
+  "feature": "storage.destination",
+  "fingerprint": "7582060d7df40f7554d466e5956ca7471424672fdf56a520e4fa0ea21c5b4acd",
+  "verdict": "pass",
+  "findings": []
+}

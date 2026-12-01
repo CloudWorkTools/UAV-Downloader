@@ -905,6 +905,10 @@ class M3U8Crawler:
             return False
 
     def _mergeMp4Chunks(self):
+        guard = getattr(self, '_staging_guard', None)
+        if guard:
+            with guard.write(0, rescan=True):
+                pass
         start_time = time.time()
         saveName = self._get_video_savename()
         part = saveName + '.part'
@@ -1026,12 +1030,14 @@ class M3U8Crawler:
             # Publish only fully written segments. A disk error must not
             # leave a truncated .ts looking resumable on the next run.
             part = saveName + '.part'
-            with storage_open(part, 'wb') as f:
-                f.write(content_ts)
-            try:
-                storage_fs(part).publish(part, saveName)
-            except OSError as exc:
-                raise StorageWriteError(saveName, exc) from exc
+            guard = getattr(self, '_staging_guard', None)
+            with guard.write(len(content_ts)) if guard else nullcontext():
+                with storage_open(part, 'wb') as f:
+                    f.write(content_ts)
+                try:
+                    storage_fs(part).publish(part, saveName)
+                except OSError as exc:
+                    raise StorageWriteError(saveName, exc) from exc
             with self._speed_lock:
                 self._pending_set.discard((seq_num, url))
                 self._bytes_downloaded += len(content_ts)

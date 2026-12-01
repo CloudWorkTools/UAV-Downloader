@@ -1930,7 +1930,9 @@ def test_staging_slots_follow_free_space_on_same_device(manager, monkeypatch, tm
     assert manager._staging_admit(first)
     manager._active[first.task_id] = first
     assert not manager._staging_admit(second)
-    free[0] = 10_000_000_000
+    free[0] = 12_570_000_000
+    assert not manager._staging_admit(second)
+    manager._active.pop(first.task_id)
     assert manager._staging_admit(second)
 
 
@@ -1976,7 +1978,7 @@ def test_staging_estimates_segments_even_when_cleanup_forbidden(manager, monkeyp
     else:
         task.force_merged_file = 'output.mp4'
     monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=20 * 1024**3, free=5_000_000_000))
-    monkeypatch.setattr(manager, '_workspace_bytes', lambda *args, **kwargs: 2_000_000_000)
+    monkeypatch.setattr(manager, '_workspace_bytes', lambda *args, **kwargs: 2_500_000_000)
     assert not manager._staging_admit(task)
     with pytest.raises(ValueError):
         manager.clear_staging(task.task_id)
@@ -2072,3 +2074,176 @@ def test_hls_403_retry_visibility_preserves_fragments_and_releases_slot(manager,
         server.shutdown()
         server.server_close()
         thread.join()
+
+
+def test_staging_guard_reserves_merge_space_and_preserves_existing_segments(monkeypatch, tmp_path):
+    import errno
+    segments = tmp_path / 'segments'
+    segments.mkdir()
+    first = segments / '000000.mp4'
+    first.write_bytes(b'a' * 4)
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=20, free=14))
+    guard = tm._StagingGuard(str(tmp_path), margin=1)
+    with guard.write(1):
+        (segments / '000001.mp4').write_bytes(b'b')
+    with pytest.raises(tm.StorageWriteError) as error:
+        with guard.write(2):
+            pytest.fail('must stop before writing')
+    assert error.value.errno == errno.ENOSPC
+    assert first.read_bytes() == b'a' * 4
+    assert (segments / '000001.mp4').read_bytes() == b'b'
+
+
+def test_staging_guard_four_gb_fits_and_unknown_large_stops(monkeypatch, tmp_path):
+    disk = SimpleNamespace(total=12_570_000_000, free=12_570_000_000)
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: disk)
+    guard = tm._StagingGuard(str(tmp_path))
+    for _ in range(4):
+        with guard.write(1_000_000_000):
+            disk.free -= 1_000_000_000
+    assert guard.segments == 4_000_000_000
+    with pytest.raises(tm.StorageWriteError) as error:
+        with guard.write(1_000_000_000):
+            pytest.fail('must preserve the completed fragments')
+    assert guard.segments == 4_000_000_000
+    assert '總容量不足' in error.value.cause.strerror
+    assert 'GB' in error.value.cause.strerror
+
+
+def test_staging_complete_requires_all_numbered_segments(manager, monkeypatch, tmp_path):
+    task = manager.add_task('https://missav.ai/mimk-812', staging_dir=str(tmp_path))
+    task.files = tm.DownloadFiles(task.dest, task.task_id, str(tmp_path))
+    task.progress_unit = 'segments'
+    task.total_segments = 2
+    task.downloaded_segments = 2
+    segments = Path(task.files.workdir) / 'segments'
+    segments.mkdir()
+    (segments / '000000.mp4').write_bytes(b'one')
+    assert not manager._staging_complete(task)
+    (segments / '000001.mp4').write_bytes(b'two')
+    assert manager._staging_complete(task)
+    monkeypatch.setattr(tm.shutil, 'disk_usage',
+                        lambda path: SimpleNamespace(total=12_570_000_000, free=3_000_000_000))
+    assert manager._staging_admit(task), 'A complete task can release space below the fresh-download floor'
+
+
+def test_completed_staging_has_priority_over_start_now(manager, monkeypatch, tmp_path):
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=12_570_000_000, free=12_570_000_000))
+    complete = manager.add_task('https://missav.ai/mimk-813', staging_dir=str(tmp_path))
+    complete.files = tm.DownloadFiles(complete.dest, complete.task_id, str(tmp_path))
+    complete.progress_unit = 'segments'
+    complete.total_segments = 1
+    complete.downloaded_segments = 1
+    segments = Path(complete.files.workdir) / 'segments'
+    segments.mkdir()
+    (segments / '000000.mp4').write_bytes(b'fragment')
+    fresh = manager.add_task('https://missav.ai/mimk-814', staging_dir=str(tmp_path))
+    assert manager.start_now(fresh.task_id)
+    assert fresh.task_id not in manager._active
+    assert fresh.phase == '等待暫存空間'
+
+
+def test_insufficient_retained_staging_stops_instead_of_spinning(manager, monkeypatch, tmp_path):
+    task = manager.add_task('https://missav.ai/mimk-815', staging_dir=str(tmp_path))
+    task.files = tm.DownloadFiles(task.dest, task.task_id, str(tmp_path))
+    segments = Path(task.files.workdir) / 'segments'
+    segments.mkdir()
+    fragment = segments / '000000.mp4'
+    fragment.write_bytes(b'keep')
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=12_570_000_000, free=4_000_000_000))
+    assert manager.start_now(task.task_id)
+    assert task.status == 'failed' and task.task_id not in manager._queue
+    assert '尚缺' in task.error and '清理' in task.error
+    assert fragment.read_bytes() == b'keep'
+
+
+def test_hls_capacity_guard_stops_before_segment_write(manager, monkeypatch, tmp_path):
+    from uav_downloader.sites import base
+    job = base.M3U8Crawler.__new__(base.M3U8Crawler)
+    job._cancel_job = False
+    job._storage_error = None
+    job._seg_savename = lambda index: str(tmp_path / f'{index:06d}.mp4')
+    job._m3u8_headers = lambda: {}
+    job._key_content = None
+    job._transform_segment = lambda data: data
+    job._staging_guard = tm._StagingGuard(str(tmp_path), margin=1)
+    existing = tmp_path / '000000.mp4'
+    existing.write_bytes(b'1234')
+    monkeypatch.setattr(base, '_http_get', lambda *a, **kw: SimpleNamespace(status_code=200, content=b'123'))
+    monkeypatch.setattr(base, '_is_valid_ts_segment', lambda data: True)
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=20, free=10))
+    with pytest.raises(tm.StorageWriteError):
+        job._scrape((1, 'https://example.test/segment'))
+    assert existing.read_bytes() == b'1234'
+    assert not (tmp_path / '000001.mp4').exists()
+    assert not (tmp_path / '000001.mp4.part').exists()
+
+
+def test_force_merge_rechecks_space_and_reports_shortfall(manager, monkeypatch, tmp_path):
+    task = manager.add_task('https://missav.ai/mimk-815', staging_dir=str(tmp_path))
+    task.files = tm.DownloadFiles(task.dest, task.task_id, str(tmp_path))
+    fragment = Path(task.files.workdir) / '000000.mp4'
+    with fragment.open('wb') as output:
+        output.truncate(1_000_000_000)
+    monkeypatch.setattr(tm.shutil, 'disk_usage',
+                        lambda path: SimpleNamespace(total=12_570_000_000, free=1_000_000_000))
+    manager._run_force_merge(task)
+    assert task.status == 'failed'
+    assert '尚缺 1.27 GB' in task.error
+    assert fragment.stat().st_size == 1_000_000_000
+    assert not task.force_merged_file
+
+
+def test_two_four_gb_jobs_release_staging_before_next_dispatch(manager, monkeypatch, tmp_path):
+    import threading
+
+    disk = SimpleNamespace(total=12_570_000_000, free=12_570_000_000)
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: disk)
+    first = manager.add_task('https://missav.ai/mimk-816', staging_dir=str(tmp_path))
+    second = manager.add_task('https://missav.ai/mimk-817', staging_dir=str(tmp_path))
+    first_started = threading.Event()
+    allow_first_finish = threading.Event()
+    second_finished = threading.Event()
+    events = []
+
+    def run(task):
+        events.append(('start', task.task_id))
+        workspace = tmp_path / task.task_id
+        workspace.mkdir()
+        guard = tm._StagingGuard(str(workspace))
+        for index in range(4):
+            with guard.write(1_000_000_000):
+                with (workspace / f'{index:06d}.mp4').open('wb') as fragment:
+                    fragment.truncate(1_000_000_000)
+                disk.free -= 1_000_000_000
+        if task is first:
+            first_started.set()
+            assert allow_first_finish.wait(5)
+        with guard.write(0, rescan=True):
+            disk.free -= 8_000_000_000
+            assert disk.free == 570_000_000
+        tm.shutil.rmtree(workspace)
+        task.status = 'completed'
+        disk.free += 12_000_000_000
+        events.append(('completed', task.task_id))
+        with manager._lock:
+            manager._active.pop(task.task_id)
+        if task is second:
+            second_finished.set()
+
+    monkeypatch.setattr(manager, '_run_task_with_retries', run)
+    dispatcher = threading.Thread(target=manager._dispatch_loop, daemon=True)
+    dispatcher.start()
+    try:
+        assert first_started.wait(5)
+        assert second.task_id not in manager._active
+        assert first.status != 'completed'
+        allow_first_finish.set()
+        assert second_finished.wait(5)
+        assert events == [('start', first.task_id), ('completed', first.task_id),
+                          ('start', second.task_id), ('completed', second.task_id)]
+        assert disk.free == 12_570_000_000
+    finally:
+        allow_first_finish.set()
+        manager._running = False
+        dispatcher.join(2)
