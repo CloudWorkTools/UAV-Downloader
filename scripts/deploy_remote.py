@@ -50,7 +50,7 @@ try:
     staging = prefs.get('staging_dir', '').strip()
     if staging:
         stage = 'Staging write/cleanup'
-        probe_destination(staging)
+        probe_destination(staging, sample_bytes=4096)
         print(stage + ': OK', flush=True)
     else:
         print('Staging: SKIPPED (disabled)', flush=True)

@@ -182,6 +182,24 @@ def test_invalid_ci_image_blocks_all_remote_operations(monkeypatch):
     assert not calls
 
 
+def test_storage_probe_uses_small_staging_sample_and_full_destination_sample(monkeypatch, tmp_path):
+    from uav_downloader.core import storage
+    monkeypatch.setenv('CONFIG_DIR', str(tmp_path))
+    staging, destination = tmp_path / 'staging', tmp_path / 'videos'
+    (tmp_path / 'ui_prefs.json').write_text(json.dumps({
+        'staging_dir': str(staging), 'download_dir': str(destination)}))
+    writes = []
+    original_write = storage._StorageFile.write
+
+    def record_write(stream, data):
+        writes.append((Path(stream.path).parent.parent, len(data)))
+        return original_write(stream, data)
+
+    monkeypatch.setattr(storage._StorageFile, 'write', record_write)
+    exec(deploy.STORAGE_PROBE, {})
+    assert writes == [(staging, 4096), (destination, len(b'video-storage-probe\0') * 4096)]
+
+
 def test_container_storage_probe_uses_effective_settings_and_cleans_files(monkeypatch, tmp_path, capsys):
     monkeypatch.setenv('CONFIG_DIR', str(tmp_path))
     staging, destination = tmp_path / 'staging', tmp_path / 'videos'

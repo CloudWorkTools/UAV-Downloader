@@ -83,7 +83,7 @@ def storage_open(path, mode, *args, **kwargs):
     return _StorageFile(path, mode, *args, **kwargs)
 
 
-def probe_destination(directory):
+def probe_destination(directory, *, sample_bytes=len(b'video-storage-probe\0') * 4096):
     """Exercise the exact output directory without touching existing files."""
     filesystem = storage_fs(directory)
     filesystem.makedirs(directory, exist_ok=True)
@@ -91,7 +91,8 @@ def probe_destination(directory):
     source, target = os.path.join(probe, 'source.tmp'), os.path.join(probe, 'renamed.tmp')
     stage = '寫入'
     try:
-        content = b'video-storage-probe\0' * 4096
+        pattern = b'video-storage-probe\0'
+        content = (pattern * ((sample_bytes + len(pattern) - 1) // len(pattern)))[:sample_bytes]
         with storage_open(source, 'xb') as stream:
             stream.write(content)
             stream.flush()
