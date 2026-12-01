@@ -1002,6 +1002,7 @@
           const clear = document.createElement('button');
           clear.className = 'capacity-control'; clear.textContent = '清除暫存';
           clear.onclick = () => {
+            if (stagingTaskUpdating) return;
             const dialog = document.getElementById('staging-clear-dialog');
             document.getElementById('staging-clear-name').textContent = item.name;
             dialog.returnValue = '';
@@ -1027,8 +1028,8 @@
             } catch (error) {
               result.classList.replace('text-emerald-300', 'text-rose-300');
               result.textContent = error.message;
-              retry.disabled = clear.disabled = false;
             } finally {
+              retry.disabled = clear.disabled = false;
               stagingTaskUpdating = false;
             }
           }
