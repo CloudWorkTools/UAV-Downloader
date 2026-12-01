@@ -187,9 +187,13 @@ try:
                     raise RuntimeError('Deployed frontend asset mismatch')
         print('Deployed revision and frontend assets: OK', flush=True)
     print('Service startup: OK', flush=True)
-    storage_run = docker('exec', name, 'sh', '-c',
+    try:
+        storage_run = docker('exec', name, 'sh', '-c',
            'if [ "$PUID" -ne 0 ]; then exec gosu "$PUID:$PGID" python -c "$1"; else exec python -c "$1"; fi',
-           'storage-probe', STORAGE_PROBE, stdout=subprocess.PIPE, text=True)
+               'storage-probe', STORAGE_PROBE, stdout=subprocess.PIPE, text=True)
+    except subprocess.CalledProcessError as exc:
+        print(exc.stdout or '', end='', flush=True)
+        raise
     storage_output = getattr(storage_run, 'stdout', '') or ''
     print(storage_output, end='', flush=True)
     storage_lines = [line.removeprefix('STORAGE_RESULT: ') for line in storage_output.splitlines() if line.startswith('STORAGE_RESULT: ')]
@@ -249,10 +253,7 @@ if len(sys.argv) > 11:
 """.replace('INSTALL_SOURCE', repr(REMOTE_INSTALL))
 
 
-CI_URL = None
-
 def check_ci(commit, run_id=None):
-    global CI_URL
     if run_id is None:
         runs = json.loads(subprocess.check_output(['gh', 'run', 'list', '--workflow', 'web-check.yml',
             '--commit', commit, '--limit', '20', '--json', 'databaseId,event,status,conclusion'], cwd=ROOT, text=True))
@@ -272,8 +273,6 @@ def check_ci(commit, run_id=None):
                and any(step.get('name') == '驗證部署提交' and step.get('conclusion') == 'success'
                        for step in job.get('steps', [])) for job in jobs.get('jobs', [])):
         raise RuntimeError('CI lacks successful checked-out deployment revision proof')
-    url = run.get('html_url', '')
-    CI_URL = url if re.fullmatch(r'https://github\.com/[^/]+/[^/]+/actions/runs/' + str(run_id), url) else None
     print('Exact-revision GitHub CI: OK', flush=True)
     return str(run_id)
 
@@ -366,7 +365,7 @@ def remote_preflight(ssh, config):
 
 def repository_preflight(image):
     result = {'deployed': None, 'origin_master': None, 'local_head': None,
-              'deployed_on_master': None, 'deployed_on_head': None, 'open_prs': 'not_needed'}
+              'deployed_on_master': None, 'deployed_on_head': None, 'master_on_head': None, 'open_prs': 'not_needed'}
     try:
         result['local_head'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
         subprocess.run(['git', 'fetch', '--no-tags', 'origin', 'master'], cwd=ROOT, check=True,
@@ -375,16 +374,17 @@ def repository_preflight(image):
     except (OSError, subprocess.SubprocessError):
         result['open_prs'] = 'unavailable'
         return result
+    def contains(ancestor, descendant):
+        check = subprocess.run(['git', 'merge-base', '--is-ancestor', ancestor, descendant], cwd=ROOT,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True if check.returncode == 0 else False if check.returncode == 1 else None
+    result['master_on_head'] = contains(result['origin_master'], result['local_head'])
     match = re.fullmatch(r'uav-downloader:([0-9a-f]{40})', image or '')
     if not match:
         result['open_prs'] = 'unavailable' if image != '-' else 'not_needed'
         return result
     revision = match.group(1)
     result['deployed'] = revision
-    def contains(ancestor, descendant):
-        check = subprocess.run(['git', 'merge-base', '--is-ancestor', ancestor, descendant], cwd=ROOT,
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        return True if check.returncode == 0 else False if check.returncode == 1 else None
     result['deployed_on_master'] = contains(revision, result['origin_master'])
     result['deployed_on_head'] = contains(revision, result['local_head'])
     if result['deployed_on_master'] is True:
@@ -395,19 +395,24 @@ def repository_preflight(image):
         relevant = []
         for pr in prs:
             head = pr['headRefOid']
-            relation = contains(revision, head)
-            if relation is None:
+            forward = contains(revision, head)
+            backward = contains(head, revision)
+            on_master = contains(head, result['origin_master'])
+            if forward is None or backward is None:
                 try:
                     comparison = json.loads(subprocess.check_output(['gh', 'api',
                         'repos/{owner}/{repo}/compare/' + revision + '...' + head], cwd=ROOT, text=True,
                         stderr=subprocess.DEVNULL))
                     status = comparison.get('status')
-                    relation = True if status in ('ahead', 'identical') else False if status in ('behind', 'diverged') else None
+                    if status in ('ahead', 'identical', 'behind', 'diverged'):
+                        forward = status in ('ahead', 'identical')
+                        backward = status in ('behind', 'identical')
                 except (OSError, subprocess.SubprocessError, ValueError):
-                    relation = None
-            if relation is not False:
+                    pass
+            if forward is True or (backward is True and on_master is not True) or forward is None or backward is None:
                 relevant.append({'number': pr['number'], 'head': pr['headRefName'], 'base': pr['baseRefName'],
-                                 'head_sha': head, 'contains_deployed': relation})
+                                 'head_sha': head, 'contains_deployed': forward,
+                                 'ancestor_of_deployed': backward, 'on_master': on_master})
         for pr in relevant:
             pr['ancestor_prs'] = [other['number'] for other in relevant
                                   if other is not pr and other['head_sha'] != pr['head_sha']
@@ -500,7 +505,7 @@ def main():
         with artifact['archive'].open('rb') as source:
             subprocess.run([*ssh, 'docker load'], stdin=source, check=True)
         args = [config['remote_dir'], image, config['host'], str(config['port']), bundle, '1' if options.with_firecrawl else '0']
-        args.extend([config.get('staging_host_dir', ''), json.dumps(artifact['assets']), deployed_image, artifact['image_id'], run_id, CI_URL or ''])
+        args.extend([config.get('staging_host_dir', ''), json.dumps(artifact['assets']), deployed_image, artifact['image_id'], run_id, 'https://github.com/CloudWorkTools/UAV-Downloader/actions/runs/' + run_id])
         subprocess.run([*ssh, 'python3 - ' + ' '.join(map(shlex.quote, args))], input=REMOTE_INSTALL, text=True, check=True)
 
 

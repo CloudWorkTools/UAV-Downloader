@@ -313,7 +313,7 @@ def test_failed_container_storage_check_rolls_back_healthy_service(monkeypatch, 
                 with pytest.raises(SystemExit) as error:
                     exec(args[-1], {})
                 assert error.value.code == 1
-            raise subprocess.CalledProcessError(1, args)
+            raise subprocess.CalledProcessError(1, args, output='Storage probe: FAILED\n')
         return SimpleNamespace(returncode=0)
 
     monkeypatch.setattr(deploy.subprocess, 'run', run)
@@ -328,6 +328,7 @@ def test_failed_container_storage_check_rolls_back_healthy_service(monkeypatch, 
                           ['docker', 'rename', 'uav-downloader-previous', 'uav-downloader'],
                           ['docker', 'start', 'uav-downloader']]
     output = capsys.readouterr().out
+    assert 'Storage probe: FAILED' in output
     assert 'Service startup: OK' in output
     if failure_stage == 'mp4':
         assert 'NAS MP4 Unicode remux/faststart/seek/cleanup: FAILED' in output
@@ -877,8 +878,13 @@ def test_repository_preflight_finds_descendants_excludes_predecessor(monkeypatch
     predecessor = commit('base')
     git('branch', 'old')
     git('checkout', '-b', 'deployed')
+    ancestor1 = commit('ancestor1')
+    ancestor2 = commit('ancestor2')
     deployed = commit('deployed')
     successor = commit('successor')
+    git('checkout', '-b', 'unrelated', predecessor)
+    unrelated = commit('unrelated')
+    unrelated_child = commit('unrelated_child')
     git('checkout', 'master')
     master = commit('master')
     git('remote', 'add', 'origin', str(tmp_path))
@@ -887,6 +893,10 @@ def test_repository_preflight_finds_descendants_excludes_predecessor(monkeypatch
     def output(args, **kwargs):
         if args[:3] == ['gh', 'pr', 'list']:
             return json.dumps([{'number': 1, 'headRefName': 'old', 'baseRefName': 'master', 'headRefOid': predecessor},
+                               {'number': 4, 'headRefName': 'ancestor1', 'baseRefName': 'master', 'headRefOid': ancestor1},
+                               {'number': 5, 'headRefName': 'ancestor2', 'baseRefName': 'ancestor1', 'headRefOid': ancestor2},
+                               {'number': 6, 'headRefName': 'unrelated', 'baseRefName': 'master', 'headRefOid': unrelated},
+                               {'number': 7, 'headRefName': 'unrelated_child', 'baseRefName': 'unrelated', 'headRefOid': unrelated_child},
                                {'number': 2, 'headRefName': 'deployed', 'baseRefName': 'master', 'headRefOid': deployed},
                                {'number': 3, 'headRefName': 'successor', 'baseRefName': 'deployed', 'headRefOid': successor}])
         return original(args, **kwargs)
@@ -894,9 +904,9 @@ def test_repository_preflight_finds_descendants_excludes_predecessor(monkeypatch
     result = deploy.repository_preflight('uav-downloader:' + deployed)
     assert result['origin_master'] == result['local_head'] == master
     assert result['deployed_on_master'] is False and result['deployed_on_head'] is False
-    assert [pr['number'] for pr in result['open_prs']] == [2, 3]
-    assert all(pr['contains_deployed'] for pr in result['open_prs'])
-    assert result['open_prs'][1]['ancestor_prs'] == [2]
+    assert [pr['number'] for pr in result['open_prs']] == [4, 5, 2, 3]
+    assert result['master_on_head'] is True
+    assert result['open_prs'][-1]['ancestor_prs'] == [4, 5, 2]
     assert deploy.repository_preflight('uav-downloader:' + predecessor)['open_prs'] == 'not_needed'
 
 
@@ -931,5 +941,5 @@ def test_success_receipt_uses_verified_queue_and_probe(monkeypatch, tmp_path, ca
     assert len(lines) == 1
     receipt = json.loads(lines[0].split(': ', 1)[1])
     assert receipt['revision'] == 'a' * 40 and receipt['storage'] == storage
-    assert receipt['queue'] == {'identity_verified': True, 'counts_before_resume': {}, 'resume_count': 0, 'recovery_pending': False}
+    assert receipt['queue'] == {'identity_verified': True, 'counts_before_resume': {}, 'resume_requested': 0, 'recovery_pending': False}
     assert receipt['ci']['run_id'] == '123' and receipt['health'] == 'passed'

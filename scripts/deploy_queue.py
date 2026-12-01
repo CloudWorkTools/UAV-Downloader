@@ -109,6 +109,4 @@ class DeploymentQueue:
             self.save(journal)
         self.path.unlink()
         return {'identity_verified': True, 'counts_before_resume': dict(sorted(counts.items())),
-                'resume_count': resumed, 'recovery_pending': False}
-        return {'identity_verified': True, 'counts_before_resume': dict(sorted(counts.items())),
                 'resume_requested': resumed, 'recovery_pending': False}
