@@ -20,13 +20,15 @@ async function test() {
     return elements.get(id);
   };
   const calls = [];
+  const intervals = new Map();
+  let nextTimer = 0;
   const initial = {
-    enabled:true, path:'/staging', available_bytes:1e7, total_bytes:2e7, waiting_count:0,
+    enabled:true, path:'/staging', available_bytes:1e7, total_bytes:2e7, waiting_count:0, staging_refresh_seconds:5,
     failed:[{task_id:'failed', name:'測試影片', staging_bytes:1000, staging_dir:'/staging'}],
   };
   const replies = [
     initial, {success:true}, new Error('容量暫時無法讀取'), initial,
-    {enabled:true, path:'/staging', available_bytes:1.5e7, total_bytes:2e7, waiting_count:0},
+    {enabled:true, path:'/staging', available_bytes:1.5e7, total_bytes:2e7, waiting_count:0, staging_refresh_seconds:1},
     {enabled:true, path:'/new-staging', available_bytes:1e7, total_bytes:2e7, waiting_count:0},
     {...initial, path:'/new-staging'},
     {enabled:false, path:'', available_bytes:null, total_bytes:null, waiting_count:1, failed:[]},
@@ -34,6 +36,8 @@ async function test() {
   const context = vm.createContext({
     document:{getElementById, createElement:element},
     latestDownloadTasks:[],
+    clearInterval:id => intervals.delete(id),
+    setInterval:(_callback, delay) => { intervals.set(++nextTimer, delay); return nextTimer; },
     NasSettings:{formatSize:bytes => bytes + ' B'},
     async stagingAction(payload) {
       calls.push(JSON.parse(JSON.stringify(payload)));
@@ -45,6 +49,7 @@ async function test() {
   const html = fs.readFileSync('uav-web/frontend/index.html', 'utf8');
   vm.runInContext(html.slice(html.indexOf('    let stagingRefreshVersion'), html.indexOf('    // Tabs switching')), context);
   await context.refreshStaging();
+  assert.deepEqual([...intervals.values()], [5000]);
   const list = getElementById('staging-failed');
   const [, retry, clear] = list.children[0].children;
   await retry.onclick();
@@ -54,6 +59,7 @@ async function test() {
   assert.equal(retry.disabled, false);
   assert.equal(clear.disabled, false);
   await context.refreshStaging(true);
+  assert.deepEqual([...intervals.values()], [1000]);
   assert.deepEqual(calls.at(-1), {action:'staging_status', capacity_only:true});
   assert.equal(getElementById('staging-delta').dataset.direction, 'up');
   assert.equal(getElementById('staging-meter').value, 0.25);

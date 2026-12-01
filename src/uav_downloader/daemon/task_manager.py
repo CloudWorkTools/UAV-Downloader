@@ -34,6 +34,13 @@ _STAGING_BYTES_PER_SLOT = 5_000_000_000
 _STAGING_WAIT = "等待暫存空間"
 
 
+class _StagingCapacityError(StorageWriteError):
+    def __init__(self, path, detail, needed, intrinsic):
+        super().__init__(path, OSError(errno.ENOSPC, detail))
+        self.needed = needed
+        self.intrinsic = intrinsic
+
+
 class _StagingGuard:
     def __init__(self, workspace, margin=_STAGING_MERGE_MARGIN):
         self.workspace = workspace
@@ -54,7 +61,7 @@ class _StagingGuard:
                 reason = '暫存磁碟總容量不足' if intrinsic else '暫存可用空間不足'
                 detail = (f'{reason}，可用 {usage.free / 1e9:.2f} GB，需要 {needed / 1e9:.2f} GB，'
                           f'尚缺 {(needed - usage.free) / 1e9:.2f} GB（{self.workspace}）')
-                raise StorageWriteError(self.workspace, OSError(errno.ENOSPC, detail))
+                raise _StagingCapacityError(self.workspace, detail, needed, intrinsic)
             yield
             self.segments += incoming
 
@@ -97,6 +104,7 @@ class DownloadTask:
     subtitle_request: Optional[dict] = field(default=None, repr=False)
     force_merged_file: str = ""
     _force_merge_requested: bool = field(default=False, repr=False)
+    _staging_needed: int = field(default=0, repr=False)
 
     def set_phase(self, message, done=0, total=0):
         self.phase, self.phase_done, self.phase_total = message, done, total
@@ -195,6 +203,8 @@ class TaskManager:
                     smb_destinations.add(task.dest)
                 if files:
                     task.files = DownloadFiles.restore(task.dest, task.task_id, files, task.staging_dir)
+                    needed = files.get('staging_needed', 0)
+                    task._staging_needed = needed if type(needed) is int and needed >= 0 else 0
                     task.force_merged_file = files.get('force_merged_file', '')
                     if files.get('progress_unit') == 'bytes':
                         task.progress_unit = 'bytes'
@@ -233,6 +243,8 @@ class TaskManager:
                 record['subtitle_request'] = task.subtitle_request
                 if isinstance(task.files, DownloadFiles):
                     record['files'] = task.files.snapshot()
+                    if task._staging_needed:
+                        record['files']['staging_needed'] = task._staging_needed
                     if task.force_merged_file:
                         record['files']['force_merged_file'] = task.force_merged_file
                     if task.progress_unit == 'bytes':
@@ -456,6 +468,7 @@ class TaskManager:
                     if changed:
                         # Keep old files untouched; a changed destination starts a fresh download.
                         task.files, task.remote_files, task.job = None, [], None
+                        task._staging_needed = 0
                         task.cleanup_unverified = False
                         task.name, task.progress = '', 0.0
                         task.downloaded_segments = task.total_segments = 0
@@ -466,6 +479,7 @@ class TaskManager:
                     task.folder_policy = ''
                 if staging_dir is not None and staging_dir != task.staging_dir:
                     task.staging_dir = staging_dir
+                    task._staging_needed = 0
                     task.files, task.remote_files, task.job = None, [], None
                     task.cleanup_unverified = False
                     task.name, task.progress = '', 0.0
@@ -474,7 +488,8 @@ class TaskManager:
                     task.subtitle_mode = subtitle_mode
                     task.enable_subtitles = subtitle_mode != 'none'
                 task.error = None
-                task.set_phase('設定已修改；等待下載' if task.status == 'pending' else '設定已修改；請按繼續或重試')
+                if task.status != 'pending' or task.phase != _STAGING_WAIT:
+                    task.set_phase('設定已修改；等待下載' if task.status == 'pending' else '設定已修改；請按繼續或重試')
                 updated.append(tid)
             self._save_tasks()
         return {'updated': updated, 'skipped': skipped}
@@ -643,6 +658,8 @@ class TaskManager:
                     needed = merge_space
                 else:
                     needed = max(needed, merge_space)
+            if task._staging_needed:
+                needed = max(_STAGING_MERGE_MARGIN + 2 * segments, task._staging_needed)
             active = 0
             for other in self._active.values():
                 if other.staging_dir and not other.subtitles_only:
@@ -651,16 +668,20 @@ class TaskManager:
                     except OSError:
                         continue
             if usage.free >= needed and active == 0:
+                task._staging_needed = 0
+                task.error = None
                 return True
             if not active and usage.free < needed and (segments or usage.total < needed):
                 reason = '暫存磁碟總容量不足' if usage.total < needed + segments else '暫存可用空間不足'
                 task.error = (f'{reason}：{task.staging_dir}，可用 {usage.free / 1e9:.2f} GB，'
                               f'需要 {needed / 1e9:.2f} GB，尚缺 {(needed - usage.free) / 1e9:.2f} GB；'
-                              '已保留片段，請釋放空間、清理不需要的暫存或更換磁碟後重試')
-                task.status = 'failed'
-                task._force_merge_requested = False
-                task._retry_blocked = True
-                return False
+                              + ('已保留片段，請更換磁碟後重試' if usage.total < needed + segments
+                                 else '已保留片段，空間足夠時會自動繼續；可清理不需要的暫存'))
+                if usage.total < needed + segments:
+                    task.status = 'failed'
+                    task._force_merge_requested = False
+                    task._retry_blocked = True
+                    return False
         except (OSError, ValueError):
             pass
         if task.phase != _STAGING_WAIT:
@@ -668,7 +689,8 @@ class TaskManager:
         return False
 
     def staging_status(self, *, capacity_only=False):
-        path = config._load_prefs().get('staging_dir', '')
+        prefs = config._load_prefs()
+        path = prefs.get('staging_dir', '')
         available = total = None
         if path:
             try:
@@ -676,7 +698,8 @@ class TaskManager:
                 available, total = usage.free, usage.total
             except OSError:
                 pass
-        status = {'enabled': bool(path), 'path': path, 'available_bytes': available, 'total_bytes': total}
+        status = {'enabled': bool(path), 'path': path, 'available_bytes': available, 'total_bytes': total,
+                  'staging_refresh_seconds': config.get_staging_refresh_seconds(prefs)}
         with self._lock:
             status['waiting_count'] = sum(
                 t.status in ('pending', 'merging') and t.phase == _STAGING_WAIT for t in self._tasks.values())
@@ -684,7 +707,9 @@ class TaskManager:
                 return status
             failed = []
             for task in self._tasks.values():
-                if task.status != 'failed' or task.task_id in self._active or task.task_id in self._queue:
+                if ((task.status != 'failed' and not (task.status == 'pending' and task.phase == _STAGING_WAIT))
+                        or task.task_id in self._active
+                        or (task.status == 'failed' and task.task_id in self._queue)):
                     continue
                 workspace = self._staging_workspace(task)
                 if workspace:
@@ -692,14 +717,16 @@ class TaskManager:
                         size = self._workspace_bytes(workspace)
                     except (OSError, ValueError):
                         continue
-                    failed.append({'task_id': task.task_id, 'name': task.name or task.url, 'staging_bytes': size, 'staging_dir': task.staging_dir})
+                    failed.append({'task_id': task.task_id, 'name': task.name or task.url, 'staging_bytes': size, 'staging_dir': task.staging_dir, 'waiting': task.status == 'pending'})
             status['failed'] = failed
             return status
 
     def clear_staging(self, task_id):
         with self._lock:
             task = self._tasks.get(task_id)
-            if not task or task.status != 'failed' or task_id in self._active or task_id in self._queue:
+            if (not task or task_id in self._active
+                    or (task.status == 'failed' and task_id in self._queue)
+                    or not (task.status == 'failed' or (task.status == 'pending' and task.phase == _STAGING_WAIT))):
                 raise ValueError('任務狀態已變更，無法清理暫存')
             workspace = self._staging_workspace(task)
             if not workspace:
@@ -707,6 +734,12 @@ class TaskManager:
             self._workspace_bytes(workspace)
             shutil.rmtree(workspace)
             task.files = None
+            task._staging_needed = 0
+            task.error = None
+            if task.status == 'pending':
+                task.status = 'paused'
+            if task_id in self._queue:
+                self._queue.remove(task_id)
             task.progress = task.downloaded_segments = task.total_segments = 0
             task.set_phase('暫存已清除；重試時須重新下載')
             self._save_tasks()
@@ -780,6 +813,7 @@ class TaskManager:
                     skipped.append(tid)
                     continue
                 task._force_merge_requested = True
+                task._staging_needed = 0
                 task.status = 'merging'
                 task.speed_bps = 0
                 task.error = None
@@ -1061,6 +1095,7 @@ class TaskManager:
                 task._attempt_failed = False
                 task._publication_retries_exhausted = False
                 task._retry_blocked = False
+                task._capacity_wait = False
                 self._run_task(task, retain_active=True)
                 if (not task._attempt_failed or task.subtitles_only or task._publication_retries_exhausted
                         or task._retry_blocked or attempt == _DOWNLOAD_RETRY_LIMIT):
@@ -1082,6 +1117,12 @@ class TaskManager:
             task._retry_attempt = None
             with self._lock:
                 self._active.pop(task.task_id, None)
+                if (getattr(task, '_capacity_wait', False) and task.status == 'pending'
+                        and not task.cancelled_event.is_set() and not task.paused_event.is_set()):
+                    task.status = 'pending'
+                    task.set_phase(_STAGING_WAIT)
+                    if task.task_id not in self._queue:
+                        self._queue.append(task.task_id)
                 if (task.paused_event.is_set() and not task.cancelled_event.is_set()
                         and not task.force_merged_file):
                     task.status = 'paused'
@@ -1191,6 +1232,7 @@ class TaskManager:
         storage = ExitStack()
         direct_smb = task.nas_settings.get("enabled") and task.nas_settings.get("mode") == "smb"
         try:
+            self._restore_task_password(task.nas_settings)
             if direct_smb:
                 storage.enter_context(nas.open_smb_storage(task.nas_settings, task.dest))
             if task.nas_settings.get("enabled") and task.nas_settings.get("mode") == "direct":
@@ -1400,11 +1442,22 @@ class TaskManager:
             if (exc.errno == errno.ENOSPC and task.staging_dir
                     and (path == Path(task.staging_dir) != Path(task.dest)
                          or task.files and path.is_relative_to(task.files.workdir))):
-                task.error = f"本機暫存空間不足；已保留片段，請釋放空間後重試（{exc.cause.strerror}）"
+                task.error = f"本機暫存空間不足；已保留片段（{exc.cause.strerror}）"
                 task._retry_blocked = True
+                if isinstance(exc, _StagingCapacityError) and not exc.intrinsic:
+                    task._staging_needed = exc.needed
+                    task._capacity_wait = True
+                    task.error += '；空間足夠時會自動繼續'
+                else:
+                    task.error += '；請釋放空間或更換磁碟後重試'
             else:
                 task.error = f"儲存寫入錯誤: {exc}"
-            self._finish_task(task, "failed")
+            if getattr(task, '_capacity_wait', False):
+                with self._lock:
+                    task.set_phase(_STAGING_WAIT)
+                    self._finish_task(task, 'pending')
+            else:
+                self._finish_task(task, 'failed')
         except MirrorsBlockedError:
             task.error = "Cloudflare 阻擋"
             self._finish_task(task, "failed")
@@ -1432,10 +1485,14 @@ class TaskManager:
                 storage.close()
             except OSError as exc:
                 warning = f"NAS 連線或下載鎖釋放失敗：{exc}；請確認連線後重試"
+                if getattr(task, '_capacity_wait', False) and task.error:
+                    task.error = task.error.replace('；空間足夠時會自動繼續', '')
                 task.error = f"{task.error}；{warning}" if task.error else warning
                 task._retry_blocked = True
-                if task.cancelled_event.is_set() or getattr(task, '_attempt_failed', False):
+                if (task.cancelled_event.is_set() or getattr(task, '_attempt_failed', False)
+                        or getattr(task, '_capacity_wait', False)):
                     task.status = "failed"
+                task._capacity_wait = False
                 if task.paused_event.is_set():
                     task.paused_event.clear()
                     task.status = 'failed'

@@ -91,6 +91,11 @@ def _save_prefs(prefs):
     os.replace(tmp, path)
 
 
+def get_staging_refresh_seconds(prefs):
+    value = prefs.get('staging_refresh_seconds')
+    return value if type(value) is int and 1 <= value <= 300 else 5
+
+
 def get_theme():
     mode = _load_prefs().get('theme')
     if isinstance(mode, str):

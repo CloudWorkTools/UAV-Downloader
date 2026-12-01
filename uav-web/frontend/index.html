@@ -125,6 +125,9 @@
     #staging-delta[data-direction="up"] { color: #6ee7b7; }
     #staging-rule { margin-top: 10px; color: var(--uav-muted, #a5a7b3); font-size: .8125rem; }
     #staging-rule summary { min-height: 44px; padding-block: 12px; cursor: pointer; }
+    .staging-example { width: 100%; margin-top: 8px; border-collapse: collapse; text-align: left; line-height: 1.5; }
+    .staging-example th, .staging-example td { padding: 6px; border-bottom: 1px solid var(--uav-line, #2e2e3a); }
+    .staging-example tr > :last-child { text-align: right; white-space: nowrap; }
     .capacity-row { align-items: center; padding-top: 8px; border-top: 1px solid var(--uav-line, #2e2e3a); }
     .capacity-row > span { flex: 1 1 12rem; min-width: 0; }
     .staging-empty { border-top: 1px solid var(--uav-line, #2e2e3a); padding-top: 10px; color: var(--uav-muted, #a5a7b3); font-size: .8125rem; }
@@ -433,10 +436,20 @@
           <details id="staging-rule">
             <summary>暫存規則與清理說明</summary>
             <p id="staging-path" class="break-all"></p>
-            <p class="mt-2">一般下載存妥後清理該筆暫存。暫停或失敗會保留片段供續傳，強制合併也會保留原片段。</p>
-            <p class="mt-2">同一顆暫存磁碟同時只執行一筆任務。新任務需要至少 5 GB 可用空間。分段下載在寫入片段前，會核對合併與封裝還需要多少空間。</p>
+            <p class="mt-2">一般分段下載會保留原片段，直到 MP4 封裝成功並寫入暫存工作目錄，方便封裝失敗或暫停後重試。影片存妥後清理剩餘暫存。強制合併會保留原片段。</p>
+            <p class="mt-2">同一顆暫存磁碟同時只執行一筆任務。新任務需要至少 5 GB 可用空間。可用空間暫時不足時會保留片段，等空間足夠再自動續傳。</p>
+            <table class="staging-example">
+              <caption class="text-left text-white font-medium">3 GB 影片的暫存用量</caption>
+              <thead><tr><th scope="col">階段</th><th scope="col">同時保留的檔案</th><th scope="col">約需</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">下載完</th><td>原片段</td><td>3 GB</td></tr>
+                <tr><th scope="row">合併完</th><td>原片段、合併 TS</td><td>6 GB</td></tr>
+                <tr><th scope="row">封裝高峰</th><td>原片段、合併 TS、輸出 MP4</td><td><strong>9 GB</strong></td></tr>
+              </tbody>
+            </table>
+            <p class="mt-2">此例假設原片段共 3 GB、成品 MP4 約 3 GB。加上排程預留的 256 MiB，空間預算約 <strong>9.27 GB</strong>。</p>
             <p class="mt-2">容量包含同磁碟上的其他檔案。處理及儲存筆數只計入使用此暫存路徑的任務，等待筆數包含使用其他暫存路徑的任務。</p>
-            <p class="mt-2">只列出可安全清理的失敗暫存。既有任務保留建立時的暫存路徑。沒有可清理的項目時，可釋出該任務原先使用的磁碟空間或擴充磁碟。</p>
+            <p class="mt-2">只列出可安全清理的失敗或等待中暫存。清除等待中的暫存會暫停該任務。既有任務保留建立時的暫存路徑。</p>
           </details>
           <div id="staging-failed" class="space-y-2"></div>
         </section>
@@ -551,6 +564,11 @@
               <input id="setting-staging-dir" aria-describedby="setting-staging-space" type="text" placeholder="例如 /downloads/.staging" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
               <p id="setting-staging-space" role="status" class="mt-1 text-xs text-gray-400"></p>
               <p class="text-xs text-gray-400 mt-1">分段、合成與字幕先在這裡處理，完成後才移到下方位置。成功後清除暫存，失敗則保留。關閉後直接在下載位置處理，不使用暫存磁碟。</p>
+            </div>
+            <div>
+              <label for="setting-staging-refresh" class="block mb-1">本機暫存容量更新間隔（秒）</label>
+              <input id="setting-staging-refresh" type="number" min="1" max="300" step="1" required value="5" aria-describedby="setting-staging-refresh-help" class="h-10 w-28 bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 text-white">
+              <p id="setting-staging-refresh-help" class="mt-1 text-xs text-gray-400">可設 1 至 300 秒，預設 5 秒。只影響下載佇列的容量顯示，自動續傳由後端判斷。</p>
             </div>
             <label for="nas-storage-mode" class="block">2. 完成後存放位置</label>
             <select id="nas-storage-mode" onchange="NasSettings.updateMode()" class="h-10 w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 text-white">
@@ -913,6 +931,18 @@
     let stagingPath = '';
     let stagingFailedSignature = '';
     let stagingTaskSummary = '';
+    let stagingRefreshSeconds;
+    let stagingRefreshTimer;
+
+    function setStagingRefreshSeconds(seconds) {
+      if (!Number.isInteger(seconds) || seconds < 1 || seconds > 300 || seconds === stagingRefreshSeconds) return;
+      stagingRefreshSeconds = seconds;
+      clearInterval(stagingRefreshTimer);
+      stagingRefreshTimer = setInterval(() => {
+        if (!document.hidden && !document.getElementById('tab-queue').classList.contains('hidden') &&
+            !document.getElementById('staging-panel').hidden) refreshStaging(true);
+      }, seconds * 1000);
+    }
 
     function showStagingTasks() {
       let processing = 0;
@@ -970,6 +1000,7 @@
       try {
         const data = await stagingAction(capacityOnly ? {action:'staging_status', capacity_only:true} : {action:'staging_status'});
         if (version !== stagingRefreshVersion) return;
+        setStagingRefreshSeconds(data.staging_refresh_seconds);
         if (capacityOnly && data.path !== stagingPath) {
           await refreshStaging();
           return;
@@ -994,7 +1025,7 @@
         list.replaceChildren();
         if (!data.failed.length) {
           list.className = 'staging-empty';
-          list.textContent = '沒有可清理的失敗任務。';
+          list.textContent = '沒有可清理的暫存。';
           return;
         }
         list.className = 'space-y-2';
@@ -1015,7 +1046,7 @@
             dialog.returnValue = '';
             dialog.onclose = async () => {
               if (dialog.returnValue !== 'clear') return;
-              await updateTask('clear_staging', '已清除這筆任務的暫存；下次重試會重新下載。');
+              await updateTask('clear_staging', item.waiting ? '已清除暫存並暫停任務，再次開始時會重新下載。' : '已清除這筆任務的暫存；下次重試會重新下載。');
             };
             dialog.showModal();
           };
@@ -1041,7 +1072,10 @@
             }
           }
           retry.onclick = () => updateTask('retry', '已排入重試；空間不足時會等候。');
-          row.append(label, retry, clear); list.append(row);
+          row.append(label);
+          if (!item.waiting) row.append(retry);
+          row.append(clear);
+          list.append(row);
         }
       } catch (error) {
         if (version !== stagingRefreshVersion) return;
@@ -1482,6 +1516,7 @@
 
       container.innerHTML = tasks.map(t => {
         const merging = t.status === 'merging';
+        const waitingForStaging = (t.status === 'pending' || merging) && t.phase?.startsWith('等待暫存空間');
         const autoMerging = t.status === 'downloading' && ['合併影片片段', mp4RemuxPhase, '儲存合成影片'].includes(t.phase);
         const showingMerge = merging || autoMerging;
         const remuxing = autoMerging && t.phase === mp4RemuxPhase;
@@ -1505,7 +1540,7 @@
           statusBadge = '<span class="text-sm text-amber-400">暫停中，等待目前寫入結束</span>';
         } else if (t.status === 'preparing') {
           statusBadge = '<span class="text-sm text-sky-400">準備中</span>';
-        } else if (t.phase?.startsWith('等待暫存空間') && (t.status === 'pending' || merging)) {
+        } else if (waitingForStaging) {
           statusBadge = '<span class="text-sm text-amber-300">等待暫存空間</span>';
         } else if (t.status === 'pending') {
           statusBadge = '<span class="text-sm text-gray-400">等待下載</span>';
@@ -1557,7 +1592,7 @@
               </div>
             </div>
             ${(t.folder_policy || t.force_merged_file) ? `<p class="text-xs text-gray-400 storage-path" title="${safe(t.final_dest || t.dest)}">儲存至：${safe(window.formatStoragePath(t.final_dest || t.dest))}</p>` : ''}
-            ${t.error ? `<p role="alert" title="${safe(t.error)}" class="text-xs text-rose-400 whitespace-pre-wrap break-words">${safe(t.error)}</p>` : t.phase && t.phase !== '等待暫存空間' ? `<p title="${safe(t.phase)}" class="text-xs text-gray-400 whitespace-pre-wrap break-words">${safe(t.phase)}${phaseDetail ? ` · ${safe(phaseDetail)}` : ''}${mergePercent === null || remuxing ? '' : ` · ${mergePercent}%`}</p>` : ''}
+            ${t.error ? `<p${waitingForStaging ? '' : ' role="alert"'} title="${safe(t.error)}" class="text-xs ${waitingForStaging ? 'text-amber-300' : 'text-rose-400'} whitespace-pre-wrap break-words">${safe(t.error)}</p>` : t.phase && t.phase !== '等待暫存空間' ? `<p title="${safe(t.phase)}" class="text-xs text-gray-400 whitespace-pre-wrap break-words">${safe(t.phase)}${phaseDetail ? ` · ${safe(phaseDetail)}` : ''}${mergePercent === null || remuxing ? '' : ` · ${mergePercent}%`}</p>` : ''}
             ${taskWorkflow(t)}
             <!-- Progress Bar -->
             ${showingMerge ? `<progress aria-label="${safe(t.phase || '強制合併進度')}" max="100"${mergePercent === null ? '' : ` value="${mergePercent}"`} class="block w-full h-2 accent-brand-500"></progress>`
@@ -1790,6 +1825,7 @@
         }
         document.getElementById('setting-download-dir').value = data.download_dir || '';
         document.getElementById('setting-staging-dir').value = data.staging_dir || '';
+        document.getElementById('setting-staging-refresh').value = data.staging_refresh_seconds ?? 5;
         document.getElementById('setting-staging-enabled').checked = !!data.staging_dir;
         document.getElementById('setting-staging-dir').disabled = !data.staging_dir;
         document.getElementById('setting-staging-space').textContent = data.staging_dir
@@ -1815,6 +1851,12 @@
     }
 
     async function saveSettings() {
+      const stagingRefresh = document.getElementById('setting-staging-refresh');
+      const refreshSeconds = Number(stagingRefresh.value);
+      if (!Number.isInteger(refreshSeconds) || refreshSeconds < 1 || refreshSeconds > 300) {
+        stagingRefresh.reportValidity();
+        return;
+      }
       if (document.getElementById('setting-staging-enabled').checked && !document.getElementById('setting-staging-dir').value.trim()) {
         alert('請填寫暫存區 path，或關閉使用暫存區');
         document.getElementById('setting-staging-dir').focus();
@@ -1832,6 +1874,7 @@
         firecrawl: {enabled: document.getElementById('firecrawl-enabled').checked},
         download_dir: document.getElementById('setting-download-dir').value,
         staging_dir: document.getElementById('setting-staging-enabled').checked ? document.getElementById('setting-staging-dir').value.trim() : '',
+        staging_refresh_seconds: refreshSeconds,
         resolution: document.getElementById('setting-resolution').value,
         filename_mode: document.getElementById('setting-filename-mode').value,
         download_concurrency: parseInt(document.getElementById('setting-concurrency').value),
@@ -1868,10 +1911,7 @@
       Promise.all([window.subtitleSettings.load(),window.subtitleTasks.refresh({scanVideos:true})]).catch(error => { const status=document.getElementById('subtitle-error'); if(status){status.textContent=error.message;status.setAttribute('role','alert');} });
       NasSettings.refreshSpace();
       setInterval(() => { if (!document.hidden) NasSettings.refreshSpace(); }, 60000);
-      setInterval(() => {
-        if (!document.hidden && !document.getElementById('tab-queue').classList.contains('hidden') &&
-            !document.getElementById('staging-panel').hidden) refreshStaging(true);
-      }, 5000);
+      setStagingRefreshSeconds(5);
     });
   </script>
 </body>

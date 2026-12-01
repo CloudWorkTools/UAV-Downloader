@@ -29,9 +29,12 @@ async function run() {
   await context.loadSettings();
   assert.equal(element('setting-staging-enabled').checked, true);
   assert.equal(element('setting-staging-dir').disabled, false);
+  assert.equal(element('setting-staging-refresh').value, 5);
+  element('setting-staging-refresh').value = '1';
   element('setting-staging-enabled').checked = false;
   await context.saveSettings();
   assert.equal(saved.staging_dir, '');
+  assert.equal(saved.staging_refresh_seconds, 1);
   await context.loadSettings();
   assert.equal(element('setting-staging-enabled').checked, false);
   assert.equal(element('setting-staging-dir').disabled, true);

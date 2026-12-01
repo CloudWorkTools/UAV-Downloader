@@ -471,10 +471,43 @@ def test_saved_staging_available_space(web_settings, monkeypatch):
     assert status == 200 and settings['staging_available_bytes'] is None
 
 
+@pytest.mark.parametrize('value', [1, 300])
+def test_staging_refresh_interval_persists_and_is_returned_in_status(web_settings, value):
+    request, _, root = web_settings
+    assert request('/api/settings')[1]['staging_refresh_seconds'] == 5
+    assert request('/api/settings', {'staging_refresh_seconds': value})[0] == 200
+    assert json.loads((root / 'config' / 'ui_prefs.json').read_text())['staging_refresh_seconds'] == value
+    assert request('/api/settings')[1]['staging_refresh_seconds'] == value
+    for capacity_only in (True, False):
+        status, result = request('/api/download/action', {'action': 'staging_status', 'capacity_only': capacity_only})
+        assert status == 200 and result['staging_refresh_seconds'] == value
+        assert ('failed' in result) is not capacity_only
+
+
+@pytest.mark.parametrize('value', [0, 301, True, False, 1.5, '5', None, [], {}])
+def test_invalid_staging_refresh_interval_does_not_change_settings(web_settings, value):
+    request, _, root = web_settings
+    assert request('/api/settings', {'download_cover': False})[0] == 200
+    before = (root / 'config' / 'ui_prefs.json').read_text()
+    assert request('/api/settings', {'staging_refresh_seconds': value, 'download_cover': True})[0] == 400
+    assert (root / 'config' / 'ui_prefs.json').read_text() == before
+
+
+@pytest.mark.parametrize('value', [0, 301, True, 1.5, '5', None])
+def test_corrupt_saved_staging_refresh_interval_uses_default(web_settings, value):
+    request, _, root = web_settings
+    path = root / 'config' / 'ui_prefs.json'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({'staging_refresh_seconds': value}))
+    assert request('/api/settings')[1]['staging_refresh_seconds'] == 5
+    assert request('/api/download/action', {'action': 'staging_status', 'capacity_only': True})[1]['staging_refresh_seconds'] == 5
+
+
 @pytest.mark.parametrize('value', [12, [], 'smb://nas/video', '/tmp/../__uav_smb__/fake', '/tmp/invalid\npath'])
 def test_invalid_staging_directory_is_rejected_without_changing_destination(web_settings, value):
     request, _, _ = web_settings
-    assert request('/api/settings', {'staging_dir': value})[0] == 400
+    assert request('/api/settings', {'staging_dir': value, 'staging_refresh_seconds': 1})[0] == 400
+    assert request('/api/settings')[1]['staging_refresh_seconds'] == 5
     assert request('/api/download/action', {'action': 'update_settings', 'task_ids': ['task'], 'staging_dir': value})[0] == 400
 
 
