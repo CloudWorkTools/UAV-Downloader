@@ -522,10 +522,15 @@ class TaskManager:
         return True
 
     def _staging_workspace(self, task):
-        if (not task.staging_dir or not isinstance(task.files, DownloadFiles)
-                or task.cleanup_unverified or task.files.published or task.remote_files
+        if (not isinstance(task.files, DownloadFiles) or task.cleanup_unverified
+                or task.files.published or task.remote_files
                 or task.folder_policy == 'overwrite' or task.force_merged_file
                 or (task.nas_settings.get('enabled') and task.nas_settings.get('mode', 'upload') == 'upload')):
+            return None
+        return self._staging_workspace_identity(task)
+
+    def _staging_workspace_identity(self, task):
+        if not task.staging_dir or not isinstance(task.files, DownloadFiles):
             return None
         root = os.path.abspath(task.staging_dir)
         path = os.path.abspath(task.files.workdir)
@@ -549,14 +554,28 @@ class TaskManager:
                     total += os.stat(os.path.join(root, name), follow_symlinks=False).st_size
         return total
 
+    @staticmethod
+    def _staging_existing_path(path):
+        path = os.path.abspath(path)
+        while True:
+            try:
+                os.stat(path)
+                return path
+            except FileNotFoundError:
+                parent = os.path.dirname(path)
+                if parent == path:
+                    raise
+                path = parent
+
     def _staging_admit(self, task):
         if not task.staging_dir or task.subtitles_only:
             return True
         try:
-            usage = shutil.disk_usage(task.staging_dir)
-            device = os.stat(task.staging_dir).st_dev
+            path = self._staging_existing_path(task.staging_dir)
+            usage = shutil.disk_usage(path)
+            device = os.stat(path).st_dev
             needed = _STAGING_FLOOR
-            workspace = self._staging_workspace(task) if usage.free >= needed else None
+            workspace = self._staging_workspace_identity(task) if usage.free >= needed else None
             if workspace:
                 needed += 2 * self._workspace_bytes(workspace, segments_only=True)
             busy = False
@@ -564,7 +583,7 @@ class TaskManager:
                 for other in self._active.values():
                     if other.staging_dir and not other.subtitles_only:
                         try:
-                            busy = os.stat(other.staging_dir).st_dev == device
+                            busy = os.stat(self._staging_existing_path(other.staging_dir)).st_dev == device
                         except OSError:
                             continue
                         if busy:

@@ -1913,3 +1913,42 @@ def test_staging_space_exhaustion_preserves_fragments_without_automatic_retry(ma
     assert task.status == 'failed'
     assert '暫存空間不足' in task.error
     assert (Path(task.files.workdir) / 'keep-fragment').read_bytes() == b'partial'
+
+
+@pytest.mark.parametrize('restriction', ['upload', 'overwrite', 'published', 'force_merged'])
+def test_staging_estimates_segments_even_when_cleanup_forbidden(manager, monkeypatch, tmp_path, restriction):
+    staging = tmp_path / 'staging'
+    staging.mkdir()
+    task = manager.add_task('https://missav.ai/mimk-807', staging_dir=str(staging))
+    manager._queue.remove(task.task_id)
+    task.status = 'failed'
+    task.files = tm.DownloadFiles(task.dest, task.task_id, str(staging))
+    segments = Path(task.files.workdir) / 'segments'
+    segments.mkdir()
+    fragment = segments / '000000.mp4'
+    fragment.write_bytes(b'fragment')
+    if restriction == 'upload':
+        task.nas_settings = {'enabled': True, 'mode': 'upload'}
+    elif restriction == 'overwrite':
+        task.folder_policy = 'overwrite'
+    elif restriction == 'published':
+        task.files.published = True
+    else:
+        task.force_merged_file = 'output.mp4'
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=20 * 1024**3, free=tm._STAGING_FLOOR + 1))
+    assert not manager._staging_admit(task)
+    with pytest.raises(ValueError):
+        manager.clear_staging(task.task_id)
+    assert fragment.read_bytes() == b'fragment'
+
+
+def test_staging_missing_directory_uses_existing_ancestor_without_creating_it(manager, monkeypatch, tmp_path):
+    staging = tmp_path / 'missing' / 'staging'
+    task = manager.add_task('https://missav.ai/mimk-808', staging_dir=str(staging))
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=12 * 1024**3, free=4 * 1024**3))
+    assert manager._staging_admit(task)
+    assert not staging.exists()
+    other = manager.add_task('https://missav.ai/mimk-809', staging_dir=str(tmp_path / 'other' / 'staging'))
+    manager._active[other.task_id] = other
+    assert not manager._staging_admit(task)
+    assert not staging.exists()

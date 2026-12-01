@@ -2,6 +2,7 @@
 # coding: utf-8
 
 import platform
+import errno
 import html
 import os
 import re
@@ -607,7 +608,9 @@ def remux_to_mp4(merged_ts, out_mp4, workdir, cancelled, *, progress=None):
         r'device not connected|error (?:writing|closing)|'
         r'failed to (?:write|flush)', tail, re.IGNORECASE)
     if storage_failure:
-        raise StorageWriteError(out_mp4, OSError(tail.strip()))
+        raise StorageWriteError(out_mp4, OSError(
+            errno.ENOSPC if re.search(r'no space left|disk (?:is )?full', tail, re.IGNORECASE) else errno.EIO,
+            tail.strip()))
     print(f'[合成] ffmpeg 重新封裝失敗 rc={proc.returncode}: {tail}', flush=True)
     return False
 
