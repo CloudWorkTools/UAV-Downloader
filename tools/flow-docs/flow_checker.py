@@ -3,12 +3,14 @@
 import argparse
 import ast
 import copy
+from contextlib import closing
 import fnmatch
 import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -432,6 +434,100 @@ def valid_review(tree, reviews, identity, fingerprint):
     return False
 
 
+def import_review(args, tree, oid):
+    require(not args.staged, 'import-review --staged is unsupported')
+    head = tree.git('rev-parse', '--verify', 'HEAD^{commit}').decode().strip()
+    require(args.base == oid and re.fullmatch(r'[0-9a-f]{40}', oid), 'base must be a full commit SHA')
+    report = json.loads(Path(args.report).read_text(encoding='utf-8'))
+    require(isinstance(report, dict) and report.get('candidate') == head, 'report candidate does not match HEAD')
+    require(report.get('base') == oid, 'report base does not match base')
+    reviewer = report.get('reviewer')
+    require(isinstance(reviewer, str) and reviewer.strip(), 'report reviewer is required')
+    candidate = Tree(tree.root, ref=head)
+    committed = load(candidate, args.manifest)
+    working = load(tree, args.manifest)
+    current = fingerprints(candidate, committed, oid)
+    require(fingerprints(tree, working, oid) == current, 'worktree semantic inputs differ from HEAD')
+    baseline = Tree(tree.root, ref=oid)
+    if args.manifest in baseline.entries:
+        previous = load(baseline, args.manifest, refresh=True)
+        require(not previous[2].keys() - committed[2].keys(), 'removed features require explicit disposition')
+        old = fingerprints(baseline, previous, oid)
+        affected = {key for key in current if current[key] != old.get(key)}
+    else:
+        affected = set(current)
+    entries = report.get('features')
+    require(isinstance(entries, list) and entries, 'report features must be a nonempty list')
+    manifest = working[0]
+    reviews = manifest.get('reviews', [])
+    require(isinstance(reviews, list), 'reviews must be a list')
+    writes, seen = {}, set()
+    for entry in entries:
+        require(isinstance(entry, dict), 'invalid report feature')
+        identity = entry.get('feature')
+        require(isinstance(identity, str) and identity not in seen, 'duplicate/invalid report feature')
+        seen.add(identity)
+        require(identity in affected, 'feature is not affected: ' + identity)
+        fingerprint = current[identity]
+        require(entry.get('fingerprint') == fingerprint, 'fingerprint mismatch: ' + identity)
+        require(entry.get('reviewer', reviewer) == reviewer, 'reviewer mismatch: ' + identity)
+        require(entry.get('verdict') in ('pass', 'PASS') and entry.get('findings') == [], 'feature must pass with empty findings: ' + identity)
+        path = safe_path(f'docs/flow-evidence/reviews/{identity}/{fingerprint}.json')
+        evidence = {**{key: value for key, value in report.items() if key != 'features'}, **entry,
+                    'candidate': head, 'base': oid, 'reviewer': reviewer, 'verdict': 'pass'}
+        record = {'feature': identity, 'fingerprint': fingerprint, 'reviewer': reviewer,
+                  'verdict': 'pass', 'evidence': path}
+        matches = [item for item in reviews if item.get('feature') == identity and item.get('fingerprint') == fingerprint]
+        require(not matches or matches == [record], 'conflicting review: ' + identity)
+        target = tree.root / path
+        for part in [target, *target.parents]:
+            if part == tree.root:
+                break
+            require(not part.is_symlink(), 'symlink input: ' + path)
+        if target.exists():
+            require(tree.json(path) == evidence, 'conflicting evidence: ' + path)
+        else:
+            writes[path] = json.dumps(evidence, indent=2, ensure_ascii=True) + '\n'
+        if not matches:
+            reviews.append(record)
+    manifest['reviews'] = reviews
+    manifest_data = json.dumps(manifest, indent=2, ensure_ascii=False) + '\n'
+    if manifest != tree.json(args.manifest):
+        writes[args.manifest] = manifest_data
+    print(json.dumps({'mode': 'apply' if args.apply else 'preview', 'files': sorted(writes)}, indent=2))
+    if not args.apply:
+        return
+    for path, data in writes.items():
+        target = tree.root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        for part in [target, *target.parents]:
+            if part == tree.root:
+                break
+            require(not part.is_symlink(), 'symlink input: ' + path)
+        if path != args.manifest:
+            temporary = None
+            try:
+                with tempfile.NamedTemporaryFile('w', encoding='utf-8', dir=target.parent, delete=False) as stream:
+                    temporary = Path(stream.name)
+                    stream.write(data)
+                os.link(temporary, target)
+            finally:
+                if temporary is not None:
+                    temporary.unlink(missing_ok=True)
+        else:
+            mode = target.stat().st_mode & 0o7777
+            temporary = None
+            try:
+                with tempfile.NamedTemporaryFile('w', encoding='utf-8', dir=target.parent, delete=False) as stream:
+                    temporary = Path(stream.name)
+                    stream.write(data)
+                temporary.chmod(mode)
+                os.replace(temporary, target)
+            finally:
+                if temporary is not None:
+                    temporary.unlink(missing_ok=True)
+
+
 def run(args):
     root = Path(args.root).resolve()
     tree = Tree(root, staged=args.staged)
@@ -461,6 +557,17 @@ def run(args):
         print('snapshot refreshed registered sources (worktree only)')
         return
     oid = tree.git('rev-parse', '--verify', args.base + '^{commit}').decode().strip()
+    if args.command == 'import-review':
+        if args.apply:
+            lock_path = Path(os.fsdecode(tree.git('rev-parse', '--git-path', 'flow-review.sqlite3')).strip())
+            if not lock_path.is_absolute():
+                lock_path = root / lock_path
+            with closing(sqlite3.connect(lock_path, timeout=30)) as lock:
+                lock.execute('BEGIN IMMEDIATE')
+                import_review(args, tree, oid)
+        else:
+            import_review(args, tree, oid)
+        return
     loaded = load(tree, args.manifest, refresh=args.command == 'impact')
     current = fingerprints(tree, loaded, oid)
     if args.command == 'fingerprint':
@@ -524,19 +631,22 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
-    for name in ('snapshot', 'fingerprint', 'impact', 'check'):
+    for name in ('snapshot', 'fingerprint', 'impact', 'check', 'import-review'):
         command = commands.add_parser(name)
         command.add_argument('--root', default='.')
         command.add_argument('--manifest', default='docs/flow-manifest.json')
         command.add_argument('--staged', action='store_true')
         if name != 'snapshot':
             command.add_argument('--base', required=True)
+        if name == 'import-review':
+            command.add_argument('--report', required=True)
+            command.add_argument('--apply', action='store_true')
         if name == 'fingerprint':
             command.add_argument('--feature', required=True)
     args = parser.parse_args()
     try:
         run(args)
-    except (Invalid, KeyError, TypeError, ValueError, OSError, SyntaxError, RecursionError) as error:
+    except (Invalid, KeyError, TypeError, ValueError, OSError, SyntaxError, RecursionError, sqlite3.Error) as error:
         print('flow checker: ' + str(error), file=sys.stderr)
         return 1
     return 0

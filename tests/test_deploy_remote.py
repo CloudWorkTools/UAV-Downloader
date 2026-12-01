@@ -313,7 +313,7 @@ def test_failed_container_storage_check_rolls_back_healthy_service(monkeypatch, 
                 with pytest.raises(SystemExit) as error:
                     exec(args[-1], {})
                 assert error.value.code == 1
-            raise subprocess.CalledProcessError(1, args)
+            raise subprocess.CalledProcessError(1, args, output='Storage probe: FAILED\n')
         return SimpleNamespace(returncode=0)
 
     monkeypatch.setattr(deploy.subprocess, 'run', run)
@@ -328,6 +328,7 @@ def test_failed_container_storage_check_rolls_back_healthy_service(monkeypatch, 
                           ['docker', 'rename', 'uav-downloader-previous', 'uav-downloader'],
                           ['docker', 'start', 'uav-downloader']]
     output = capsys.readouterr().out
+    assert 'Storage probe: FAILED' in output
     assert 'Service startup: OK' in output
     if failure_stage == 'mp4':
         assert 'NAS MP4 Unicode remux/faststart/seek/cleanup: FAILED' in output
@@ -491,6 +492,22 @@ def test_queue_journal_preserves_identity_and_only_resumes_owned_tasks(queue, mo
     assert [action['task_id'] for action in actions] == ['active', 'active']
     assert not queue.path.exists()
     assert tasks['external']['status'] == 'paused'
+
+
+def test_queue_receipt_counts_only_resume_requests_sent(queue, monkeypatch):
+    queue.save({'identities': {'paused': {}, 'completed': {}},
+                'resume_ids': ['paused', 'completed']})
+    monkeypatch.setattr(queue, 'tasks', lambda: {
+        'paused': {'status': 'paused'}, 'completed': {'status': 'completed'},
+    })
+    requests = []
+    monkeypatch.setattr(queue, 'call', lambda path, body: requests.append(body) or {'success': True})
+
+    receipt = queue.resume()
+
+    assert requests == [{'action': 'resume', 'task_id': 'paused'}]
+    assert receipt['resume_requested'] == 1
+    assert not queue.path.exists()
 
 
 def test_queue_partial_resume_retains_retry_journal(queue, monkeypatch):
@@ -787,7 +804,7 @@ def test_preflight_command_needs_no_git_or_ci(monkeypatch):
     monkeypatch.setattr(deploy, 'load_config', lambda: dict(host='192.0.2.10', user='operator', port=8080, remote_dir='/service'))
     calls = []
     monkeypatch.setattr(deploy, 'remote_preflight', lambda ssh, config: calls.append((ssh, config)))
-    monkeypatch.setattr(deploy.subprocess, 'check_output', lambda *a, **kw: pytest.fail('unexpected command'))
+    monkeypatch.setattr(deploy, 'repository_preflight', lambda image: {'open_prs': 'not_needed'})
     deploy.main()
     assert len(calls) == 1
 
@@ -861,3 +878,84 @@ def test_preflight_reports_exact_read_only_mount(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(sys, 'argv', ['preflight', str(tmp_path), '127.0.0.1', '8080', str(tmp_path)])
     exec(deploy.REMOTE_PREFLIGHT, {})
     assert json.loads(capsys.readouterr().out)['mount'] == 'mounted read-only'
+
+
+def test_repository_preflight_finds_descendants_excludes_predecessor(monkeypatch, tmp_path):
+    def git(*args):
+        return subprocess.check_output(['git', *args], cwd=tmp_path, text=True).strip()
+    subprocess.run(['git', 'init', '-b', 'master', str(tmp_path)], check=True, capture_output=True)
+    git('config', 'user.name', 'Test')
+    git('config', 'user.email', 'test@example.invalid')
+    def commit(name):
+        (tmp_path / name).write_text(name)
+        git('add', name)
+        git('commit', '-m', name)
+        return git('rev-parse', 'HEAD')
+    predecessor = commit('base')
+    git('branch', 'old')
+    git('checkout', '-b', 'deployed')
+    ancestor1 = commit('ancestor1')
+    ancestor2 = commit('ancestor2')
+    deployed = commit('deployed')
+    successor = commit('successor')
+    git('checkout', '-b', 'unrelated', predecessor)
+    unrelated = commit('unrelated')
+    unrelated_child = commit('unrelated_child')
+    git('checkout', 'master')
+    master = commit('master')
+    git('remote', 'add', 'origin', str(tmp_path))
+    monkeypatch.setattr(deploy, 'ROOT', tmp_path)
+    original = subprocess.check_output
+    def output(args, **kwargs):
+        if args[:3] == ['gh', 'pr', 'list']:
+            return json.dumps([{'number': 1, 'headRefName': 'old', 'baseRefName': 'master', 'headRefOid': predecessor},
+                               {'number': 4, 'headRefName': 'ancestor1', 'baseRefName': 'master', 'headRefOid': ancestor1},
+                               {'number': 5, 'headRefName': 'ancestor2', 'baseRefName': 'ancestor1', 'headRefOid': ancestor2},
+                               {'number': 6, 'headRefName': 'unrelated', 'baseRefName': 'master', 'headRefOid': unrelated},
+                               {'number': 7, 'headRefName': 'unrelated_child', 'baseRefName': 'unrelated', 'headRefOid': unrelated_child},
+                               {'number': 2, 'headRefName': 'deployed', 'baseRefName': 'master', 'headRefOid': deployed},
+                               {'number': 3, 'headRefName': 'successor', 'baseRefName': 'deployed', 'headRefOid': successor}])
+        return original(args, **kwargs)
+    monkeypatch.setattr(deploy.subprocess, 'check_output', output)
+    result = deploy.repository_preflight('uav-downloader:' + deployed)
+    assert result['origin_master'] == result['local_head'] == master
+    assert result['deployed_on_master'] is False and result['deployed_on_head'] is False
+    assert [pr['number'] for pr in result['open_prs']] == [4, 5, 2, 3]
+    assert result['master_on_head'] is True
+    assert result['open_prs'][-1]['ancestor_prs'] == [4, 5, 2]
+    assert deploy.repository_preflight('uav-downloader:' + predecessor)['open_prs'] == 'not_needed'
+
+
+def test_success_receipt_uses_verified_queue_and_probe(monkeypatch, tmp_path, capsys):
+    import io
+    from types import SimpleNamespace
+    import urllib.request
+    storage = {'staging': 'skipped', 'nas': 'passed', 'nas_mp4': 'passed'}
+    def run(args, **kwargs):
+        if args[:2] == ['docker', 'exec'] and args[2] == 'uav-downloader':
+            return SimpleNamespace(returncode=0, stdout='STORAGE_RESULT: ' + json.dumps(storage) + '\n')
+        return SimpleNamespace(returncode=0)
+    def output(args, **kwargs):
+        if args[:3] == ['docker', 'ps', '-a']:
+            return 'uav-downloader\n'
+        if args[:3] == ['docker', 'inspect', 'uav-downloader']:
+            return 'old-image'
+        if args[:3] == ['docker', 'image', 'inspect']:
+            return 'sha256:test'
+        return ''
+    def open_url(request, **kwargs):
+        url = request.full_url if hasattr(request, 'full_url') else request
+        return io.BytesIO(b'{"tasks":[]}' if url.endswith('/api/download/tasks') else b'{"status":"ok"}')
+    monkeypatch.setattr(deploy.subprocess, 'run', run)
+    monkeypatch.setattr(deploy.subprocess, 'check_output', output)
+    monkeypatch.setattr(urllib.request, 'build_opener', lambda *a: SimpleNamespace(open=open_url))
+    monkeypatch.setattr(sys, 'argv', ['installer', str(tmp_path), 'uav-downloader:' + 'a' * 40,
+        '192.0.2.10', '8080', '', '1', '', '{}', 'old-image', 'sha256:test', '123',
+        'https://github.com/example/repo/actions/runs/123'])
+    exec(deploy.REMOTE_INSTALL, {})
+    lines = [line for line in capsys.readouterr().out.splitlines() if line.startswith('Deployment receipt: ')]
+    assert len(lines) == 1
+    receipt = json.loads(lines[0].split(': ', 1)[1])
+    assert receipt['revision'] == 'a' * 40 and receipt['storage'] == storage
+    assert receipt['queue'] == {'identity_verified': True, 'counts_before_resume': {}, 'resume_requested': 0, 'recovery_pending': False}
+    assert receipt['ci']['run_id'] == '123' and receipt['health'] == 'passed'

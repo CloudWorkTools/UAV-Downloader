@@ -45,12 +45,14 @@ from uav_downloader.core import config
 from uav_downloader.core.storage import probe_destination
 from uav_downloader.daemon import nas
 stage = 'Storage settings'
+checks = {'staging': 'skipped', 'nas': 'skipped', 'destination': 'skipped', 'nas_batch': 'skipped', 'nas_mp4': 'skipped'}
 try:
     prefs = config._load_prefs()
     staging = prefs.get('staging_dir', '').strip()
     if staging:
         stage = 'Staging write/cleanup'
         probe_destination(staging, sample_bytes=4096)
+        checks['staging'] = 'passed'
         print(stage + ': OK', flush=True)
     else:
         print('Staging: SKIPPED (disabled)', flush=True)
@@ -76,22 +78,28 @@ try:
         destination = nas.smb_destination()
         with nas.open_smb_storage(settings, destination):
             probe_destination(destination)
+    checks['nas' if settings['enabled'] else 'destination'] = 'passed'
     print(stage + ': OK', flush=True)
     if settings['enabled'] and settings['mode'] == 'smb':
         stage = 'NAS concurrent batch write/read/cleanup'
         from uav_downloader.daemon.storage_smoke import check_batch_smb
         if not check_batch_smb(settings):
             raise RuntimeError('SMB batch check did not run')
+        checks['nas_batch'] = 'passed'
         print(stage + ': OK', flush=True)
         stage = 'NAS MP4 Unicode remux/faststart/seek/cleanup'
         from uav_downloader.daemon.storage_smoke import check_mp4_smb
         if not check_mp4_smb(settings):
             raise RuntimeError('SMB MP4 check did not run')
+        checks['nas_mp4'] = 'passed'
         print(stage + ': OK', flush=True)
     if settings['enabled'] and settings['mode'] == 'upload':
         stage = 'Destination write/cleanup'
         probe_destination(prefs.get('download_dir') or os.environ.get('DOWNLOAD_DIR') or os.path.abspath('download'))
+        checks['destination'] = 'passed'
         print(stage + ': OK', flush=True)
+    import json
+    print('STORAGE_RESULT: ' + json.dumps(checks, sort_keys=True), flush=True)
 except Exception as exc:
     reason = {errno.EROFS: 'read-only filesystem', errno.EACCES: 'permission denied',
               errno.EPERM: 'operation not permitted', errno.ENOSPC: 'no space left',
@@ -179,9 +187,20 @@ try:
                     raise RuntimeError('Deployed frontend asset mismatch')
         print('Deployed revision and frontend assets: OK', flush=True)
     print('Service startup: OK', flush=True)
-    docker('exec', name, 'sh', '-c',
+    try:
+        storage_run = docker('exec', name, 'sh', '-c',
            'if [ "$PUID" -ne 0 ]; then exec gosu "$PUID:$PGID" python -c "$1"; else exec python -c "$1"; fi',
-           'storage-probe', STORAGE_PROBE)
+               'storage-probe', STORAGE_PROBE, stdout=subprocess.PIPE, text=True)
+    except subprocess.CalledProcessError as exc:
+        print(exc.stdout or '', end='', flush=True)
+        raise
+    storage_output = getattr(storage_run, 'stdout', '') or ''
+    print(storage_output, end='', flush=True)
+    storage_lines = [line.removeprefix('STORAGE_RESULT: ') for line in storage_output.splitlines() if line.startswith('STORAGE_RESULT: ')]
+    try:
+        storage_result = json.loads(storage_lines[-1]) if storage_lines else None
+    except ValueError:
+        storage_result = None
 except Exception:
     if replacement_attempted:
         subprocess.run(['docker', 'rm', '-f', name])
@@ -196,7 +215,7 @@ if bundle and install_firecrawl:
         "from uav_downloader.core.firecrawl import scrape; scrape('https://example.com')"])
     print('Private Firecrawl functional scrape: ' + ('OK; test each target site in settings' if smoke.returncode == 0 else 'FAILED; keep disabled and inspect the stack'))
 '''
-REMOTE_INSTALL = REMOTE_INSTALL.replace('STORAGE_PROBE)', repr(STORAGE_PROBE) + ')')
+REMOTE_INSTALL = REMOTE_INSTALL.replace('STORAGE_PROBE, stdout=', repr(STORAGE_PROBE) + ', stdout=')
 QUEUE_SOURCE = (ROOT / 'scripts/deploy_queue.py').read_text()
 REMOTE_INSTALL = QUEUE_SOURCE + """
 import sys, subprocess
@@ -220,7 +239,17 @@ try:
         queue.pause()
     exec(INSTALL_SOURCE)
 finally:
-    queue.resume()
+    queue_result = queue.resume()
+if len(sys.argv) > 11:
+    try:
+        if storage_result is None:
+            raise ValueError('storage probe result missing')
+        receipt = {'revision': sys.argv[2].split(':', 1)[-1], 'ci': {'run_id': sys.argv[11], 'url': sys.argv[12] or None},
+                   'health': 'passed', 'revision_and_assets': 'passed' if assets else 'skipped',
+                   'storage': storage_result, 'queue': queue_result or {'identity_verified': False, 'status': 'skipped', 'recovery_pending': False}}
+        print('Deployment receipt: ' + json.dumps(receipt, sort_keys=True, separators=(',', ':')), flush=True)
+    except Exception as exc:
+        print('Deployment receipt unavailable: ' + type(exc).__name__, flush=True)
 """.replace('INSTALL_SOURCE', repr(REMOTE_INSTALL))
 
 
@@ -334,6 +363,68 @@ def remote_preflight(ssh, config):
     return image
 
 
+def repository_preflight(image):
+    result = {'deployed': None, 'origin_master': None, 'local_head': None,
+              'deployed_on_master': None, 'deployed_on_head': None, 'master_on_head': None, 'open_prs': 'not_needed'}
+    try:
+        result['local_head'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        subprocess.run(['git', 'fetch', '--no-tags', 'origin', 'master'], cwd=ROOT, check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        result['origin_master'] = subprocess.check_output(['git', 'rev-parse', 'FETCH_HEAD'], cwd=ROOT, text=True).strip()
+    except (OSError, subprocess.SubprocessError):
+        result['open_prs'] = 'unavailable'
+        return result
+    def contains(ancestor, descendant):
+        check = subprocess.run(['git', 'merge-base', '--is-ancestor', ancestor, descendant], cwd=ROOT,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True if check.returncode == 0 else False if check.returncode == 1 else None
+    result['master_on_head'] = contains(result['origin_master'], result['local_head'])
+    match = re.fullmatch(r'uav-downloader:([0-9a-f]{40})', image or '')
+    if not match:
+        result['open_prs'] = 'unavailable' if image != '-' else 'not_needed'
+        return result
+    revision = match.group(1)
+    result['deployed'] = revision
+    result['deployed_on_master'] = contains(revision, result['origin_master'])
+    result['deployed_on_head'] = contains(revision, result['local_head'])
+    if result['deployed_on_master'] is True:
+        return result
+    try:
+        prs = json.loads(subprocess.check_output(['gh', 'pr', 'list', '--state', 'open', '--limit', '1000',
+            '--json', 'number,headRefName,baseRefName,headRefOid'], cwd=ROOT, text=True))
+        relevant = []
+        for pr in prs:
+            head = pr['headRefOid']
+            forward = contains(revision, head)
+            backward = contains(head, revision)
+            on_master = contains(head, result['origin_master'])
+            if forward is None or backward is None:
+                try:
+                    comparison = json.loads(subprocess.check_output(['gh', 'api',
+                        'repos/{owner}/{repo}/compare/' + revision + '...' + head], cwd=ROOT, text=True,
+                        stderr=subprocess.DEVNULL))
+                    status = comparison.get('status')
+                    if status in ('ahead', 'identical', 'behind', 'diverged'):
+                        forward = status in ('ahead', 'identical')
+                        backward = status in ('behind', 'identical')
+                except (OSError, subprocess.SubprocessError, ValueError):
+                    pass
+            if forward is True or (backward is True and on_master is not True) or forward is None or backward is None:
+                relevant.append({'number': pr['number'], 'head': pr['headRefName'], 'base': pr['baseRefName'],
+                                 'head_sha': head, 'contains_deployed': forward,
+                                 'ancestor_of_deployed': backward, 'on_master': on_master})
+        for pr in relevant:
+            pr['ancestor_prs'] = [other['number'] for other in relevant
+                                  if other is not pr and other['head_sha'] != pr['head_sha']
+                                  and contains(other['head_sha'], pr['head_sha']) is True]
+            pr['ancestry_complete'] = all(contains(other['head_sha'], pr['head_sha']) is not None
+                                          for other in relevant if other is not pr)
+        result['open_prs'] = relevant
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError):
+        result['open_prs'] = 'unavailable'
+    return result
+
+
 def check_deployment_revision(image, commit, *, allow_rollback=False):
     if image == '-':
         return
@@ -365,7 +456,8 @@ def main():
         parser.error('--preflight cannot be combined with --recover-queue')
     if options.preflight:
         ssh = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', config['user'] + '@' + config['host']]
-        remote_preflight(ssh, config)
+        image = remote_preflight(ssh, config)
+        print('Repository preflight: ' + json.dumps(repository_preflight(image), sort_keys=True), flush=True)
         return
     if options.recover_queue:
         ssh = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', config['user'] + '@' + config['host']]
@@ -413,7 +505,7 @@ def main():
         with artifact['archive'].open('rb') as source:
             subprocess.run([*ssh, 'docker load'], stdin=source, check=True)
         args = [config['remote_dir'], image, config['host'], str(config['port']), bundle, '1' if options.with_firecrawl else '0']
-        args.extend([config.get('staging_host_dir', ''), json.dumps(artifact['assets']), deployed_image, artifact['image_id']])
+        args.extend([config.get('staging_host_dir', ''), json.dumps(artifact['assets']), deployed_image, artifact['image_id'], run_id, 'https://github.com/CloudWorkTools/UAV-Downloader/actions/runs/' + run_id])
         subprocess.run([*ssh, 'python3 - ' + ' '.join(map(shlex.quote, args))], input=REMOTE_INSTALL, text=True, check=True)
 
 

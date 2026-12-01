@@ -38,7 +38,7 @@
 - 邊界：PR 交付審查前。Draft、WIP 只保留待同步範圍；本次未安裝每次提交的 hook，既有 hook 保留。
 - 概覽：`docs/flows/README.md`；映射：`docs/flow-manifest.json`；共用契約：`docs/flows/contracts.md`；證據：`docs/flow-evidence/`。
 - 檢查器：`python3 tools/flow-docs/flow_checker.py check --root . --base <BASE>`。`<BASE>` 必須是此次變更的實際比較基準，不是已提交候選版本本身。
-- 準備端代理先用 `impact --root . --base <BASE>` 計算實際 AST 影響；語意改變時以 `snapshot --root .` 更新已登記來源，再用 `fingerprint --root . --base <BASE> --feature <ID>` 取得審查指紋，保存獨立審查 JSON 並更新 manifest，最後執行 `check`。三者皆為同一個 `flow_checker.py` 的子命令。
+- 準備端代理先用 `impact --root . --base <BASE>` 計算實際 AST 影響；語意改變時以 `snapshot --root .` 更新已登記來源，再用 `fingerprint --root . --base <BASE> --feature <ID>` 取得審查指紋，接著用 [`import-review`](review-efficiency.md#匯入獨立審查) 預覽並登記獨立審查，最後執行 `check`。以上皆為同一個 `flow_checker.py` 的子命令。
 - 本機 worktree 檢查不代表 index；若檢查待提交內容，使用 `check --staged`。`snapshot` 只讀寫 worktree，應在隔離候選內容後執行。
 - CI 驗證：`.github/workflows/web-check.yml` 的前置 job `Flow docs consistency` 執行檢查器回歸與 `scripts/check_flow_docs.sh <BASE_SHA>`。PR 使用事件的 base SHA，push 使用 before SHA；候選不得與自己比較。草稿 PR 不執行語意交付門檻，轉正或同步提交後檢查；外部 fork 不執行自架 runner。
 - 文件維護與獨立審查仍由準備端代理完成，CI 不自動產生審查，也不證明 reviewer 身分。允許輸出為 `docs/flows/`、`docs/flow-manifest.json`、`docs/flow-evidence/`；擴充範圍或政策須另行審查。
