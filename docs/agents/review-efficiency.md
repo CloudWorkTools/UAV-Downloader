@@ -28,6 +28,18 @@ manifest 頂層 `policy_inputs` 是所有功能的共用審查輸入；僅供單
 
 審查結果除功能、指紋、判定與發現外，記錄 `newly_read_paths`、`reused_evidence`、`additional_reads` 及原因。執行環境提供實際 token 用量時記錄來源與數值；否則 `token_usage` 明示 `unavailable`，不得把估算或節省量當成實測。節省 token 不能代替必要的來源或資料安全查核。
 
+## 匯入獨立審查
+
+審查報告為 JSON。頂層提供完整的 `candidate`、`base` 提交、`reviewer`，以及 `features` 陣列。每項提供 `feature`、`fingerprint`、`verdict` 和 `findings`。登記的項目須通過審查，且 `findings` 為空。審查者可回傳 `PASS` 或 `pass`。
+
+```bash
+python3 tools/flow-docs/flow_checker.py import-review --base <base-sha> --report <review.json>
+python3 tools/flow-docs/flow_checker.py import-review --base <base-sha> --report <review.json> --apply
+python3 tools/flow-docs/flow_checker.py check --root . --base <base-sha>
+```
+
+先在審查的候選提交預覽。確認列出的功能與路徑，再加上 `--apply` 寫入證據和 manifest。匯入核對提交與指紋，審查結論仍由獨立審查者提供。
+
 ## 代理交接與等待
 
 交接固定提供唯一工作目錄、基準、候選提交、已驗證的 Python／測試環境、測試命令及未完成項目。優先使用已驗證且符合依賴的環境，僅補缺少的依賴；不把同一份變更複製回另一個工作區形成第二份未提交內容。

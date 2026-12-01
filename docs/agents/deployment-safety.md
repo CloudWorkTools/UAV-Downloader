@@ -12,6 +12,8 @@ python3 scripts/deploy_remote.py --preflight
 
 確認目前映像、暫存來源與掛載、可用空間、佇列狀態及是否有待恢復的部署紀錄。預檢以唯讀方式取得資訊，任務只輸出狀態筆數。標示「planned change」表示部署設定將變更掛載。來源缺失、現有掛載唯讀、服務無法取得狀態時，依實際情況處理後再派送 CI。一般部署也會在下載映像前執行預檢。
 
+建立部署 PR 或準備合併前先執行相同命令。對照正式機提交、遠端 `master` 和本機候選。正式機提交尚未進 `master` 時，查看預檢列出的相關 PR 與目標分支，確認完整合併範圍。
+
 ## 已測映像重用
 
 對待部署分支派送 exact-head CI：
@@ -26,6 +28,15 @@ python3 scripts/deploy_remote.py --ci-run <successful-run-id>
 部署工具透過已登入的 gh 下載 CloudWorkTools/UAV-Downloader 的產物，驗證成功的工作流程、相同提交、run／attempt、必要步驟、封存檔與內部物件的 SHA-256、引用檔案的完整性、標籤、Docker image ID 及容器建立；下載缺少、過期或任何核對失敗均停止，不回退為本機建置。image ID 是 Docker config 的內容識別值，並非 registry manifest digest。部署只傳送已測 archive，不重建應用映像，也不再次執行完整離線測試。
 
 未指定 --ci-run 時，工具會找該 HEAD 最近成功的 exact-head push／workflow_dispatch；若沒有可用產物，重新派送 CI。不要將不同提交或不同 attempt 的產物混用。
+
+## 部署結果
+
+部署成功時，終端輸出的 `Deployment receipt:` JSON 可用於交付紀錄。它包含正式機提交、CI 執行連結、實際健康與儲存檢查，以及佇列核對結果。可用 `set -o pipefail` 搭配 `tee` 保存整份輸出。
+
+```bash
+set -o pipefail
+python3 scripts/deploy_remote.py --ci-run <successful-run-id> | tee /tmp/uav-deploy.log
+```
 
 ## 主服務與附屬服務
 
