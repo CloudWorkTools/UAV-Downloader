@@ -1882,6 +1882,41 @@
       "reviewer": "/root/staging_cycle_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/940c5eb3c5a78f20cf4e629671fb919f2325b389819c7e3e9758f1e10685b411.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "f73495178b14416517425b0e547ac7ab23351ae02493e32675277f761d5bf0e3",
+      "reviewer": "/root/fivegb_release_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/f73495178b14416517425b0e547ac7ab23351ae02493e32675277f761d5bf0e3.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "6d6eac7f566ffef66d5b921bc5ffcf602f3909b668cca14d953dac9152621b52",
+      "reviewer": "/root/fivegb_release_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/6d6eac7f566ffef66d5b921bc5ffcf602f3909b668cca14d953dac9152621b52.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "cf5add2e7bdb3e5643df5d97c0fcbbcd8d4d3d672b8df967b43a3e93443921ed",
+      "reviewer": "/root/fivegb_release_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/cf5add2e7bdb3e5643df5d97c0fcbbcd8d4d3d672b8df967b43a3e93443921ed.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "9bc21825cf0802054e3d3095cfc83c5b3c1f53fe7c16ef460ec0a4f24b671192",
+      "reviewer": "/root/fivegb_release_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/9bc21825cf0802054e3d3095cfc83c5b3c1f53fe7c16ef460ec0a4f24b671192.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "5dc15ae4efc4bd07254689a275ed6aedfe22bc271d5c19c41d8f8a8619eb8d8a",
+      "reviewer": "/root/fivegb_release_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/5dc15ae4efc4bd07254689a275ed6aedfe22bc271d5c19c41d8f8a8619eb8d8a.json"
     }
   ],
   "policy_inputs": [
