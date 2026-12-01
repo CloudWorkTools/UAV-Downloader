@@ -120,8 +120,8 @@
     {
       "path": "src/uav_downloader/daemon/task_manager.py",
       "kind": "python-module",
-      "md5": "afdeac8771fd20f8c553543ac74802c8",
-      "semantic_hash": "a42f138abbd2900009ec8904e1b17f83b53ccbf5518a05f33ac36d682a61ba0d"
+      "md5": "8706af6424c16d7bfb11aedd74cf86ee",
+      "semantic_hash": "d830fdea06c806cd80f082dfb5e66be0ccc767d2c9cf6249cadd85f6a6182b34"
     },
     {
       "path": "src/uav_downloader/metadata.py",
@@ -149,7 +149,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "7257811ee1bf8fb50d5b0319ffe77858"
+      "md5": "f5450e205b35ac539e668392948cad8d"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -242,8 +242,8 @@
     {
       "path": "src/uav_downloader/sites/base.py",
       "kind": "python-module",
-      "md5": "04ef8ae72e905722e899d4adbd6dac72",
-      "semantic_hash": "d72be4dadaf52ff5bfb87d95617d36d07904f95c463e264357c08b1eb547e59b"
+      "md5": "6c602a99f0b65f79cd62997160196d48",
+      "semantic_hash": "4719db68e4331ace4eeb7c326bd9807cc09c899cc9ba41a34e7e7a6193cc9e52"
     },
     {
       "path": "uav-web/frontend/task-selection.js",

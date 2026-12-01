@@ -12,7 +12,7 @@ from pathlib import Path
 import threading
 import time
 import uuid
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
@@ -29,9 +29,34 @@ from uav_downloader.sites.base import DownloadIncompleteError, MirrorsBlockedErr
 
 _DOWNLOAD_RETRY_LIMIT = 5
 _DOWNLOAD_RETRY_DELAY = 2.0
-_STAGING_MERGE_MARGIN = 1024 ** 3
+_STAGING_MERGE_MARGIN = 256 * 1024 ** 2
 _STAGING_BYTES_PER_SLOT = 5_000_000_000
 _STAGING_WAIT = "等待暫存空間"
+
+
+class _StagingGuard:
+    def __init__(self, workspace, margin=_STAGING_MERGE_MARGIN):
+        self.workspace = workspace
+        self.margin = margin
+        self.lock = threading.Lock()
+        self.segments = None
+
+    @contextmanager
+    def write(self, incoming, *, rescan=False):
+        with self.lock:
+            if self.segments is None or rescan:
+                self.segments = TaskManager._workspace_bytes(self.workspace, segments_only=True)
+            usage = shutil.disk_usage(self.workspace)
+            projected = self.segments + incoming
+            needed = incoming + 2 * projected + self.margin
+            if usage.free < needed:
+                intrinsic = usage.total < 3 * projected + self.margin
+                reason = '暫存磁碟總容量不足' if intrinsic else '暫存可用空間不足'
+                detail = (f'{reason}，可用 {usage.free / 1e9:.2f} GB，需要 {needed / 1e9:.2f} GB，'
+                          f'尚缺 {(needed - usage.free) / 1e9:.2f} GB（{self.workspace}）')
+                raise StorageWriteError(self.workspace, OSError(errno.ENOSPC, detail))
+            yield
+            self.segments += incoming
 
 
 @dataclass
@@ -567,6 +592,41 @@ class TaskManager:
                     raise
                 path = parent
 
+    def _staging_complete(self, task):
+        if (task.progress_unit != 'segments' or not task.total_segments
+                or task.downloaded_segments < task.total_segments):
+            return False
+        try:
+            workspace = self._staging_workspace_identity(task)
+            if not workspace:
+                return False
+            self._workspace_bytes(workspace, segments_only=True)
+            segments = {int(name[:-4]) for root, _, files in os.walk(workspace)
+                        for name in files if re.fullmatch(r'[0-9]{6,}\.mp4', name)}
+            return len(segments) == task.total_segments and min(segments) == 0 and max(segments) == task.total_segments - 1
+        except (OSError, ValueError):
+            return False
+
+    def _staging_preferred_waiting(self, task):
+        if not task.staging_dir or self._staging_complete(task):
+            return False
+        try:
+            device = os.stat(self._staging_existing_path(task.staging_dir)).st_dev
+            for tid in self._queue:
+                other = self._tasks.get(tid)
+                if not other or other is task or not self._staging_complete(other):
+                    continue
+                path = self._staging_existing_path(other.staging_dir)
+                workspace = self._staging_workspace_identity(other)
+                if not workspace:
+                    continue
+                needed = _STAGING_MERGE_MARGIN + 2 * self._workspace_bytes(workspace, segments_only=True)
+                if os.stat(path).st_dev == device and shutil.disk_usage(path).free >= needed:
+                    return True
+        except (OSError, ValueError):
+            return False
+        return False
+
     def _staging_admit(self, task):
         if not task.staging_dir or task.subtitles_only:
             return True
@@ -575,19 +635,32 @@ class TaskManager:
             usage = shutil.disk_usage(path)
             device = os.stat(path).st_dev
             needed = _STAGING_BYTES_PER_SLOT
-            workspace = self._staging_workspace_identity(task) if usage.free >= needed else None
-            if workspace:
-                needed = max(needed, _STAGING_MERGE_MARGIN + 2 * self._workspace_bytes(workspace, segments_only=True))
+            workspace = self._staging_workspace_identity(task)
+            segments = self._workspace_bytes(workspace, segments_only=True) if workspace else 0
+            if segments:
+                merge_space = _STAGING_MERGE_MARGIN + 2 * segments
+                if task._force_merge_requested or self._staging_complete(task):
+                    needed = merge_space
+                else:
+                    needed = max(needed, merge_space)
             active = 0
-            if usage.free >= needed:
-                for other in self._active.values():
-                    if other.staging_dir and not other.subtitles_only:
-                        try:
-                            active += os.stat(self._staging_existing_path(other.staging_dir)).st_dev == device
-                        except OSError:
-                            continue
-            if usage.free >= needed and active < usage.free // _STAGING_BYTES_PER_SLOT:
+            for other in self._active.values():
+                if other.staging_dir and not other.subtitles_only:
+                    try:
+                        active += os.stat(self._staging_existing_path(other.staging_dir)).st_dev == device
+                    except OSError:
+                        continue
+            if usage.free >= needed and active == 0:
                 return True
+            if not active and usage.free < needed and (segments or usage.total < needed):
+                reason = '暫存磁碟總容量不足' if usage.total < needed + segments else '暫存可用空間不足'
+                task.error = (f'{reason}：{task.staging_dir}，可用 {usage.free / 1e9:.2f} GB，'
+                              f'需要 {needed / 1e9:.2f} GB，尚缺 {(needed - usage.free) / 1e9:.2f} GB；'
+                              '已保留片段，請釋放空間、清理不需要的暫存或更換磁碟後重試')
+                task.status = 'failed'
+                task._force_merge_requested = False
+                task._retry_blocked = True
+                return False
         except (OSError, ValueError):
             pass
         if task.phase != _STAGING_WAIT:
@@ -650,9 +723,17 @@ class TaskManager:
                 reason = self._duplicate_reason(task)
                 if reason:
                     raise ValueError(reason)
-            if not self._staging_admit(task):
+            if self._staging_preferred_waiting(task):
+                task.set_phase(_STAGING_WAIT)
                 if task_id not in self._queue:
                     self._queue.append(task_id)
+                self._save_tasks()
+                return True
+            if not self._staging_admit(task):
+                if task.status != 'failed' and task_id not in self._queue:
+                    self._queue.append(task_id)
+                elif task.status == 'failed' and task_id in self._queue:
+                    self._queue.remove(task_id)
                 self._save_tasks()
                 return True
             position = self._queue.index(task_id) if task_id in self._queue else len(self._queue)
@@ -929,6 +1010,7 @@ class TaskManager:
                 logging.exception("無法儲存下載工作紀錄")
             task_to_run = None
             with self._lock:
+                self._queue.sort(key=lambda tid: not (self._tasks.get(tid) and self._staging_complete(self._tasks[tid])))
                 for _ in range(len(self._queue)):
                     if len(self._active) >= self.max_concurrent:
                         break
@@ -936,7 +1018,8 @@ class TaskManager:
                     task = self._tasks.get(tid)
                     if task and not task.cancelled_event.is_set():
                         if not self._staging_admit(task):
-                            self._queue.append(tid)
+                            if task.status != 'failed':
+                                self._queue.append(tid)
                             continue
                         if task.phase == _STAGING_WAIT:
                             task.set_phase("等待下載")
@@ -1043,6 +1126,9 @@ class TaskManager:
                             task.files.filesystem = storage_fs(task.files.workdir)
                     elif mode == 'direct':
                         nas.direct_destination(task.nas_settings)
+                if task.staging_dir:
+                    with _StagingGuard(task.files.workdir).write(0):
+                        pass
                 task.files.export_partial(
                     destination, task.name, task.cancelled_event, task.paused_event, task.set_phase, commit)
             if task.force_merged_file:
@@ -1232,6 +1318,8 @@ class TaskManager:
 
             job._progress_callback = progress_cb
             job._stage_callback = task.set_phase
+            if task.staging_dir:
+                job._staging_guard = _StagingGuard(task.files.workdir)
 
             ok = job.start_download()
 
@@ -1312,7 +1400,7 @@ class TaskManager:
             if (exc.errno == errno.ENOSPC and task.staging_dir
                     and (path == Path(task.staging_dir) != Path(task.dest)
                          or task.files and path.is_relative_to(task.files.workdir))):
-                task.error = "本機暫存空間不足；已保留片段，請釋放空間後重試"
+                task.error = f"本機暫存空間不足；已保留片段，請釋放空間後重試（{exc.cause.strerror}）"
                 task._retry_blocked = True
             else:
                 task.error = f"儲存寫入錯誤: {exc}"
