@@ -51,6 +51,8 @@
     #video-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
     #category-sidebar { max-height: 45dvh; overflow-y: auto; }
     [hidden] { display: none !important; }
+    dialog:modal { overscroll-behavior: contain; }
+    dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
     #tab-queue { min-width: 0; overflow-wrap: anywhere; }
     #tasks-container > div { min-width: 0; max-width: 100%; }
     #tasks-container input[type="checkbox"] { display: none; }
@@ -298,6 +300,20 @@
         <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-semibold text-white">NAS 空間</h3><button type="button" onclick="NasSettings.refreshSpace()" class="text-xs text-brand-500 hover:text-white">更新容量</button></div>
         <div id="nas-space-queue-values" role="status" class="text-sm text-gray-300">讀取容量中…</div>
       </div>
+      <section id="staging-panel" hidden class="space-y-2 bg-[#1a1a22] border border-[#2e2e3a] rounded-xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-semibold text-white">本機暫存空間</h3><button id="staging-refresh" type="button" onclick="refreshStaging()" class="min-h-10 px-2 text-sm text-brand-500">更新容量</button></div>
+        <p id="staging-status" role="status" class="text-sm text-gray-300"></p>
+        <p id="staging-result" role="status" class="text-sm text-emerald-300"></p>
+        <p class="text-xs text-gray-400">空間不足的任務會等待，空間恢復後自動繼續。開工前至少需有 1 GiB 可用，實際影片可能需要更多空間。小型暫存磁碟一次只執行一個使用暫存區的任務。</p>
+        <p class="text-xs text-gray-400">只列出可確認歸屬且可安全清理的失敗暫存；受保護或找不到的目錄不會列出。既有任務保留建立時的暫存路徑。</p>
+        <div id="staging-failed" class="space-y-2"></div>
+      </section>
+      <dialog id="staging-clear-dialog" aria-labelledby="staging-clear-title" class="max-w-md w-[calc(100%-2rem)] rounded-xl bg-[#1a1a22] border border-[#3e3e4e] p-5 text-white backdrop:bg-black/70">
+        <h3 id="staging-clear-title" class="font-semibold">清除此任務的本機暫存？</h3>
+        <p id="staging-clear-name" class="mt-2 text-sm break-all"></p>
+        <p class="mt-2 text-sm text-gray-300">已下載的片段和本機暫存成品將被刪除。之後重試必須重新下載。目的地與 NAS 資料不會刪除。</p>
+        <form method="dialog" class="mt-4 flex flex-wrap justify-end gap-2"><button value="cancel" autofocus class="min-h-10 px-4 rounded bg-[#282832]">取消</button><button id="staging-clear-confirm" value="clear" class="min-h-10 px-4 rounded bg-rose-600">清除暫存</button></form>
+      </dialog>
       <p id="queue-action-status" role="status" class="text-sm text-gray-300 whitespace-pre-line"></p>
       <p id="destination-test-status" role="status" class="text-sm text-gray-400"></p>
       <!-- Tasks List Table / Cards -->
@@ -737,6 +753,68 @@
       };
     }
 
+    async function stagingAction(body) {
+      const response = await fetch('/api/download/action', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+      const result = await response.json();
+      if (!response.ok || result.success === false) throw new Error(result.error || '操作失敗');
+      return result;
+    }
+    let stagingRefreshVersion = 0;
+    let stagingTaskSummary = "";
+    async function refreshStaging() {
+      const version = ++stagingRefreshVersion;
+      const status = document.getElementById('staging-status');
+      const panel = document.getElementById('staging-panel');
+      const result = document.getElementById('staging-result');
+      const list = document.getElementById('staging-failed');
+      try {
+        const data = await stagingAction({action:'staging_status'});
+        if (version !== stagingRefreshVersion) return;
+        panel.hidden = !data.enabled && !data.waiting_count && !data.failed.length && !result.textContent;
+        const free = Number.isFinite(data.available_bytes) ? NasSettings.formatSize(data.available_bytes) : '無法取得';
+        status.textContent = data.enabled ? `已儲存路徑：${data.path}；可用空間：${free}；${data.waiting_count} 個任務等待暫存空間` : `未設定本機暫存區；${data.waiting_count} 個任務等待暫存空間`;
+        list.replaceChildren();
+        if (!data.failed.length) { list.textContent = data.waiting_count ? '沒有可清理的失敗任務。請釋放等待任務所在磁碟的空間或擴充磁碟。' : '沒有可清理的失敗任務。'; return; }
+        for (const item of data.failed) {
+          const row = document.createElement('div');
+          row.className = 'flex flex-wrap items-center gap-2 border-t border-[#3e3e4e] pt-2 text-sm';
+          const label = document.createElement('span');
+          label.className = 'min-w-0 flex-1 break-all text-gray-300';
+          label.textContent = `${item.name}：佔用 ${NasSettings.formatSize(item.staging_bytes)}${item.staging_dir !== data.path ? `；暫存路徑：${item.staging_dir}` : ''}`;
+          const retry = document.createElement('button');
+          retry.className = 'min-h-10 px-3 rounded bg-[#282832]'; retry.textContent = '重試';
+          const clear = document.createElement('button');
+          clear.className = 'min-h-10 px-3 rounded bg-[#282832]'; clear.textContent = '清除暫存';
+          clear.onclick = () => {
+            const dialog = document.getElementById('staging-clear-dialog');
+            document.getElementById('staging-clear-name').textContent = item.name;
+            dialog.returnValue = '';
+            dialog.onclose = async () => {
+              if (dialog.returnValue !== 'clear') return;
+              await updateTask('clear_staging', '已清除這筆任務的暫存；下次重試會重新下載。');
+            };
+            dialog.showModal();
+          };
+          async function updateTask(action, message) {
+            retry.disabled = clear.disabled = true;
+            ++stagingRefreshVersion;
+            result.textContent = '';
+            try {
+              await stagingAction({action, task_id:item.task_id});
+              result.textContent = message;
+              await refreshStaging();
+              document.getElementById('staging-refresh').focus();
+            } catch (error) {
+              status.textContent = error.message;
+              retry.disabled = clear.disabled = false;
+            }
+          }
+          retry.onclick = () => updateTask('retry', '已排入重試；空間不足時會等候。');
+          row.append(label, retry, clear); list.append(row);
+        }
+      } catch (error) { if (version === stagingRefreshVersion) { status.textContent = `無法讀取暫存空間：${error.message}`; list.replaceChildren(); } }
+    }
+
     // Tabs switching
     function switchTab(tabId) {
       document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -752,7 +830,7 @@
       }
       document.getElementById(`tab-${tabId}`).classList.remove('hidden');
 
-      if (tabId === 'queue') NasSettings.refreshSpace();
+      if (tabId === 'queue') { NasSettings.refreshSpace(); refreshStaging(); }
       if (tabId === 'history') loadHistory();
       if (tabId === 'settings') loadSettings();
       if (tabId === 'watcher') loadWatcherTargets();
@@ -1072,6 +1150,14 @@
     function renderTasks(tasks) {
       const container = document.getElementById('tasks-container');
       latestDownloadTasks = tasks;
+      const stagingSummary = tasks
+        .filter(task => task.staging_dir && (task.phase === '等待暫存空間' ||
+          ['completed', 'skipped', 'cancelled', 'failed'].includes(task.status)))
+        .map(task => `${task.task_id}:${task.status}:${task.phase}`).join('|');
+      if (stagingSummary !== stagingTaskSummary) {
+        stagingTaskSummary = stagingSummary;
+        if (!document.getElementById('tab-queue').classList.contains('hidden')) refreshStaging();
+      }
       // Keep the menu and keyboard focus intact until the user finishes interacting.
       if (document.querySelectorAll('#tasks-container details[open]').length) return;
       document.getElementById('remove-duplicate-tasks-button').disabled = removingDuplicates || (tasks.length < 2 && !tasks.some(task => task.status === 'skipped'));
@@ -1254,6 +1340,7 @@
         });
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(result.error || '下載操作失敗');
+        if (latestDownloadTasks.some(task => task.task_id === taskId && task.staging_dir)) refreshStaging();
         return true;
       } catch (error) {
         alert(error.message);

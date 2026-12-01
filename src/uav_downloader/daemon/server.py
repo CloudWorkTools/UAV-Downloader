@@ -351,6 +351,13 @@ class DaemonRequestHandler(BaseHTTPRequestHandler):
                                                             dest=body.get('dest'), subtitle_mode=body.get('subtitle_mode'),
                                                             nas_settings=body.get('nas'), staging_dir=body.get('staging_dir'))
                     return self._send_json({'success': True, **result})
+                if action == 'staging_status':
+                    return self._send_json({'success': True, **self.task_manager.staging_status()})
+                if action == 'clear_staging':
+                    if not isinstance(task_id, str) or not task_id:
+                        return self._send_error('請提供有效的 task_id', 400)
+                    self.task_manager.clear_staging(task_id)
+                    return self._send_json({'success': True})
                 if action == 'nas_space':
                     return self._send_json({'success': True, **nas.storage_space()})
                 if action == 'resume_unfinished':
