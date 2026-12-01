@@ -1962,6 +1962,13 @@
       "reviewer": "Codex /root/mobile_regression_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/86b252a5399df27cfca47d6c2336ac9f881b8a29f82713f7997f3fc0a702ed0a.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "ba1cb64360c636ff37bcf377c759de191637f206912897258d9d64bcf1938317",
+      "reviewer": "Codex /root/mobile_regression_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/ba1cb64360c636ff37bcf377c759de191637f206912897258d9d64bcf1938317.json"
     }
   ],
   "policy_inputs": [
