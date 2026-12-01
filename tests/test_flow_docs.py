@@ -401,6 +401,74 @@ class ModuleAstTests(FlowCheckerFixture):
         self.assertIn('shared', json.loads(self.cli('impact', '--base', self.base))['review_required'])
 
 
+class ImportReviewTests(FlowCheckerFixture):
+    def setUp(self):
+        super().setUp()
+        self.write('src/shared.py', 'def helper():\n    return 4\n')
+        self.cli('snapshot')
+        self.git('add', '.')
+        self.git('commit', '-qm', 'Candidate')
+        self.head = self.git('rev-parse', 'HEAD').stdout.strip()
+        self.report = {'candidate': self.head, 'base': self.base, 'reviewer': 'reviewer',
+                       'features': [{'feature': 'shared', 'fingerprint': self.fingerprint('shared'),
+                                     'verdict': 'PASS', 'findings': [], 'evidence': ['checked']} ]}
+        self.report_path = self.root / 'report.json'
+
+    def run_import(self, apply=False, ok=True):
+        self.report_path.write_text(json.dumps(self.report))
+        return self.cli('import-review', '--base', self.base, '--report', str(self.report_path),
+                        *(['--apply'] if apply else []), ok=ok)
+
+    def test_preview_apply_and_retry(self):
+        original = (self.root / 'docs/flow-manifest.json').read_bytes()
+        preview = json.loads(self.run_import())
+        self.assertEqual(len(preview['files']), 2)
+        self.assertEqual((self.root / 'docs/flow-manifest.json').read_bytes(), original)
+        self.assertFalse((self.root / preview['files'][1]).exists() if preview['files'][1] != 'docs/flow-manifest.json' else False)
+        self.run_import(apply=True)
+        self.load()
+        record = self.manifest['reviews'][-1]
+        evidence = json.loads((self.root / record['evidence']).read_text())
+        self.assertEqual(evidence['verdict'], 'pass')
+        self.assertEqual(evidence['evidence'], ['checked'])
+        self.assertEqual(json.loads(self.run_import(apply=True))['files'], [])
+        (self.root / 'docs/flow-manifest.json').write_bytes(original)
+        self.assertEqual(json.loads(self.run_import(apply=True))['files'], ['docs/flow-manifest.json'])
+
+    def test_invalid_report_does_not_write(self):
+        original = (self.root / 'docs/flow-manifest.json').read_bytes()
+        for field, value in [('candidate', 'bad'), ('base', 'bad')]:
+            with self.subTest(field=field):
+                old = self.report[field]
+                self.report[field] = value
+                self.run_import(apply=True, ok=False)
+                self.report[field] = old
+        entry = self.report['features'][0]
+        for field, value in [('fingerprint', 'bad'), ('verdict', 'blocked'), ('findings', ['issue']), ('reviewer', 'other')]:
+            with self.subTest(field=field):
+                old = entry.get(field)
+                entry[field] = value
+                self.run_import(apply=True, ok=False)
+                if old is None:
+                    del entry[field]
+                else:
+                    entry[field] = old
+        self.report['features'].append(dict(entry))
+        self.run_import(apply=True, ok=False)
+        self.assertEqual((self.root / 'docs/flow-manifest.json').read_bytes(), original)
+
+    def test_worktree_change_and_conflicting_evidence_rejected(self):
+        self.write('src/shared.py', 'def helper():\n    return 5\n')
+        self.cli('snapshot')
+        self.assertIn('worktree semantic inputs differ', self.run_import(ok=False))
+        self.git('checkout', '--', 'src/shared.py', 'docs/flow-manifest.json')
+        entry = self.report['features'][0]
+        path = f"docs/flow-evidence/reviews/{entry['feature']}/{entry['fingerprint']}.json"
+        self.write(path, '{}')
+        self.run_import(apply=True, ok=False)
+        self.assertEqual((self.root / path).read_text(), '{}')
+
+
 class FlowCiTests(FlowCheckerFixture):
     def test_ci_requires_a_real_ancestor_and_propagates_review_failure(self):
         project = CHECKER.parents[2]
