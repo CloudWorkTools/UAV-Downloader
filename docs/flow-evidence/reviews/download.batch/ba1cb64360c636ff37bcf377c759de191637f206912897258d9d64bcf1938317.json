@@ -1,0 +1,23 @@
+{
+  "candidate": "c8dd292342b3d61e4407fa243e0178f0c87b47e0",
+  "base": "8b877932b53c0c574f99ac5c70f5904026b7f5d1",
+  "reviewer": "Codex /root/mobile_regression_review",
+  "feature": "download.batch",
+  "fingerprint": "ba1cb64360c636ff37bcf377c759de191637f206912897258d9d64bcf1938317",
+  "verdict": "pass",
+  "findings": [],
+  "newly_read_paths": [
+    "tools/web-ci/check_mobile_actions.cjs"
+  ],
+  "reused_evidence": [
+    "e751f523a24d6d3c8ffb0d16823a07f47dd06c1e \u7684\u624b\u6a5f\u5c3a\u5bf8\u3001\u552f\u8b80\u767d\u540d\u55ae\u53ca\u4ea4\u4ed8\u7d00\u9304\u5be9\u67e5",
+    "\u5019\u9078\u63d0\u4ea4\u7684\u6b63\u5f0f\u6620\u50cf\u700f\u89bd\u5668\u6e2c\u8a66\u9023\u7e8c\u4e09\u6b21\u901a\u904e"
+  ],
+  "additional_reads": [
+    {
+      "path": "uav-web/frontend/index.html",
+      "reason": "\u6838\u5c0d\u5206\u985e\u5931\u6557\u6642\u5beb\u5165\u5f71\u7247\u683c\u7684\u9806\u5e8f\uff0c\u4ee5\u53ca\u641c\u5c0b\u548c\u6279\u6b21\u9810\u89bd\u5206\u5225\u8b80\u53d6\u7684\u72c0\u614b"
+    }
+  ],
+  "token_usage": "unavailable"
+}

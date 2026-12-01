@@ -1,0 +1,28 @@
+{
+  "candidate": "e751f523a24d6d3c8ffb0d16823a07f47dd06c1e",
+  "base": "8b877932b53c0c574f99ac5c70f5904026b7f5d1",
+  "reviewer": "Codex /root/mobile_regression_review",
+  "feature": "download.batch",
+  "fingerprint": "86b252a5399df27cfca47d6c2336ac9f881b8a29f82713f7997f3fc0a702ed0a",
+  "verdict": "pass",
+  "findings": [],
+  "newly_read_paths": [
+    "docs/agents/review-efficiency.md",
+    "docs/delivery-status.md",
+    "tools/web-ci/check_mobile_actions.cjs"
+  ],
+  "reused_evidence": [
+    "production-staging.json",
+    "stage-browser-proof.json",
+    "production-deploy.log \u7684\u6700\u5f8c\u4e00\u7b46 Deployment receipt",
+    "\u6b63\u5f0f\u6620\u50cf\u7684\u672c\u6a5f\u700f\u89bd\u5668\u6e2c\u8a66",
+    "\u66ab\u5b58 JavaScript \u6e2c\u8a66\u548c 14 \u9805 pytest \u6e2c\u8a66"
+  ],
+  "additional_reads": [
+    {
+      "path": "tests/subtitle_cdp.cjs",
+      "reason": "\u78ba\u8a8d CDP \u555f\u7528\u7db2\u8def\u4e8b\u4ef6\u4e26\u8a18\u9304\u8acb\u6c42\uff0c\u4ee5\u652f\u6301\u552f\u8b80\u767d\u540d\u55ae\u7684\u65b7\u8a00"
+    }
+  ],
+  "token_usage": "unavailable"
+}
