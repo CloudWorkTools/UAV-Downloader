@@ -316,7 +316,7 @@
         <details class="text-xs text-gray-400"><summary class="cursor-pointer py-1">暫存規則與清理說明</summary>
           <p id="staging-path" class="mt-2 break-all"></p>
           <p class="mt-2">一般下載存妥後清理該筆暫存。暫停或失敗會保留片段供續傳，強制合併也會保留原片段。</p>
-          <p class="mt-2">空間不足的任務會等待，空間恢復後自動繼續。開工前至少需有 1 GiB 可用，實際影片可能需要更多空間。小型暫存磁碟一次只執行一個使用暫存區的任務。</p>
+          <p class="mt-2">同一顆磁碟的暫存資料夾共用名額，每有 5 GB 可用空間就提供 1 個名額。空間不足或名額用完時，新任務會等待，條件恢復後自動開始。已有分片的任務可能需要更多空間。</p>
           <p class="mt-2">只列出可確認歸屬且可安全清理的失敗暫存；受保護或找不到的目錄不會列出。既有任務保留建立時的暫存路徑。</p>
         </details>
         <div id="staging-failed" class="space-y-2"></div>
