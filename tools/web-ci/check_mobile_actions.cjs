@@ -27,20 +27,38 @@ async function checkMobileActions(url) {
     const position = await c.evaluate('(() => {const r=document.querySelector("#mobile-action-fab").getBoundingClientRect();return r.bottom <= 844 && r.right <= 390 && r.top >= 0 && r.left >= 0})()');
     assert.equal(position, true);
     assert.notEqual(await c.evaluate('getComputedStyle(document.querySelector("#select-page-button")).display'), 'none');
-    await c.evaluate('renderVideos([{url:"https://example.invalid/mobile-check",title:"Mobile acceptance",thumbnail:"/mascot-fab.svg"}])');
+    const folder = 'mobile-preview-'.repeat(6) + 'videos';
+    await c.evaluate(`currentSearchQuery = ${JSON.stringify(folder)};
+      renderVideos([{url:"https://example.invalid/mobile-check",title:"Mobile acceptance",thumbnail:"/mascot-fab.svg"}])`);
     await openSelection();
     assert.equal(await c.evaluate('document.querySelector("[data-mobile-source=download-selected-button]").hidden'), true);
     await click('[data-mobile-source=select-page-button]');
     assert.equal(await c.evaluate('document.querySelector("#video-grid input[type=checkbox]").checked'), true);
     await c.until('document.querySelector("#mobile-selection-count").textContent === "1" && !document.querySelector("#mobile-selection-count").hidden');
     assert.equal(await c.evaluate('document.activeElement.id'), 'mobile-action-fab');
-    await openSelection();
-    await c.until('!document.querySelector("[data-mobile-source=download-selected-button]").hidden && document.querySelector("[data-mobile-source=download-selected-button]").textContent.includes("(1)")');
-    assert.equal(await c.evaluate('getComputedStyle(document.querySelector("[data-mobile-source=download-selected-button]")).borderRadius'), '50%');
-    await click('[data-mobile-source=download-selected-button]');
-    await c.until('document.querySelector("#download-batch-dialog").open');
-    await click('#batch-cancel');
-    await c.until('!document.querySelector("#download-batch-dialog").open');
+    for (const [width, height] of [[390, 667], [320, 568]]) {
+      await c.command('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor:1, mobile:true});
+      await openSelection();
+      await c.until('!document.querySelector("[data-mobile-source=download-selected-button]").hidden && document.querySelector("[data-mobile-source=download-selected-button]").textContent.includes("(1)")');
+      assert.equal(await c.evaluate('getComputedStyle(document.querySelector("[data-mobile-source=download-selected-button]")).borderRadius'), '50%');
+      await click('[data-mobile-source=download-selected-button]');
+      await c.until(`document.querySelector('#download-batch-dialog').open
+        && !document.querySelector('#batch-submit').disabled
+        && document.querySelector('#batch-destination').textContent.includes(${JSON.stringify(folder)})`);
+      for (const id of ['batch-cancel', 'batch-submit']) {
+        assert.ok(await c.evaluate(`(() => {
+          const button = document.getElementById(${JSON.stringify(id)});
+          const {left, top, right, bottom, height} = button.getBoundingClientRect();
+          const dialog = button.closest('dialog').getBoundingClientRect();
+          const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+          return height >= 44 && left >= Math.max(0, dialog.left) && top >= Math.max(0, dialog.top)
+            && right <= Math.min(innerWidth, dialog.right) && bottom <= Math.min(innerHeight, dialog.bottom)
+            && button.contains(hit);
+        })()`), `${id} must be fully visible and reachable without scrolling at ${width}×${height}`);
+      }
+      await click('#batch-cancel');
+      await c.until('!document.querySelector("#download-batch-dialog").open');
+    }
     await openSelection();
     await click('[data-mobile-source=select-page-button]');
     await openSelection();

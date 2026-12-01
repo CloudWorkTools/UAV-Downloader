@@ -12,13 +12,15 @@
 
 | 需求 | 正式實作 | 候選驗證 | 部署 |
 | --- | --- | --- | --- |
-| 桌面與手機工作台、來源與分類、跨頁選片及下載確認 | `126f302` | Chrome 於 1440、390、320 px 驗證。獨立視覺審查 PASS | 待部署 |
-| 暫存容量增減、等待、自動開始，以及 NAS 儲存容量 | `126f302` | 隔離 Docker 映像及合成 HLS 驗證。獨立視覺審查 PASS | 待部署 |
+| 桌面與手機工作台、來源與分類、跨頁選片及下載確認 | `126f302` | Chrome 於 1440、390、320 px 驗證。獨立視覺審查 PASS | 2026-12-01 隨 [PR #53](https://github.com/CloudWorkTools/UAV-Downloader/pull/53) 部署 `8b87793`。正式站健康、版本及前端資產核對通過。[正式映像 CI](https://github.com/CloudWorkTools/UAV-Downloader/actions/runs/46654330653) |
+| 暫存容量增減、等待、自動開始，以及 NAS 儲存容量 | `126f302` | 隔離 Docker 映像以合成 HLS 驗證等待、清理及自動開始。獨立視覺審查 PASS | 同版部署。正式佇列三次容量回報約每 5 秒更新時間，可用容量均為 2.33 GB，畫面與 API 相符。本次未觀察到正式磁碟容量增減。部署時的暫存讀寫、NAS、批次與 MP4 檢查均通過。 |
 
 獨立審查者為 `Codex /root/workbench_gate`。候選畫面採用示範影片及隔離容量數值。
 
 - 在瀏覽頁選取兩部影片，切換來源、分類或搜尋後核對選取保留。開啟底部下載確認，在手機確認兩個操作按鈕均可見。取消後核對選取沒有清空。 [桌面 1440 px](assets/web-workbench-browse-desktop.png) · [手機 390 px](assets/web-workbench-browse-mobile.png) · [手機 320 px](assets/web-workbench-browse-320.png)
 - 在佇列核對等候與失敗暫存。取消清理時檔案保留。確認清理後，示範容量回升至 5.00 GB，等候任務自動完成；ffprobe 讀到 100 幀，既有輸出檔保留。 [手機等候](assets/web-workbench-staging-mobile.png) · [手機清理確認](assets/web-workbench-staging-confirm.png) · [桌面容量回升](assets/web-workbench-queue-desktop.png)
+- 重跑暫存回歸時，從專案根目錄執行 `node tests/web_staging_space.cjs`，再執行 `PYTHONPATH=src python3 -m pytest -q tests/test_daemon_downloads.py -k staging`，核對容量讀取、等待及恢復派送。
+- 在正式站重查容量更新時，先開啟瀏覽器開發者工具的「網路」，再切到下載佇列並讓分頁保持可見。等連續三次 `POST /api/download/action` 的請求含 `action: "staging_status"` 與 `capacity_only: true`。核對間隔約 5 秒、畫面「回報時間」更新，以及可用容量與回應的 `available_bytes` 相符。
 
 ## 已交付功能
 
