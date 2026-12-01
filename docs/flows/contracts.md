@@ -74,3 +74,11 @@ NAS 帳密、真實位址、影片與任務狀態檔不是文件輸出。依賴�
 ## 清除已完成下載紀錄
 
 前端以 `POST /api/download/action` 送出 `action: "clear_completed"`，並用 `task_ids` 傳送選定類別的非空 ID 清單。後端只移除當下已完成且工作已結束的指定紀錄，回傳 `removed` 筆數。省略 `task_ids` 時沿用批次清除所有已完成紀錄。影片及下載歷史均保留。
+
+## 本機暫存區
+
+`GET /api/settings` 的 `staging_available_bytes` 為已儲存暫存路徑所在磁碟的可用位元組數。停用或無法取得時回傳 `null`，空間用完時回傳 `0`。`POST /api/download/action` 的 `staging_status` 同時回報 `enabled`、`path`、`available_bytes`、`waiting_count` 及 `failed`。每筆可清理項目含 `task_id`、`name`、`staging_bytes` 和該任務的 `staging_dir`。
+
+使用者確認後以相同端點送 `action: "clear_staging"` 和單筆 `task_id`。後端只允許失敗且未執行或排隊的任務，重新驗證本機工作目錄及輸出歸屬，才刪除工作目錄。既有任務紀錄、發布檔與 NAS 資料保留。重試時重新下載該筆暫存。
+
+一般下載和強制合併在派送前檢查暫存空間。立即下載沿用同一檢查。等待不保留工作名額，條件允許後自動開始。若處理途中才偵測到本機暫存寫滿，保留片段並停止自動重試。
