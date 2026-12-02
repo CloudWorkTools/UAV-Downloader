@@ -2791,6 +2791,48 @@
       "reviewer": "/root/magic_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/59f5969fefe6da74e7ba459be0d3b1c8fdaf013e4e92989e44c3140b8ec42249.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "8248a92b4a7dd8b148964f40a651bd8f30cd98cb70b0fc86df841597ba2be45e",
+      "reviewer": "Codex retro_review（獨立審查）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/8248a92b4a7dd8b148964f40a651bd8f30cd98cb70b0fc86df841597ba2be45e.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "846e8d95b4a1dfd926fe87d7ac0034f2883a68852cfe196423af7944c024b9c5",
+      "reviewer": "Codex retro_review（獨立審查）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/846e8d95b4a1dfd926fe87d7ac0034f2883a68852cfe196423af7944c024b9c5.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "abf8b39f4f5be192a5be04944a1a88fb7922d6fbc75f1e9ecd9acfefe7818252",
+      "reviewer": "Codex retro_review（獨立審查）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/abf8b39f4f5be192a5be04944a1a88fb7922d6fbc75f1e9ecd9acfefe7818252.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "dab07824c4c7521a6fc101964192d8bd33259dffdaacc3a11b6001b4b8cb5bc8",
+      "reviewer": "Codex retro_review（獨立審查）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/dab07824c4c7521a6fc101964192d8bd33259dffdaacc3a11b6001b4b8cb5bc8.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "5c10e78eeffce9e1476174e05a3ec38728e264c37f73731fb609f5995c94e57b",
+      "reviewer": "Codex retro_review（獨立審查）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/5c10e78eeffce9e1476174e05a3ec38728e264c37f73731fb609f5995c94e57b.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "587cd667db9f815012f8a26379caa35cce4169f6a8ac7712b8ede81ee57674af",
+      "reviewer": "Codex retro_review（獨立審查）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/587cd667db9f815012f8a26379caa35cce4169f6a8ac7712b8ede81ee57674af.json"
     }
   ],
   "policy_inputs": [
