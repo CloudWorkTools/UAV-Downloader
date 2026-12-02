@@ -1160,6 +1160,7 @@
 
     // Tabs switching
     function switchTab(tabId) {
+      if (tabId !== 'browse' && 'popover' in HTMLElement.prototype) document.querySelectorAll('.video-details:popover-open').forEach(panel => panel.hidePopover());
       document.body.dataset.currentTab = tabId;
       if (window.matchMedia?.('(max-width: 639px)').matches) document.getElementById('app-nav-extras').open = false;
       document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -1431,7 +1432,8 @@
       const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
         '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
       })[char]);
-      videos.forEach(v => {
+      const compact = document.getElementById('tab-browse').classList.contains('browse-compact');
+      videos.forEach((v, index) => {
         const card = document.createElement('article');
         card.className = 'video-card group relative bg-[#1a1a22] rounded-xl overflow-hidden border border-[#2e2e3a] hover:border-brand-600/50 transition shadow-md flex flex-col';
 
@@ -1439,6 +1441,7 @@
         const url = escape(v.url);
         const title = escape(v.title);
         const pageUrl = /^https?:\/\//i.test(v.url || '') ? url : '';
+        const detailsId = `video-details-${index}`;
 
         card.innerHTML = `
           <div class="relative aspect-video bg-[#282832] overflow-hidden">
@@ -1448,20 +1451,27 @@
           </div>
           <div class="p-3 flex-1 flex flex-col justify-between">
             <h3 class="font-semibold text-gray-200 line-clamp-2 leading-snug group-hover:text-brand-500 transition" title="${title}">${title}</h3>
-            <div class="video-details mt-2 text-xs text-gray-400">
+            <div id="${detailsId}" ${compact ? 'popover' : ''} class="video-details mt-2 text-xs text-gray-400">
+              <strong class="video-details-title">${title}</strong>
               <span>${escape(v.date || currentSite)}</span>
               <div class="video-actions flex flex-wrap gap-1.5">
-                ${pageUrl ? `<a href="${pageUrl}" target="_blank" rel="noopener noreferrer" title="在新分頁開啟原始影片頁面" class="px-2 bg-[#282832] hover:bg-brand-600 hover:text-white rounded-lg border border-[#3e3e4e] transition text-gray-200">開啟原頁 ↗</a>` : ''}
-                <button data-url="${url}" onclick="startSingleDownload(this.dataset.url)" class="px-2 bg-[#282832] hover:bg-brand-600 hover:text-white rounded-lg border border-[#3e3e4e] transition text-gray-200">立即下載</button>
+                ${pageUrl ? `<a href="${pageUrl}" target="_blank" rel="noopener noreferrer" title="在新分頁開啟原始影片頁面" aria-label="開啟原頁" class="px-2 bg-[#282832] hover:bg-brand-600 hover:text-white rounded-lg border border-[#3e3e4e] transition text-gray-200"><span>開啟原頁 ↗</span><svg class="video-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6-9 9m9 0v7H4V4h7"/></svg></a>` : ''}
+                <button data-url="${url}" onclick="startSingleDownload(this.dataset.url, this)" aria-label="立即下載" title="立即下載" class="px-2 bg-[#282832] hover:bg-brand-600 hover:text-white rounded-lg border border-[#3e3e4e] transition text-gray-200"><span>立即下載</span><svg class="video-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
               </div>
             </div>
           </div>
+          <button type="button" class="video-details-trigger" popovertarget="${detailsId}" aria-label="影片選項：${title}"><span aria-hidden="true">⋯</span></button>
         `;
         grid.appendChild(card);
       });
     }
 
-    async function startSingleDownload(url) {
+    async function startSingleDownload(url, source) {
+      const panel = source?.closest('.video-details[popover]');
+      if (panel?.matches(':popover-open')) {
+        panel.hidePopover();
+        panel.closest('article').querySelector('.video-details-trigger').focus({preventScroll: true});
+      }
       return downloadBatch.open([url]);
     }
 
@@ -2004,6 +2014,10 @@
       const browseTab = document.getElementById('tab-browse');
       const browseOptions = document.getElementById('browse-options');
       const browseOptionsTrigger = document.getElementById('browse-options-trigger');
+      const browseLayout = browseTab.querySelector('.browse-layout');
+      const panelSlot = document.createComment('browse options panel');
+      browseOptions.before(panelSlot);
+      const wideBrowse = window.matchMedia('(min-width: 1200px)');
       const optionElements = [
         document.getElementById('browse-source-select').parentElement,
         document.getElementById('category-select').parentElement,
@@ -2019,15 +2033,29 @@
       });
       function syncBrowseOptions() {
         const compact = document.documentElement.dataset.ui === 'new' && 'popover' in HTMLElement.prototype;
-        if (!compact && 'popover' in HTMLElement.prototype && browseOptions.matches(':popover-open')) browseOptions.hidePopover();
+        const sideOptions = compact && wideBrowse.matches;
+        if ((!compact || sideOptions) && 'popover' in HTMLElement.prototype && browseOptions.matches(':popover-open')) browseOptions.hidePopover();
+        if (sideOptions) {
+          browseOptions.removeAttribute('popover');
+          browseLayout.querySelector('.browse-content').before(browseOptions);
+        } else {
+          panelSlot.after(browseOptions);
+          browseOptions.setAttribute('popover', '');
+        }
         optionElements.forEach((element, index) => {
           if (compact) browseOptions.append(element);
           else optionSlots[index].after(element);
         });
+        document.querySelectorAll('#video-grid .video-details').forEach(panel => {
+          if (!compact && panel.hasAttribute('popover') && panel.matches(':popover-open')) panel.hidePopover();
+          panel.toggleAttribute('popover', compact);
+        });
         browseTab.classList.toggle('browse-compact', compact);
-        browseOptionsTrigger.hidden = !compact;
+        browseTab.classList.toggle('browse-side-options', sideOptions);
+        browseOptionsTrigger.hidden = !compact || sideOptions;
       }
       document.addEventListener('uav:appearance', syncBrowseOptions);
+      wideBrowse.addEventListener('change', syncBrowseOptions);
       syncBrowseOptions();
     });
 
