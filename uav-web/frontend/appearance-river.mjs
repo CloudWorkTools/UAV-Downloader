@@ -1,6 +1,9 @@
-export function paintRiverSurface({reflections, ripples, screen, sampleRiver, shoreline, project, trees}) {
-  reflections.clear();
-  ripples.clear();
+import { Graphics } from './vendor/pixi.min.mjs';
+
+export function paintRiverSurface({water, screen, sampleRiver, shoreline, project, trees}) {
+  const reflections = [];
+  const glints = [];
+  const waves = [];
   const mobile = screen.width < 640;
 
   for (const [index, tree] of trees.entries()) {
@@ -18,6 +21,11 @@ export function paintRiverSurface({reflections, ripples, screen, sampleRiver, sh
       const canopy = Math.max(0, (t - .18) / .82);
       return tree.broadleaf ? Math.sin(canopy * Math.PI) ** .72 : (1 - canopy) * (t < .18 ? .08 : 1);
     };
+    const reflection = new Graphics();
+    reflection.pivot.set(reflectedX, base.y);
+    reflection.position.copyFrom(reflection.pivot);
+    water.addChild(reflection);
+    reflections.push({graphic: reflection, x: tree.x, z: tree.z, phase: index * 1.71});
     const bands = 8;
     for (let band = 0; band < bands; band++) {
       const start = band / bands;
@@ -28,7 +36,7 @@ export function paintRiverSurface({reflections, ripples, screen, sampleRiver, sh
         x: drift(t) + side * Math.max(.5, width * profile(t)) * taper,
         y: base.y + height * t,
       });
-      reflections.poly([point(start, -1, .76), point(top, 1, 1.04),
+      reflection.poly([point(start, -1, .76), point(top, 1, 1.04),
         point(end, 1, .82), point(end, -1, 1.11)])
         .fill({color: tree.color, alpha: .25 - .12 * start});
     }
@@ -36,35 +44,54 @@ export function paintRiverSurface({reflections, ripples, screen, sampleRiver, sh
 
   const count = mobile ? 14 : 27;
   for (let i = 0; i < count; i++) {
-    const z = -1.7 + (i * 7.13 % 12.5);
-    const bank = sampleRiver(z);
-    const offset = Math.sin(i * 12.7) * .65;
-    const x = bank.x + bank.half * offset;
-    const center = project(screen, x, 0, z);
-    const edge = project(screen, x + bank.half * (.08 + .068 * (i % 3)), 0, z);
-    const width = Math.abs(edge.x - center.x);
-    const rise = Math.max(.5, width * .09);
-    ripples.moveTo(center.x - width, center.y)
-      .quadraticCurveTo(center.x - width * .15, center.y - rise, center.x + width, center.y + rise * .2)
-      .stroke({width: Math.max(.65, width * .029), color: 0x8baeb0, alpha: .19, cap: 'round'});
-    if (i % 7 === 0) {
-      ripples.moveTo(center.x - width * .55, center.y + rise * 1.4)
-        .quadraticCurveTo(center.x, center.y + rise * 2.3, center.x + width * .45, center.y + rise * 1.5)
-        .stroke({width: .7, color: 0x8baeb0, alpha: .14, cap: 'round'});
-    }
+    const graphic = new Graphics().moveTo(-1, 0).quadraticCurveTo(-.15, -.09, 1, .018)
+      .stroke({width: .035, color: 0x9abfc0, alpha: .38, cap: 'round'});
+    water.addChild(graphic);
+    glints.push({graphic, phase: i * .618 % 1, offset: Math.sin(i * 12.7) * .61,
+      width: .09 + .051 * (i % 4), speed: .041 + .006 * (i % 5)});
   }
+
   const rings = mobile ? [[-.42, -.22]] : [[-1.46, .18], [-.42, -.22], [1.35, .28], [5.2, -.19]];
-  for (const [z, offset] of rings) {
+  for (const [index, [z, offset]] of rings.entries()) {
     const bank = sampleRiver(z);
-    const {x, y} = project(screen, bank.x + bank.half * offset, 0, z);
+    const worldX = bank.x + bank.half * offset;
+    const {x, y} = project(screen, worldX, 0, z);
     const width = (project(screen, bank.x + bank.half * .16, 0, z).x - project(screen, bank.x, 0, z).x);
-    for (const [scale, alpha] of [[.62, .28], [1, .19], [1.42, .12]]) {
-      const radius = width * scale;
+    for (const [i, phase] of [0, .33, .67].entries()) {
+      const graphic = new Graphics();
+      water.addChild(graphic);
+      waves.push({graphic, x, y, z, worldX, phase: phase + index * .23});
+      const radius = width * (1 + i * .08);
       const rise = radius * .145;
-      ripples.moveTo(x - radius, y).quadraticCurveTo(x - radius * .08, y - rise * 1.9, x + radius * .73, y - rise * .44)
-        .moveTo(x - radius * .59, y + rise * .72).quadraticCurveTo(x + radius * .42, y + rise * 1.6, x + radius, y + rise * .12)
-        .stroke({width: Math.max(.8, width * .035), color: 0x9bbeba, alpha, cap: 'round'});
+      graphic.moveTo(-radius, 0).quadraticCurveTo(-radius * .08, -rise * 1.9, radius * .73, -rise * .44)
+        .moveTo(-radius * .59, rise * .72).quadraticCurveTo(radius * .42, rise * 1.6, radius, rise * .12)
+        .stroke({width: Math.max(.8, width * .035), color: 0x9bbeba, cap: 'round'});
     }
   }
 
+  return (time, windAt) => {
+    for (const {graphic, x, z, phase} of reflections) {
+      const wind = windAt(time - .42, x, z);
+      graphic.skew.x = -wind * .086 + Math.sin(time * 1.84 + phase) * .038;
+    }
+    for (const {graphic, phase, offset, width, speed} of glints) {
+      const age = (phase + time * speed) % 1;
+      const z = 11 - age * 12.85;
+      const bank = sampleRiver(z);
+      const wind = windAt(time, bank.x, z);
+      const x = bank.x + bank.half * offset;
+      const position = project(screen, x, 0, z);
+      const span = project(screen, x + bank.half * width, 0, z).x - position.x;
+      graphic.position.copyFrom(position);
+      graphic.scale.set(span * (1 + wind * .24), Math.max(15, span) * (.92 + wind * .38));
+      graphic.alpha = (.52 + wind * .43) * Math.min(1, age * 9, (1 - age) * 10);
+    }
+    for (const {graphic, x, y, z, worldX, phase} of waves) {
+      const age = (phase + time * .45) % 1;
+      const wind = windAt(time, worldX, z);
+      graphic.position.set(x + age * 5 * wind, y + age * 3);
+      graphic.scale.set(.42 + age * 1.12, .40 + age * .95);
+      graphic.alpha = .32 * Math.sin(age * Math.PI) * (1 - age * .60);
+    }
+  };
 }
