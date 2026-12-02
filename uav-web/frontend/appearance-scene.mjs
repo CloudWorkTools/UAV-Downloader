@@ -15,8 +15,11 @@ const river = [
   {z: 11, x: .27, half: .125},
   {z:  7, x: .065, half: .19},
   {z:  4, x: -.19, half: .22},
-  {z:  1, x: -.11, half: .29},
-  {z: -2, x: .10, half: .34},
+  {z:   1.0, x: -.11, half: .29},
+  {z:  -.15, x: -.10, half: .385},
+  {z:   -.9, x: .012, half: .343},
+  {z: -1.48, x: -.026, half: .30},
+  {z:  -2.0, x: .06, half: .34},
 ];
 
 function project({width, height}, x, y, z) {
@@ -208,12 +211,13 @@ function paintLandscape(land, water, screen) {
   const trailWidth = bank => .022 + .009 * Math.sin(bank.z * .99 + .8);
   ribbon(bank => trailCenter(bank) - trailWidth(bank), bank => trailCenter(bank) + trailWidth(bank), 0x2a3b36);
 
-  for (let i = 1; i < river.length; i++) {
-    const far = river[i - 1];
-    const near = river[i];
+  const detailDepths = [20, 15, 11, 7, 4, 1, -2];
+  for (let i = 1; i < detailDepths.length; i++) {
+    const far = detailDepths[i - 1];
+    const near = detailDepths[i];
     for (let row = 1; row <= 6; row++) {
       const depth = row / 7;
-      const z = far.z + (near.z - far.z) * depth;
+      const z = far + (near - far) * depth;
       const {x: center, half} = sampleRiver(z);
       for (let col = -2; col <= 2; col++) {
         const variation = Math.sin(row * 19 + col * 17 + i * 11);
@@ -230,16 +234,16 @@ function paintLandscape(land, water, screen) {
     }
   }
 
-  for (let i = 2; i < river.length; i++) {
-    const far = river[i - 1];
-    const near = river[i];
+  for (let i = 2; i < detailDepths.length; i++) {
+    const far = detailDepths[i - 1];
+    const near = detailDepths[i];
     const count = screen.width < 640 ? 3 : 5;
     for (const side of [-1, 1]) {
       for (let detail = 1; detail <= count; detail++) {
         const variation = Math.sin(i * 22 + detail * 29 + side * 7) * .5 + .5;
         if (variation < .24) continue;
         const distance = (detail + variation * .64 - .32) / (count + 1);
-        const z = far.z + (near.z - far.z) * distance;
+        const z = far + (near - far) * distance;
         const x = shoreline(sampleRiver(z), side) + side * (.004 + .026 * variation);
         if (i > 2 && variation > .59) {
           const start = project(screen, shoreline(sampleRiver(z), side) - side * .019, 0, z);
@@ -254,7 +258,7 @@ function paintLandscape(land, water, screen) {
     }
   }
 
-  for (const {z} of river.slice(0, -1)) {
+  for (const z of detailDepths.slice(0, -1)) {
     const count = screen.width < 640 ? 8 : 14;
     const far = z > 11;
     for (const side of [-1, 1]) {
