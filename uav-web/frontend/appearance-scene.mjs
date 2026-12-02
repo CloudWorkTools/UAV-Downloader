@@ -92,6 +92,62 @@ function paintPine(graphic, screen, x, z, size, light, dark) {
   }
 }
 
+function paintBroadleaf(land, screen, x, z, size, color) {
+  const base = project(screen, x, 0, z);
+  const height = base.y - project(screen, x, size, z).y;
+  const spread = height * .33;
+  land.poly([
+    {x: base.x - spread * .14, y: base.y},
+    {x: base.x - spread * .05, y: base.y - height * .74},
+    {x: base.x + spread * .13, y: base.y - height * .68},
+    {x: base.x + spread * .11, y: base.y},
+  ]).fill(0x3a3b32);
+  for (const [dx, dy, radius, tone] of [[.41, .50, .78, .83], [-.51, .56, .72, .95], [-.05, .74, .90, 1.09]]) {
+    const cx = base.x + dx * spread;
+    const cy = base.y - dy * height;
+    const r = spread * radius;
+    const edge = [
+      {x: cx - r, y: cy + r * .19},
+      {x: cx - r * .69, y: cy - r * .71},
+      {x: cx + r * .13, y: cy - r},
+      {x: cx + r * .78, y: cy - r * .62},
+      {x: cx + r, y: cy + r * .23},
+      {x: cx + r * .45, y: cy + r * .81},
+      {x: cx - r * .45, y: cy + r * .73},
+    ];
+    const core = {x: cx - r * .22, y: cy - r * .11};
+    for (let side = 0; side < edge.length; side++) {
+      triangle(land, core, edge[side], edge[(side + 1) % edge.length],
+        shade(color, tone * (1.12 - side * .065)));
+    }
+  }
+}
+
+function paintBankDetail(land, screen, x, z, variation, bloom) {
+  const base = project(screen, x, 0, z);
+  const radius = Math.min(screen.width * 1.55, screen.height) * (.012 + .012 * variation) * 8 / (8 + z);
+  const px = base.x;
+  const py = base.y;
+  land.ellipse(px + radius * .1, py + radius * .09, radius, radius * .24).fill(0x142527);
+  const peak = {x: px - radius * .17, y: py - radius * .77};
+  const left = {x: px - radius, y: py};
+  const right = {x: px + radius * .87, y: py - radius * .08};
+  const front = {x: px + radius * .27, y: py + radius * .17};
+  triangle(land, left, peak, front, shade(0x52615e, .81 + variation * .19));
+  triangle(land, peak, right, front, 0x35494a);
+
+  for (const lean of [-1, -.26, .54, 1]) {
+    const height = radius * (1.3 - .42 * Math.abs(lean));
+    const tipX = px + radius * (.82 + lean * .62);
+    const tipY = py - height;
+    land.moveTo(px + radius * .78, py).quadraticCurveTo(px + radius * .78, py - height * .47, tipX, tipY)
+      .stroke({width: Math.max(.7, radius * .07), color: 0x647053, alpha: .78});
+    if (bloom && lean !== -.26) {
+      land.circle(tipX, tipY, radius * .12).fill(lean < 0 ? 0xb79778 : 0xa8b5a2);
+    }
+  }
+}
+
 function trailCenter(bank) {
   return bank.x + bank.half + .085;
 }
@@ -146,6 +202,23 @@ function paintLandscape(land, water, screen) {
     }
   }
 
+  for (let i = 2; i < river.length; i++) {
+    const far = river[i - 1];
+    const near = river[i];
+    const count = screen.width < 640 ? 4 : 7;
+    for (let detail = 1; detail <= count; detail++) {
+      const distance = detail / (count + 1);
+      const z = far.z + (near.z - far.z) * distance;
+      const x = far.x + (near.x - far.x) * distance;
+      const half = far.half + (near.half - far.half) * distance;
+      const variation = Math.sin(i * 22 + detail * 29) * .5 + .5;
+      for (const side of [-1, 1]) {
+        paintBankDetail(land, screen, x + side * (half + .011 + .019 * variation), z,
+          variation, i >= 4 && detail % 2 === 0);
+      }
+    }
+  }
+
   for (const {z, x, half} of river.slice(0, -1)) {
     const count = screen.width < 640 ? 8 : 14;
     const far = z > 11;
@@ -153,8 +226,15 @@ function paintLandscape(land, water, screen) {
       for (let i = 0; i < count; i++) {
         const variation = Math.sin(i * 18 + z * 4 + side) * .5 + .5;
         const distance = half + (side > 0 ? .14 : .055) + (i + variation) * .054;
-        paintPine(land, screen, x + side * distance, z - variation * 1.4,
-          .11 + variation * .11, far ? 0x244244 : 0x1a3836, far ? 0x1d383a : 0x132c2c);
+        const treeX = x + side * distance;
+        const treeZ = z - variation * 1.4;
+        if (!far && (i + (side < 0 ? 0 : 2)) % 4 === 1) {
+          const canopy = i % 3 === 1 ? 0x78634a : i % 3 === 2 ? 0x6e5149 : 0x4a6449;
+          paintBroadleaf(land, screen, treeX, treeZ, .14 + variation * .12, canopy);
+        } else {
+          paintPine(land, screen, treeX, treeZ, .11 + variation * .11,
+            far ? 0x244244 : 0x1a3836, far ? 0x1d383a : 0x132c2c);
+        }
       }
     }
   }
