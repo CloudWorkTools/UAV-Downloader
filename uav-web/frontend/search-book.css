@@ -1,31 +1,55 @@
 .search-book-motion { display: none; }
 html[data-ui="new"] .browse-content:has(#search-book.is-search) .browse-results-title { scroll-margin-top: 12px; }
 html[data-ui="new"] #search-book.is-search {
+  --book-fold: linear-gradient(90deg, transparent 46%, #39261944 48.7%, #21191acc 49.9%, #4b3020bb 50.1%, #f4cb8b66 50.8%, transparent 54%);
+  --book-paper: linear-gradient(90deg, #ac895d, #d5bf94 22%, #b99868 48%, #ceb183 53%, #decb9f 79%, #aa875a);
   position: relative;
   isolation: isolate;
   padding: 24px 28px 20px;
-  border: 8px solid #172432;
+  border: 8px solid transparent;
   border-radius: 12px 12px 20px 20px;
   background:
-    repeating-linear-gradient(12deg, #35281b0a 0 1px, transparent 1px 5px),
-    linear-gradient(90deg, transparent 47%, #10162199 49.5%, #0b101acc 50%, #d8bd8755 50.5%, transparent 53%),
-    linear-gradient(90deg, #766c59, #aaa080 47%, #8b8067 50%, #b4a987 53%, #817760);
-  box-shadow: 0 4px 0 #b5a485, 0 7px 0 #574d40, 0 10px 0 #a59477, 0 14px 0 #121d29, 0 22px 30px #05090dbb;
+    var(--book-fold) padding-box,
+    radial-gradient(ellipse at 4% 7%, #79502a66, transparent 24%) padding-box,
+    radial-gradient(ellipse at 91% 94%, #79502a62, transparent 27%) padding-box,
+    radial-gradient(ellipse at 32% 91%, #98673230, transparent 21%) padding-box,
+    repeating-linear-gradient(13deg, #54392013 0 1px, transparent 1px 6px) padding-box,
+    repeating-linear-gradient(102deg, #fff0c916 0 1px, transparent 1px 4px) padding-box,
+    var(--book-paper) padding-box,
+    repeating-linear-gradient(0deg, #8ca1a83d 0 1px, transparent 1px 3px) border-box,
+    repeating-linear-gradient(90deg, #060f1b4f 0 1px, transparent 1px 3px) border-box,
+    linear-gradient(135deg, #546472, #253949 17%, #182731 70%, #42505b) border-box;
+  box-shadow:
+    inset 0 0 0 1px #b18c62,
+    0 -1px 0 2px #14212c,
+    0 3px 0 1px #dfc38f,
+    0 6px 0 1px #8e6943,
+    0 9px 0 1px #c8a677,
+    0 12px 0 1px #a3855c,
+    0 16px 0 2px #18252f,
+    0 18px 0 2px #775a3e,
+    0 25px 30px #05090dbb;
 }
 html[data-ui="new"] #search-book.is-search::before {
   content: "";
   position: absolute;
   inset: 9px;
-  border: 1px solid #dfc59188;
+  border: 1px solid #79553280;
   border-radius: 4px 4px 12px 12px;
+  box-shadow: inset 0 0 0 2px #eac99264, inset 0 0 22px #51301628;
+  background:
+    linear-gradient(132deg, #774e3070, transparent 68%) top left / 40px 34px no-repeat,
+    linear-gradient(228deg, #7956305c, transparent 68%) top right / 37px 35px no-repeat,
+    linear-gradient(312deg, #71503373, transparent 70%) bottom right / 44px 37px no-repeat,
+    linear-gradient(48deg, #6a442d65, transparent 70%) bottom left / 42px 33px no-repeat;
   pointer-events: none;
 }
 html[data-ui="new"] #search-book.is-search::after {
   content: "";
   position: absolute;
-  inset: 14px auto 18px -7px;
+  inset: 14px auto 18px -8px;
   width: 6px;
-  background: repeating-linear-gradient(180deg, transparent 0 38px, #a16b56 38px 40px, #53384a 40px 42px, transparent 42px 68px);
+  background: repeating-linear-gradient(176deg, transparent 0 38px, #c99b6c 38px 40px, #87574b 40px 42px, #352531 42px 43px, transparent 43px 68px);
   pointer-events: none;
 }
 html[data-ui="new"] #search-book.is-search #video-grid {
@@ -41,7 +65,7 @@ html[data-ui="new"] #search-book.is-search :is(#video-grid > :not(article), #bro
   padding: 24px 16px;
   border: 1px solid #8b7451;
   border-radius: 6px;
-  background: #d0bf9b;
+  background: linear-gradient(144deg, #e0cba1, #c5aa82);
   color: #251f1a;
 }
 html[data-ui="new"] #search-book.is-search #video-grid > .text-rose-400 { color: #681c22; }
@@ -97,7 +121,9 @@ html[data-ui="new"] #search-book.is-search .search-book-leaf {
   inset: 8px 8px 8px 50%;
   max-height: 66vh;
   opacity: 0;
-  background: linear-gradient(90deg, #554938, #c4b38d 12%, #9c8b6c);
+  background:
+    repeating-linear-gradient(13deg, #57372520 0 1px, transparent 1px 5px),
+    linear-gradient(90deg, #705039, #d7bc8e 14%, #b89a6c 88%, #876b48);
   transform-origin: left center;
 }
 @media (max-width: 1179px) {
@@ -108,11 +134,10 @@ html[data-ui="new"] #search-book.is-search .search-book-leaf {
 }
 @media (max-width: 639px) {
   html[data-ui="new"] #search-book.is-search {
+    --book-fold: linear-gradient(90deg, #4d301e90, transparent 14%, transparent 92%, #69451e33);
+    --book-paper: linear-gradient(90deg, #b38d5c, #d5b884 18%, #dfc99c 72%, #ad8959);
     padding: 18px 15px 16px 19px;
     border-left-width: 12px;
-    background:
-      repeating-linear-gradient(12deg, #35281b0a 0 1px, transparent 1px 5px),
-      linear-gradient(90deg, #514b40, #a99d7d 12%, #b8ab89 75%, #81745c);
   }
   html[data-ui="new"] #search-book.is-search #video-grid { grid-template-columns: minmax(0, 1fr); }
   html[data-ui="new"] #search-book.is-search #video-grid > article:nth-child(n) { grid-column: 1; }
