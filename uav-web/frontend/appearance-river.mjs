@@ -58,7 +58,7 @@ export function paintRiverSurface({water, screen, sampleRiver, shoreline, projec
       width: .09 + .051 * (i % 4), speed: .035 + .025 * (1 - Math.abs(offset))});
   }
 
-  const disturbances = mobile ? [[-.42, -.68], [7, .67]]
+  const disturbances = mobile ? [[.66, -.45], [7, .30]]
     : [[-1.46, .69], [-.42, -.68], [1.35, .70], [5.2, -.67]];
   for (const [index, [z, offset]] of disturbances.entries()) {
     const bank = sampleRiver(z);
@@ -87,14 +87,14 @@ export function paintRiverSurface({water, screen, sampleRiver, shoreline, projec
       const nextBank = sampleRiver(bank.z - .12);
       const ahead = project(screen, nextBank.x + nextBank.half * offset, 0, nextBank.z);
       const angle = Math.atan2(ahead.y - position.y, ahead.x - position.x);
-      const length = width * (.7 + age * 1.8);
+      const length = width * (.56 + age * 1.18);
       const fade = Math.sin(age * Math.PI) * (1 - age * .55);
       graphic.x = position.x;
       graphic.y = position.y;
       graphic.rotation = angle;
       graphic.scaleX = length / textures.wake.width;
-      graphic.scaleY = Math.max(2.4, width * (.27 + age * .24)) / textures.wake.height;
-      graphic.alpha = (mobile ? .52 : .46) * fade;
+      graphic.scaleY = Math.max(3, width * (.40 + age * .38)) / textures.wake.height;
+      graphic.alpha = (mobile ? .75 : .55) * fade;
       activeWakes.push({x: position.x, y: position.y, radius: Math.max(10, length), fade, phase: age * Math.PI * 4});
     }
 
@@ -120,8 +120,9 @@ export function paintRiverSurface({water, screen, sampleRiver, shoreline, projec
       const span = project(screen, x + bank.half * width, 0, z).x - position.x;
       graphic.x = position.x;
       graphic.y = position.y;
-      graphic.rotation = Math.atan2(ahead.y - position.y, ahead.x - position.x);
-      graphic.scaleX = span * (1 + wind * .16) * 1.2 / textures.glint.width;
+      const crossAngle = (offset > 0 ? .78 : -.88) + .18 * Math.sin(time * .64 + phase * 14);
+      graphic.rotation = Math.atan2(ahead.y - position.y, ahead.x - position.x) + crossAngle;
+      graphic.scaleX = span * (.34 + phase * .40 + wind * .12) / textures.glint.width;
       graphic.scaleY = Math.max(2, span * .08) / textures.glint.height;
       graphic.alpha = (.24 + wind * .12) * Math.min(1, age * 9, (1 - age) * 10);
     }
@@ -161,15 +162,15 @@ export function createRiverTextures() {
     const [x, y, c1x, c1y, c2x, c2y, endX, endY] = points;
     const gradient = context.createLinearGradient(x, y, endX, endY);
     gradient.addColorStop(0, 'rgba(255,255,255,0)');
-    gradient.addColorStop(.16, `rgba(255,255,255,${index === 2 ? .15 : .34})`);
-    gradient.addColorStop(.31, 'rgba(255,255,255,.19)');
+    gradient.addColorStop(.16, `rgba(255,255,255,${index === 2 ? .22 : .60})`);
+    gradient.addColorStop(.31, 'rgba(255,255,255,.36)');
     gradient.addColorStop(.37, 'rgba(255,255,255,.05)');
-    gradient.addColorStop(.44, 'rgba(255,255,255,.18)');
+    gradient.addColorStop(.44, 'rgba(255,255,255,.32)');
     gradient.addColorStop(.56, 'rgba(255,255,255,.20)');
     gradient.addColorStop(.76, 'rgba(255,255,255,.08)');
     gradient.addColorStop(1, 'rgba(255,255,255,0)');
     context.strokeStyle = gradient;
-    context.lineWidth = index === 2 ? 3 : 5;
+    context.lineWidth = index === 2 ? 3 : 7;
     context.beginPath();
     context.moveTo(x, y);
     context.bezierCurveTo(c1x, c1y, c2x, c2y, endX, endY);
