@@ -260,31 +260,43 @@ body:has(#tab-browse.browse-compact:not(.hidden)) .workspace-scroll {
   #tab-browse.browse-compact #search-book .video-card > :nth-child(2) { padding: 8px; }
 }
 @media (max-width: 639px) {
-  #tab-browse.browse-compact #search-book { padding: 10px 12px 9px 15px; }
+  #tab-browse.browse-compact .browse-content > #search-book {
+    margin-top: 4px;
+    padding: 8px 10px 8px 13px;
+  }
   #tab-browse.browse-compact #search-book #video-grid { gap: 8px; }
   #tab-browse.browse-compact #search-book #video-grid .video-card {
     display: grid;
-    grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
-    gap: 4px 8px;
-    padding: 5px;
     align-items: start;
+    grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+    gap: 2px 7px;
+    padding: 4px;
   }
   #tab-browse.browse-compact #search-book #video-grid .video-card > :first-child {
     margin: 0;
-    height: 78px;
     aspect-ratio: auto;
+    grid-column: 1;
+    grid-row: 1 / 4;
+    align-self: stretch;
+    height: auto;
   }
   #tab-browse.browse-compact #search-book .video-card > :first-child > span { bottom: 1px; }
   #tab-browse.browse-compact #search-book .video-card > :nth-child(2) { display: contents; }
-  #tab-browse.browse-compact #search-book .video-card h3 { align-self: center; }
-  #tab-browse.browse-compact #search-book .video-details {
-    grid-column: 1 / -1;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
+  #tab-browse.browse-compact #search-book .video-card img { position: absolute; inset: 0; }
+  #tab-browse.browse-compact #search-book .video-card h3 { grid-area: 1 / 2; }
+  #tab-browse.browse-compact #search-book .video-details { display: contents; }
+  #tab-browse.browse-compact #search-book .video-details > span { grid-area: 2 / 2; }
+  #tab-browse.browse-compact #search-book .video-actions {
+    grid-area: 3 / 2;
+    flex-wrap: nowrap;
     gap: 4px;
-    margin: 0;
   }
-  #tab-browse.browse-compact #search-book .video-actions { gap: 4px; }
+  #tab-browse.browse-compact #search-book .video-actions :is(a, button) {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 3px;
+    font-size: 11px;
+    line-height: 1.2;
+    text-align: center;
+  }
 }

@@ -166,7 +166,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "8163c1b5a14483e390e2dfc8e8498dbf"
+      "md5": "9051d8cd1a5a7cbd64306356fbc07472"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -293,7 +293,7 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "81f74867880046cf86e871658127a96d"
+      "md5": "42044d0ba340b518929025dee79ff961"
     },
     {
       "path": "uav-web/frontend/appearance.js",
@@ -371,7 +371,7 @@
     {
       "path": "uav-web/frontend/search-book.css",
       "kind": "file",
-      "md5": "ec70e629da9ba0a7fdbbadb91a089b11"
+      "md5": "6f431eecedeb5f099fceb464b9e8d91d"
     },
     {
       "path": "uav-web/frontend/book-paper.webp",
