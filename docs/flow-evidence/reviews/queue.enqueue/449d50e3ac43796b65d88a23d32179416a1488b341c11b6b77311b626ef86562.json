@@ -1,0 +1,30 @@
+{
+  "feature": "queue.enqueue",
+  "fingerprint": "449d50e3ac43796b65d88a23d32179416a1488b341c11b6b77311b626ef86562",
+  "reviewer": "Codex 獨立審查代理 /root/capacity_flow_review",
+  "verdict": "pass",
+  "findings": [],
+  "newly_read_paths": [
+    "docs/flow-manifest.json",
+    "docs/flows/README.md",
+    "uav-web/frontend/appearance.css"
+  ],
+  "evidence": [
+    "獨立對照上一版 be5e2c5e3f5678c4aa6d16056b0b2f1bc3b98ba9 與本次候選 ede23f5bf1969b5423cbe641784e5efd0f6aab35 的完整 git diff。只有外觀 CSS、兩份流程文件和 CSS 摘要值變動。",
+    "加入佇列、去重及持久化映射或輸入無增量差異。"
+  ],
+  "limitations": [
+    "納入佇列、持久化和去重沿用已驗證的基線與候選回歸。"
+  ],
+  "reused_evidence": [
+    {
+      "path": "/tmp/uav-ui-capacity.DDNzp1/independent-flow.json",
+      "candidate": "be5e2c5e3f5678c4aa6d16056b0b2f1bc3b98ba9",
+      "fingerprint": "f7e47a9d0656e176ff1d32812600cbe0e496f1c36875d906720aefee1f52bee3",
+      "reason": "同一位獨立審查者延續上一版本，核對實際增量差異後沿用未變的流程及驗證結果。"
+    },
+    "docs/flow-evidence/reviews/queue.enqueue/562d1da6f08955e3f16501febfcdd2bf7b997858f3d1fa243c0c1b471d2b41a3.json"
+  ],
+  "additional_reads": [],
+  "token_usage": "unavailable"
+}

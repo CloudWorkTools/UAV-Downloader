@@ -23,10 +23,10 @@ impl WsHub {
             loop {
                 // Poll tasks every 1 second
                 match client.get_tasks().await {
-                    Ok(tasks) => {
+                    Ok(tasks) if tasks["tasks"].is_array() => {
                         let msg = json!({
                             "type": "tasks",
-                            "data": tasks.get("tasks").unwrap_or(&json!([]))
+                            "data": tasks["tasks"]
                         });
                         let _ = self.tx.send(msg.to_string());
                         let activity = json!({"type": "activity", "data": {
@@ -35,8 +35,8 @@ impl WsHub {
                         }});
                         let _ = self.tx.send(activity.to_string());
                     }
-                    Err(e) => {
-                        debug!("Poll tasks failed (daemon reconnecting?): {}", e);
+                    result => {
+                        debug!("Task snapshot unavailable (daemon reconnecting?): {:?}", result.err());
                         let msg = json!({
                             "type": "daemon_status",
                             "connected": false

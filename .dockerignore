@@ -5,6 +5,8 @@
 tests
 build
 dist
+**/node_modules
+uav-web/frontend/vendor
 *.exe
 *.spec
 *.version

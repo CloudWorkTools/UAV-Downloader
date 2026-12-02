@@ -174,6 +174,9 @@
     }
   </style>
   <link rel="stylesheet" href="/mobile-actions.css">
+  <link rel="stylesheet" href="/appearance.css">
+  <script src="/appearance.js"></script>
+  <link rel="stylesheet" href="/queue-summary.css">
   <script src="/mobile-actions.js" defer></script>
 </head>
 <body data-current-tab="browse" class="bg-[#121217] text-gray-100 min-h-screen flex flex-col font-sans selection:bg-brand-500 selection:text-white">
@@ -185,7 +188,7 @@
         <img src="/brand-icon.svg" alt="" width="40" height="40" class="w-10 h-10 shrink-0">
         <div class="shrink-0">
           <p class="font-bold text-lg tracking-wider text-white leading-tight">影匣</p>
-          <p class="text-[11px] text-gray-400 mt-0.5">影片搜尋與下載</p>
+          <p class="app-brand-description text-[11px] text-gray-400 mt-0.5">影片搜尋與下載</p>
         </div>
         <span id="daemon-status-badge" class="ml-3 px-2 py-0.5 text-xs rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> 連線正常
@@ -193,7 +196,7 @@
       </div>
 
       <!-- Navigation Tabs -->
-      <nav aria-label="主導覽" class="order-last lg:order-none w-full lg:w-auto min-w-0 whitespace-nowrap flex items-center gap-1 lg:gap-2">
+      <nav aria-label="主導覽" class="app-navigation order-last lg:order-none w-full lg:w-auto min-w-0 whitespace-nowrap flex items-center gap-1 lg:gap-2">
         <button onclick="switchTab('browse')" id="tab-btn-browse" aria-current="page" class="tab-btn h-10 shrink-0 px-3.5 rounded-lg text-sm font-medium transition bg-brand-600 text-white shadow-sm shadow-brand-600/30">
           瀏覽
         </button>
@@ -218,6 +221,11 @@
         </details>
       </nav>
 
+      <fieldset class="appearance-selector" aria-label="介面外觀">
+        <label><input type="radio" name="appearance" value="classic" checked>經典介面</label>
+        <label><input type="radio" name="appearance" value="new">新版介面</label>
+      </fieldset>
+
       <!-- Quick Download URL Button -->
       <button onclick="openQuickDownloadModal()" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[#282832] hover:bg-[#343442] border border-[#3e3e4e] rounded-lg text-gray-200 transition">
         貼上網址
@@ -225,7 +233,7 @@
     </div>
   </header>
 
-  <!-- Main Content Container -->
+  <div class="workspace-scroll flex-1 flex min-w-0 flex-col">
   <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6">
 
 
@@ -278,6 +286,13 @@
             </div>
           </div>
           <p id="search-warning" role="status" class="text-sm text-amber-400 empty:hidden"></p>
+  <div id="selection-bar" class="hidden fixed z-40" aria-label="已選影片操作">
+    <div class="selection-inner">
+      <span class="text-sm font-semibold text-white" role="status">已選 <span id="selected-count" class="text-brand-500">0</span> 部</span>
+      <button id="browse-clear-mobile" onclick="selection.clear()" class="rounded-lg text-sm text-gray-300 hover:text-white">清除</button>
+      <button id="browse-download-action" onclick="selection.download()" class="px-4 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-lg">下載已選</button>
+    </div>
+  </div>
       <!-- Video Grid -->
       <div id="video-grid" class="grid gap-4">
         <!-- Cards injected dynamically -->
@@ -390,7 +405,7 @@
     <section id="tab-queue" class="tab-content hidden space-y-6">
       <div class="queue-toolbar">
         <div class="flex items-center gap-2">
-          <h2 id="queue-title" class="workbench-title min-w-0 flex-1 text-white">下載佇列</h2>
+          <h2 id="queue-title" tabindex="-1" class="workbench-title min-w-0 flex-1 text-white">下載佇列</h2>
           <button id="queue-selection-mode" onclick="taskSelection.toggleMode()" disabled class="h-11 px-3 text-xs rounded-lg bg-[#282832] border border-[#3e3e4e] disabled:opacity-40">選取</button>
           <button id="queue-add-mobile" onclick="openQuickDownloadModal()" class="h-11 px-3 text-xs whitespace-nowrap rounded-lg bg-brand-600 text-white">＋ 新增</button>
           <details id="queue-more-mobile" class="relative">
@@ -469,6 +484,24 @@
       </dialog>
       <p id="queue-action-status" role="status" class="text-sm text-gray-300 whitespace-pre-line"></p>
       <p id="destination-test-status" role="status" class="text-sm text-gray-400"></p>
+      <section id="queue-summary" class="queue-summary" aria-labelledby="queue-summary-title" hidden>
+        <div class="queue-summary-head">
+          <h3 id="queue-summary-title">任務摘要</h3>
+          <button id="queue-summary-view" type="button">查看 3D 摘要</button>
+        </div>
+        <p class="queue-summary-connection" role="status">等待任務資料</p>
+        <div class="queue-summary-counts" role="group" aria-label="依任務狀態篩選">
+          <button type="button" data-queue-group="active" aria-pressed="false"><strong>0</strong><span>下載中</span></button>
+          <button type="button" data-queue-group="waiting" aria-pressed="false"><strong>0</strong><span>等待與暫停</span></button>
+          <button type="button" data-queue-group="completed" aria-pressed="false"><strong>0</strong><span>已完成</span></button>
+          <button type="button" data-queue-group="failed" aria-pressed="false"><strong>0</strong><span>失敗</span></button>
+        </div>
+        <div class="queue-summary-chart" aria-hidden="true" hidden></div>
+        <p class="queue-summary-message" role="status"></p>
+      </section>
+      <div id="queue-summary-filter" class="queue-summary-filter" hidden>
+        <span role="status"></span><button type="button">顯示全部</button>
+      </div>
       <!-- Tasks List Table / Cards -->
       <div id="tasks-container" class="space-y-2">
         <!-- Injected dynamically -->
@@ -703,7 +736,6 @@
         </div>
       </div>
     </section>
-
   </main>
 
   <footer class="max-w-7xl w-full min-w-0 mx-auto px-4 sm:px-6 pb-4" aria-label="後端工作狀態">
@@ -713,6 +745,7 @@
       <div id="backend-work-list" class="backend-work-list text-xs text-gray-300">等待後端回報工作狀態</div>
     </details>
   </footer>
+  </div>
 
   <!-- Quick Download Modal -->
   <div id="quick-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
@@ -727,15 +760,6 @@
         <button onclick="closeQuickDownloadModal()" class="px-4 py-2 bg-[#282832] text-gray-300 rounded-lg text-sm">取消</button>
         <button onclick="submitModalUrls()" class="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white font-medium rounded-lg text-sm shadow-md">開始下載</button>
       </div>
-    </div>
-  </div>
-
-  <!-- Bottom Floating Selection Bar -->
-  <div id="selection-bar" class="hidden fixed z-40" aria-label="已選影片操作">
-    <div class="selection-inner">
-      <span class="text-sm font-semibold text-white" role="status">已選 <span id="selected-count" class="text-brand-500">0</span> 部</span>
-      <button id="browse-clear-mobile" onclick="selection.clear()" class="rounded-lg text-sm text-gray-300 hover:text-white">清除</button>
-      <button id="browse-download-action" onclick="selection.download()" class="px-4 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-lg">下載已選</button>
     </div>
   </div>
 
@@ -856,11 +880,21 @@
   <script src="/category-browser.js"></script>
   <script src="/subtitle-settings.js"></script>
   <script src="/subtitle-tasks.js"></script>
+  <script src="/queue-summary.js"></script>
 
   <!-- Client-side Logic -->
   <script>
     let currentSite = 'JableTV';
     let latestDownloadTasks = [];
+    const queueSummary = window.createQueueSummary?.({
+      panel: document.getElementById('queue-summary'),
+      tab: document.getElementById('tab-queue'),
+      filterBar: document.getElementById('queue-summary-filter'),
+      onFilterChange: () => {
+        document.querySelectorAll('#tasks-container details[open]').forEach(menu => { menu.open = false; });
+        renderTasks(latestDownloadTasks);
+      },
+    });
     let backendActivity = {activities: []};
     let browseLoading = false;
     let currentPage = 1;
@@ -890,29 +924,35 @@
       const wsUrl = `${protocol}//${window.location.host}/ws`;
       ws = new WebSocket(wsUrl);
 
-      ws.onopen = () => {
-        document.getElementById('daemon-status-badge').innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> 連線正常';
-      };
+      const daemonBadge = document.getElementById('daemon-status-badge');
 
       ws.onmessage = (event) => {
         try {
           const msg = JSON.parse(event.data);
-          if (msg.type === 'tasks') {
-            renderTasks(msg.data);
+          if (msg.type === 'tasks' && Array.isArray(msg.data)) {
+            if (daemonBadge.dataset.connection !== 'online') {
+              daemonBadge.dataset.connection = 'online';
+              daemonBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> 連線正常';
+            }
+            renderTasks(msg.data, true);
           } else if (msg.type === 'activity') {
             renderBackendActivity(msg.data);
           } else if (msg.type === 'daemon_status' && !msg.connected) {
+            queueSummary?.setConnection(false);
             document.getElementById('backend-last-update').textContent = '後端重新連線中，畫面保留最後回報狀態';
             document.getElementById('backend-summary-preview').textContent = '後端重新連線中，保留最後回報狀態';
-            document.getElementById('daemon-status-badge').innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> 守護進程重新連線中...';
+            daemonBadge.dataset.connection = 'offline';
+            daemonBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> 守護進程重新連線中...';
           }
         } catch (e) {}
       };
 
       ws.onclose = () => {
+        queueSummary?.setConnection(false);
         document.getElementById('backend-last-update').textContent = '連線中斷，畫面保留最後回報狀態';
         document.getElementById('backend-summary-preview').textContent = '連線中斷，保留最後回報狀態';
-        document.getElementById('daemon-status-badge').innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> 連線中斷，重試中...';
+        daemonBadge.dataset.connection = 'offline';
+        daemonBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> 連線中斷，重試中...';
         setTimeout(initWebSocket, 2000);
       };
     }
@@ -1107,6 +1147,7 @@
         activeBtn.classList.remove('text-gray-400', 'hover:text-white', 'hover:bg-[#282832]');
       }
       document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+      queueSummary?.syncVisibility();
 
       if (tabId === 'queue') { NasSettings.refreshSpace(); refreshStaging(); }
       if (tabId === 'history') loadHistory();
@@ -1476,9 +1517,10 @@
       return `<ol role="list" aria-label="任務流程" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-400">${steps.map((step, index) => `<li class="rounded px-1.5 py-0.5${index === current ? ' bg-sky-500/10 text-sky-300 font-medium' : ''}"${index === current ? ' aria-current="step"' : ''}>${index + 1}. ${step}${index === current && task.status !== 'completed' ? '（目前）' : ''}</li>`).join('')}</ol>`;
     }
 
-    function renderTasks(tasks) {
+    function renderTasks(tasks, fromSocket = false) {
       const container = document.getElementById('tasks-container');
       latestDownloadTasks = tasks;
+      queueSummary?.setTasks(tasks, fromSocket);
       if (!document.getElementById('staging-panel').hidden) showStagingTasks();
       const stagingSummary = tasks
         .filter(task => task.staging_dir && ((task.phase || '').startsWith('等待暫存空間') ||
@@ -1497,7 +1539,6 @@
       const priority = {downloading: 0, preparing: 1, uploading: 1, subtitles: 1, publishing: 1, pausing: 1, cancelling: 1, merging: 1, pending: 2, paused: 3};
       tasks = [...tasks]
         .sort((a, b) => (priority[a.status] ?? 4) - (priority[b.status] ?? 4));
-      taskSelection.setTasks(tasks);
       const safe = value => String(value || '').replace(/[&<>"']/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
       const badge = document.getElementById('queue-badge');
       const activeCount = tasks.filter(t => priority[t.status] < 2).length;
@@ -1509,8 +1550,12 @@
         badge.classList.add('hidden');
       }
 
+      const visibleTasks = queueSummary?.visibleTasks(tasks) ?? tasks;
+      taskSelection.setTasks(tasks, visibleTasks);
+      tasks = visibleTasks;
       if (!tasks.length) {
-        container.innerHTML = '<div class="py-16 text-center text-gray-500 bg-[#1a1a22] rounded-xl border border-[#2e2e3a]">目前沒有下載任務</div>';
+        const empty = queueSummary?.filtered ? '目前沒有符合篩選條件的任務' : '目前沒有下載任務';
+        container.innerHTML = `<div class="py-16 text-center text-gray-500 bg-[#1a1a22] rounded-xl border border-[#2e2e3a]">${empty}</div>`;
         return;
       }
 
@@ -1568,15 +1613,15 @@
         }
 
         return `
-          <div class="bg-[#1a1a22] px-3 py-2 rounded-lg border border-[#2e2e3a] space-y-1.5">
-            <div class="flex flex-wrap sm:flex-nowrap justify-between items-center gap-2">
+          <div class="queue-task-row bg-[#1a1a22] px-3 py-2 rounded-lg border border-[#2e2e3a] space-y-1.5">
+            <div class="queue-task-main flex flex-wrap sm:flex-nowrap justify-between items-center gap-2">
               <input type="checkbox" data-task-id="${t.task_id}" aria-label="選取 ${safe(t.name || t.url)}" onchange="taskSelection.toggle('${t.task_id}', this.checked)" ${taskSelection.has(t.task_id) ? 'checked' : ''} class="mt-1 w-4 h-4 shrink-0 accent-brand-600">
               <div class="flex-1 min-w-0 flex items-center gap-2">
                 <h4 title="${safe(downloadInfo)}" class="min-w-0 flex-1 text-sm font-semibold text-white truncate">${safe(t.name || t.url)}</h4>
                 ${/^https?:\/\//i.test(t.url || '') ? `<a href="${safe(t.url)}" target="_blank" rel="noopener noreferrer" class="shrink-0 text-xs px-2 py-1 bg-[#282832] hover:bg-brand-600 hover:text-white rounded border border-[#3e3e4e] transition text-gray-200" aria-label="開啟原片：${safe(t.name || t.url)}（另開分頁）">原片連結 ↗</a>` : ''}
                 <span class="relative inline-block group shrink-0"><button type="button" aria-label="${safe(downloadInfo)}" class="text-xs text-brand-500 px-1" title="下載資訊">ⓘ</button><span role="tooltip" class="task-info-popup hidden group-hover:block group-focus-within:block absolute left-0 top-full mt-1 z-50 w-72 max-w-[75vw] p-3 bg-[#282832] border border-[#3e3e4e] rounded-lg shadow-xl text-xs text-gray-200 whitespace-pre-wrap break-words">${safe(downloadInfo)}</span></span>
               </div>
-              <div class="w-full sm:w-auto flex flex-wrap justify-end items-center gap-2">
+              <div class="queue-task-actions w-full sm:w-auto flex flex-wrap justify-end items-center gap-2">
                 ${statusBadge}
                 <details class="relative" ontoggle="if (!this.open && this.isConnected) renderTasks(latestDownloadTasks)">
                   <summary class="cursor-pointer px-2 py-1 text-xs text-gray-300 rounded border border-[#3e3e4e]">操作</summary>

@@ -1,0 +1,22 @@
+flowchart TD
+SOURCE["讀取現有任務快照"]
+CAPACITY["本機暫存與 NAS 容量、等待及清理沿用現有查詢與操作"]
+WEB["WebSocket 更新文字及全量任務狀態；篩選只影響可見列與全選範圍"]
+APPEARANCE{"套用瀏覽器保存的外觀；新版且在下載佇列？"}
+CLASSIC["保留目前篩選並關閉圖表；可清除篩選"]
+PIX["在新版 2.5D 面板內以 PixiJS 顯示單列 2D 比例色帶"]
+THREE["使用者開啟 3D 時載入 Three.js"]
+FALLBACK["載入或繪圖失敗時顯示 2D 或文字筆數"]
+TUI["Ink 循序發送 GET /api/download/tasks"]
+READONLY["顯示唯讀清單；連線失敗保留最近一次快照"]
+SOURCE --> WEB
+SOURCE --> TUI
+WEB --> CAPACITY
+WEB --> APPEARANCE
+APPEARANCE -->|否| CLASSIC
+APPEARANCE -->|是| PIX
+PIX -->|開啟 3D| THREE
+PIX -->|失敗| FALLBACK
+THREE -->|失敗| FALLBACK
+THREE -->|返回 2D| PIX
+TUI --> READONLY

@@ -1,0 +1,32 @@
+{
+  "feature": "subtitle.library",
+  "fingerprint": "2337c88844c4b1045895959a2f2dde0035d704529c27a0e9334d7957b25faa2b",
+  "reviewer": "Codex 獨立審查代理 /root/capacity_flow_review",
+  "verdict": "pass",
+  "findings": [],
+  "newly_read_paths": [
+    "docs/flow-manifest.json",
+    "docs/flows/README.md",
+    "uav-web/frontend/appearance.css"
+  ],
+  "evidence": [
+    "獨立對照上一版 be5e2c5e3f5678c4aa6d16056b0b2f1bc3b98ba9 與本次候選 ede23f5bf1969b5423cbe641784e5efd0f6aab35 的完整 git diff。只有外觀 CSS、兩份流程文件和 CSS 摘要值變動。",
+    "新版字幕工作頁與對話框共用外殼樣式。掃描、字幕任務送出、發布與重試流程未變，重用上一版輸入相同的行為證據。",
+    "/tmp/uav-ui-capacity.DDNzp1/preview-final/browser-result.json",
+    "/tmp/uav-ui-capacity.DDNzp1/preview-final/subtitles-mobile.png"
+  ],
+  "limitations": [
+    "確認共享入口與候選自動回歸。"
+  ],
+  "reused_evidence": [
+    {
+      "path": "/tmp/uav-ui-capacity.DDNzp1/independent-flow.json",
+      "candidate": "be5e2c5e3f5678c4aa6d16056b0b2f1bc3b98ba9",
+      "fingerprint": "cc85585f0717cb25640bd798c3b925948901a482e4b2cf69ddb520e5e9ff04d7",
+      "reason": "同一位獨立審查者延續上一版本，核對實際增量差異後沿用未變的流程及驗證結果。"
+    },
+    "docs/flow-evidence/reviews/subtitle.library/348833f455358745ffe56254781b429a7200ee89f673de1500e52c55eba03c11.json"
+  ],
+  "additional_reads": [],
+  "token_usage": "unavailable"
+}

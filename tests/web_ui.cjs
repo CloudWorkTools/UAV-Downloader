@@ -164,6 +164,15 @@ async function run() {
   assert.match(element('tasks-container').innerHTML, /目前沒有下載任務/);
   context.renderTasks(tasks);
   const taskSelection = vm.runInContext('taskSelection', context);
+  taskSelection.setTasks([{task_id:'moving', status:'pending'}]);
+  taskSelection.toggle('moving', true);
+  taskSelection.setTasks([{task_id:'moving', status:'downloading'}], []);
+  assert.equal(taskSelection.has('moving'), true);
+  assert.equal(element('queue-selection-count').textContent, '已選 1 項（1 項在篩選外）');
+  assert.equal(element('pause-tasks-button').hidden, false, 'Use live task state even when filtered out');
+  assert.equal(element('select-tasks-button').disabled, true);
+  taskSelection.toggleMode();
+  context.renderTasks(tasks);
   for (const action of ['cancel', 'pause', 'resume', 'retry', 'edit']) assert.equal(element(`${action}-tasks-button`).hidden, true);
   taskSelection.toggle('e', true);
   assert.equal(element('retry-tasks-button').hidden, false);

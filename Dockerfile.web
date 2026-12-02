@@ -1,4 +1,15 @@
 # ── Multi-stage Dockerfile for UAV Downloader Web on NAS ───────────────────
+FROM node:22-alpine AS graphics-builder
+
+WORKDIR /build
+COPY uav-web/package.json uav-web/package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts && \
+    mkdir vendor && \
+    cp node_modules/pixi.js/dist/pixi.min.mjs vendor/ && \
+    cp node_modules/pixi.js/LICENSE vendor/pixi.LICENSE && \
+    cp node_modules/three/build/three.module.js node_modules/three/build/three.core.js vendor/ && \
+    cp node_modules/three/LICENSE vendor/three.LICENSE
+
 # Stage 1: Build the Rust Web server with embedded UI
 FROM rust:1.99-slim AS rust-builder
 
@@ -6,6 +17,7 @@ WORKDIR /build
 COPY uav-web/Cargo.toml uav-web/Cargo.lock /build/
 COPY uav-web/src /build/src
 COPY uav-web/frontend /build/frontend
+COPY --from=graphics-builder /build/vendor /build/frontend/vendor
 
 RUN cargo build --release --locked
 
