@@ -45,13 +45,13 @@ export function paintRiverSurface({water, screen, sampleRiver, shoreline, projec
   const count = mobile ? 14 : 27;
   for (let i = 0; i < count; i++) {
     const graphic = new Graphics().moveTo(-1, 0).quadraticCurveTo(-.15, -.09, 1, .018)
-      .stroke({width: .035, color: 0x9abfc0, alpha: .38, cap: 'round'});
+      .stroke({width: .035, color: 0x9abfc0, alpha: mobile ? .57 : .38, cap: 'round'});
     water.addChild(graphic);
     glints.push({graphic, phase: i * .618 % 1, offset: Math.sin(i * 12.7) * .61,
       width: .09 + .051 * (i % 4), speed: .041 + .006 * (i % 5)});
   }
 
-  const rings = mobile ? [[-.42, -.22]] : [[-1.46, .18], [-.42, -.22], [1.35, .28], [5.2, -.19]];
+  const rings = mobile ? [[-.42, -.22], [7, -.12]] : [[-1.46, .18], [-.42, -.22], [1.35, .28], [5.2, -.19]];
   for (const [index, [z, offset]] of rings.entries()) {
     const bank = sampleRiver(z);
     const worldX = bank.x + bank.half * offset;
@@ -65,7 +65,7 @@ export function paintRiverSurface({water, screen, sampleRiver, shoreline, projec
       const rise = radius * .145;
       graphic.moveTo(-radius, 0).quadraticCurveTo(-radius * .08, -rise * 1.9, radius * .73, -rise * .44)
         .moveTo(-radius * .59, rise * .72).quadraticCurveTo(radius * .42, rise * 1.6, radius, rise * .12)
-        .stroke({width: Math.max(.8, width * .035), color: 0x9bbeba, cap: 'round'});
+        .stroke({width: Math.max(mobile ? .95 : .8, width * .035), color: 0x9bbeba, cap: 'round'});
     }
   }
 
@@ -91,7 +91,7 @@ export function paintRiverSurface({water, screen, sampleRiver, shoreline, projec
       const wind = windAt(time, worldX, z);
       graphic.position.set(x + age * 5 * wind, y + age * 3);
       graphic.scale.set(.42 + age * 1.12, .40 + age * .95);
-      graphic.alpha = .32 * Math.sin(age * Math.PI) * (1 - age * .60);
+      graphic.alpha = (mobile ? .49 : .32) * Math.sin(age * Math.PI) * (1 - age * .60);
     }
   };
 }

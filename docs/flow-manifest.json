@@ -289,7 +289,7 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "5b0c6f81dfe3d7f9581c4a1ac4296d0c"
+      "md5": "a80527c0ced08a5836e667ea789ef073"
     },
     {
       "path": "uav-web/frontend/appearance.js",
@@ -342,15 +342,15 @@
       "path": "uav-web/frontend/appearance-scene.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "6adae29ce7ce3c3923b458b2ddfa0243",
-      "semantic_hash": "602d1c841d6336225fd032fb1767b6230a9150b61d9056b74696b3e1849d40e3"
+      "md5": "00beb8fc8c930c78b172c77beb41d189",
+      "semantic_hash": "5e0f531ea59a2120b9662c9f2a3fbd28c100d9141868243a9d035023cd6d2f5a"
     },
     {
       "path": "uav-web/frontend/appearance-river.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "c8ffdd401d0c3487641ee20436e101ee",
-      "semantic_hash": "987ed4e2b25dd71bfe2184f5ce1db6ed5bbd462dd884ace2b3307a83b2372989"
+      "md5": "16f51b240a7a5b9c0355a01005ec550d",
+      "semantic_hash": "8de20c4fabc7d567a35c58ba3d8a646ab5074863d09a7a776ec6c06c5f939b60"
     },
     {
       "path": "uav-web/frontend/elf-courier.webp",
@@ -2347,13 +2347,6 @@
       "reviewer": "shipping_verify",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/624fd6836ae687b2eb2dfe1742b8e131f6a1b28aa34d619510e4c4ff64795ef2.json"
-    },
-    {
-      "feature": "queue.presentation",
-      "fingerprint": "de00c52085d67d30a079fb1f079df9cfc2ad2a5ca083166ee3b54e3589db7a24",
-      "reviewer": "shipping_verify",
-      "verdict": "pass",
-      "evidence": "docs/flow-evidence/reviews/queue.presentation/de00c52085d67d30a079fb1f079df9cfc2ad2a5ca083166ee3b54e3589db7a24.json"
     }
   ],
   "policy_inputs": [

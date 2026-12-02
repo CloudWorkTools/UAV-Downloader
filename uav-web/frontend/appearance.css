@@ -90,6 +90,14 @@ html[data-ui="new"] #selection-bar {
 }
 html[data-ui="new"] body[data-current-tab="browse"]:has(#selection-bar:not(.hidden)) { padding-bottom: 0; }
 html[data-ui="new"] #category-sidebar { background: transparent; border-color: var(--uav-line); border-radius: 0; }
+html[data-ui="new"] #selected-category-label:not(:empty) {
+  width: fit-content;
+  max-width: 100%;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--uav-surface);
+  color: #f9a8bd;
+}
 html[data-ui="new"]:has(#tab-browse.hidden) #mobile-selection-count { display: none; }
 html[data-ui="new"] .queue-storage { gap: var(--ui-card-gap); }
 html[data-ui="new"] .capacity-card { padding: var(--ui-card-gap); }

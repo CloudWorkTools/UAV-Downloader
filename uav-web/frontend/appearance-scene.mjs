@@ -262,9 +262,9 @@ function paintLandscape(land, foliage, screen, riverGradient) {
           : (far ? 0x244244 : 0x1a3836);
         trees.push({x: treeX, z: treeZ, size, side, color, broadleaf});
         const joint = size * (broadleaf ? .39 : .19);
-        const tree = z <= 7 && i < 5 ? rootedGraphic(foliage, screen, treeX, treeZ, joint) : land;
+        const tree = z <= 7 && (broadleaf || i < 7) ? rootedGraphic(foliage, screen, treeX, treeZ, joint) : land;
         if (tree !== land) {
-          const flex = (broadleaf ? .125 : .076) * (.72 + variation * .49);
+          const flex = (broadleaf ? .21 : .10) * (.72 + variation * .49);
           plants.push({graphic: tree, z: treeZ, x: treeX, flex, lag: .28 + variation * .24});
         }
         if (broadleaf) {
