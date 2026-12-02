@@ -258,8 +258,9 @@
           </div>
           <div class="browse-search">
             <div class="browse-search-row flex min-w-0 flex-1 gap-2">
-              <input type="text" id="search-input" aria-label="搜尋番號、演員或標籤" aria-describedby="search-hint" placeholder="搜尋番號、演員或標籤" onkeydown="if(event.key==='Enter') executeSearch()" class="min-w-0 flex-1 bg-[#282832] border border-[#3e3e4e] text-sm text-gray-200 rounded-lg px-3 focus:border-brand-500">
+              <input type="text" id="search-input" aria-label="搜尋番號、演員或標籤" aria-describedby="search-hint" placeholder="輸入關鍵字" onkeydown="if(event.key==='Enter') executeSearch()" class="min-w-0 flex-1 bg-[#282832] border border-[#3e3e4e] text-sm text-gray-200 rounded-lg px-3 focus:border-brand-500">
               <button onclick="executeSearch()" class="shrink-0 px-5 bg-brand-600 hover:bg-brand-700 text-white text-sm rounded-lg font-semibold">搜尋</button>
+              <button id="browse-options-trigger" type="button" popovertarget="browse-options" hidden>選項</button>
             </div>
             <label class="browse-mobile-source min-w-0 text-xs text-gray-400">來源
               <select id="browse-source-select" onchange="selectSite(this.value)" class="mt-1 bg-[#282832] border border-[#3e3e4e] text-sm text-gray-200 rounded-lg px-3">
@@ -273,6 +274,7 @@
             </label>
             <button id="cancel-search-button" onclick="cancelSearch()" class="hidden shrink-0 px-3 bg-[#282832] border border-[#3e3e4e] text-sm rounded-lg">取消查詢</button>
           </div>
+          <div id="browse-options" popover aria-label="搜尋選項"></div>
           <details id="search-hint" class="mt-2 text-xs text-gray-400">
             <summary>搜尋說明</summary>
             <p>多個關鍵字以空格分隔，只顯示共同結果，最多 8 個；完整詞組請加雙引號。Jable 使用原站標題與標籤交集；其他站先顯示已確認結果，下一頁接續比對標題與標籤。</p>
@@ -328,7 +330,7 @@
         <span id="page-indicator" class="text-sm text-gray-400 font-medium" aria-live="polite">第 1 頁</span>
         <button onclick="changePage(1)" id="btn-next-page" class="px-4 py-2 bg-[#282832] hover:bg-[#343442] border border-[#3e3e4e] text-sm rounded-lg">下一頁</button>
       </div>
-      <div class="search-book-motion" aria-hidden="true"><div class="search-book-leaf"></div></div>
+      <div class="search-book-motion" aria-hidden="true"><div class="search-book-shadow"></div><div class="search-book-leaf"></div></div>
       </div>
         </div>
       </div>
@@ -1389,10 +1391,12 @@
           book.removeAttribute('data-turn');
           void book.offsetWidth;
           book.setAttribute('data-turn', turn);
-          if (turn !== 'open' && browseFocusVersion === focusVersion && !document.getElementById('tab-browse').classList.contains('hidden')) {
-            const title = document.getElementById('browse-results-title');
-            title.focus({preventScroll: true});
-            title.scrollIntoView({block: 'start'});
+          const browseTab = document.getElementById('tab-browse');
+          if (turn !== 'open' && browseFocusVersion === focusVersion && !browseTab.classList.contains('hidden')) {
+            const compact = browseTab.classList.contains('browse-compact');
+            const target = document.getElementById(compact ? 'video-grid' : 'browse-results-title');
+            target.focus({preventScroll: true});
+            (compact ? book : target).scrollIntoView({block: 'start'});
           }
         }
         document.getElementById('search-warning').textContent = reachedEnd ? endWarning : res.warning || '';
@@ -1995,6 +1999,37 @@
         alert('儲存失敗: ' + e);
       }
     }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const browseTab = document.getElementById('tab-browse');
+      const browseOptions = document.getElementById('browse-options');
+      const browseOptionsTrigger = document.getElementById('browse-options-trigger');
+      const optionElements = [
+        document.getElementById('browse-source-select').parentElement,
+        document.getElementById('category-select').parentElement,
+        document.getElementById('category-sidebar'),
+        document.getElementById('uav-scene-season').parentElement,
+        document.getElementById('search-hint'),
+        document.getElementById('select-page-button')
+      ];
+      const optionSlots = optionElements.map(element => {
+        const slot = document.createComment('browse option');
+        element.before(slot);
+        return slot;
+      });
+      function syncBrowseOptions() {
+        const compact = document.documentElement.dataset.ui === 'new' && 'popover' in HTMLElement.prototype;
+        if (!compact && 'popover' in HTMLElement.prototype && browseOptions.matches(':popover-open')) browseOptions.hidePopover();
+        optionElements.forEach((element, index) => {
+          if (compact) browseOptions.append(element);
+          else optionSlots[index].after(element);
+        });
+        browseTab.classList.toggle('browse-compact', compact);
+        browseOptionsTrigger.hidden = !compact;
+      }
+      document.addEventListener('uav:appearance', syncBrowseOptions);
+      syncBrowseOptions();
+    });
 
     // Init
     window.addEventListener('DOMContentLoaded', () => {

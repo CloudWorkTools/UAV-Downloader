@@ -298,3 +298,44 @@ html[data-ui="new"][data-motion]:not([data-motion="off"]) .task-workflow-icon {
 @keyframes uav-step-turn { to { background-position: calc(0px - var(--sprite-strip)) 0; } }
 
 html[data-ui="new"] body { isolation: isolate; }
+
+#tab-browse.browse-compact .browse-layout {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "toolbar" "results";
+  gap: 12px;
+}
+#tab-browse.browse-compact .category-sidebar { display: none; }
+#tab-browse.browse-compact .browse-title-row { display: contents; }
+#tab-browse.browse-compact .browse-search { display: flex; }
+#tab-browse.browse-compact .browse-search-row { width: 100%; }
+#tab-browse.browse-compact .browse-results-head { display: block; }
+#tab-browse.browse-compact :is(.workbench-title, .browse-results-title) {
+  position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%);
+}
+#tab-browse.browse-compact #download-selected-button { display: none; }
+#browse-options-trigger {
+  min-height: 44px; padding: 0 12px; border: 1px solid var(--uav-line);
+  border-radius: 8px; color: var(--uav-text); background: var(--uav-raised); white-space: nowrap;
+}
+#browse-options:popover-open {
+  position: fixed; inset: auto 16px 16px auto; margin: 0; width: min(360px, calc(100vw - 32px));
+  max-height: min(500px, calc(100dvh - 174px)); overflow: auto; padding: 16px;
+  border: 1px solid var(--uav-line); border-radius: 10px; background: var(--uav-surface); color: var(--uav-text);
+}
+@supports (position-area: block-end span-inline-start) {
+  #browse-options:popover-open {
+    inset: auto; margin-block-start: 8px; position-area: block-end span-inline-start;
+    justify-self: end; position-try-fallbacks: flip-block;
+  }
+}
+@media (max-width: 639px) {
+  #tab-browse.browse-compact .browse-search-row { flex: 1 0 100%; }
+  #browse-options:popover-open { max-height: max(132px, calc(100dvh - 264px)); }
+}
+#tab-browse:has(#browse-options:popover-open) #browse-options-trigger { border-color: var(--uav-focus); }
+#browse-options label > span { all: revert; display: block; }
+#browse-options > * { display: block; margin: 0 0 12px; }
+#browse-options > :last-child { margin-bottom: 0; }
+#browse-options select { display: block; width: 100%; max-width: none; min-height: 44px; }
+#browse-options #category-sidebar { max-height: none; }
+#browse-options #select-page-button { border: 1px solid var(--uav-line); }

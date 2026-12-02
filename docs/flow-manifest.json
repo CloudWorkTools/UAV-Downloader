@@ -166,7 +166,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "7168a672e22d8c3807dd82525ce65250"
+      "md5": "5d9602d1804d0f294a04cd6019d29f5d"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -293,7 +293,7 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "90dc744b33569c444537a5d014b806af"
+      "md5": "5a515c9d7c6197eb5a3b061026455188"
     },
     {
       "path": "uav-web/frontend/appearance.js",
@@ -371,7 +371,7 @@
     {
       "path": "uav-web/frontend/search-book.css",
       "kind": "file",
-      "md5": "165175e3f289f5554aa6bc4ff0d70e93"
+      "md5": "0c173cb54178167f21885f66f061f980"
     },
     {
       "path": "uav-web/frontend/book-paper.webp",
@@ -579,6 +579,7 @@
         "tests/mobile_actions.cjs",
         "tools/web-ci/check_mobile_actions.cjs",
         "tests/web_browse.cjs",
+        "tests/browse_options.cjs",
         "tests/appearance.cjs"
       ]
     },
@@ -2615,6 +2616,41 @@
       "reviewer": "/root/delivery_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/825501d35d72ec2ba74026769a869e63288ff26231c2f138851c65309ec7b9d2.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "7a134fe087251e36b5b2fe27ebe7ef93387b47199317dffcaae79a3b705bfd11",
+      "reviewer": "/root/delivery_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/7a134fe087251e36b5b2fe27ebe7ef93387b47199317dffcaae79a3b705bfd11.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "fa80c3e8c2a93117b04e62fd78a43ead3dfdb1f10d6c02673040d124c72f2ee3",
+      "reviewer": "/root/delivery_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/fa80c3e8c2a93117b04e62fd78a43ead3dfdb1f10d6c02673040d124c72f2ee3.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "dc1c58bfb77a3f6d7d89dc3d4b6574eec0029e3dcc1a529401bc3c1d40b6e635",
+      "reviewer": "/root/delivery_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/dc1c58bfb77a3f6d7d89dc3d4b6574eec0029e3dcc1a529401bc3c1d40b6e635.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "6e84b609a733ca2fbb4c0376d77d4693a54352d6eae69ad6b4bc5b477773d5df",
+      "reviewer": "/root/delivery_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/6e84b609a733ca2fbb4c0376d77d4693a54352d6eae69ad6b4bc5b477773d5df.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "273bd9fca8268c82533f18ac40d7859373a2b1fe8e9483bd3434efb493695fda",
+      "reviewer": "/root/delivery_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/273bd9fca8268c82533f18ac40d7859373a2b1fe8e9483bd3434efb493695fda.json"
     }
   ],
   "policy_inputs": [
