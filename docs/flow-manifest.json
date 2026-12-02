@@ -2651,6 +2651,41 @@
       "reviewer": "/root/delivery_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/273bd9fca8268c82533f18ac40d7859373a2b1fe8e9483bd3434efb493695fda.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "740e5414834174f84590809473d8c66cb4d941f5e2748ee50e88d5dd6842c939",
+      "reviewer": "/root/delivery_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/740e5414834174f84590809473d8c66cb4d941f5e2748ee50e88d5dd6842c939.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "ea7a825aed4947c72b264b7b23e7e49deb8e975bf7c13daa8a3f4b5efe01058f",
+      "reviewer": "/root/delivery_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/ea7a825aed4947c72b264b7b23e7e49deb8e975bf7c13daa8a3f4b5efe01058f.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "eb6ebe93b395f5ed86dfb89bfc2c36daa062256a9145c59b4396e80c9fcbb85b",
+      "reviewer": "/root/delivery_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/eb6ebe93b395f5ed86dfb89bfc2c36daa062256a9145c59b4396e80c9fcbb85b.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "2358ab8c2f3a049f7be4ef0149ee81fbe571637155f3c8c1d2a2cabba15d496f",
+      "reviewer": "/root/delivery_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/2358ab8c2f3a049f7be4ef0149ee81fbe571637155f3c8c1d2a2cabba15d496f.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "3d09827eb5fa868d3661450f73709931306f80689d3b37b7cd41cf63ada99726",
+      "reviewer": "/root/delivery_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/3d09827eb5fa868d3661450f73709931306f80689d3b37b7cd41cf63ada99726.json"
     }
   ],
   "policy_inputs": [
