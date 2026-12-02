@@ -248,6 +248,7 @@ body:has(#tab-browse.browse-compact:not(.hidden)) .workspace-scroll {
   position: relative;
   isolation: isolate;
   justify-content: center;
+  min-width: 44px;
   background: transparent;
   border: 0;
   box-shadow: none;
@@ -321,5 +322,10 @@ body:has(#tab-browse.browse-compact:not(.hidden)) .workspace-scroll {
     font-size: 11px;
     line-height: 1.2;
     text-align: center;
+  }
+}
+@media (max-width: 359px) {
+  #tab-browse.browse-compact #search-book #video-grid .video-card {
+    grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
   }
 }
