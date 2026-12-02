@@ -412,7 +412,7 @@ export async function createScene(onLost) {
       const screen = app.screen;
       const {width, height} = screen;
       for (const child of foliage.removeChildren()) child.destroy();
-      for (const child of water.removeChildren()) child.destroy();
+      for (const child of water.removeChildren()) child.destroy({children: true, context: true});
       const {samples, trees, plants: nextPlants} = paintLandscape(land, foliage, screen, riverGradient);
       plants = nextPlants;
       const edge = side => samples.map(bank => project(screen, shoreline(bank, side) - side * bank.half * .08, 0, bank.z));
@@ -468,7 +468,7 @@ export async function createScene(onLost) {
       destroy() {
         app.renderer.off('resize', resize);
         app.canvas.removeEventListener('webglcontextlost', lost);
-        app.destroy({ removeView: true }, { children: true });
+        app.destroy({ removeView: true }, {children: true, context: true});
         mistGradient.destroy();
         riverGradient.destroy();
         for (const frame of frames) frame.destroy();
@@ -476,7 +476,7 @@ export async function createScene(onLost) {
       },
     };
   } catch (error) {
-    if (app.renderer) app.destroy({ removeView: true }, { children: true });
+    if (app.renderer) app.destroy({ removeView: true }, {children: true, context: true});
     throw error;
   }
 }
