@@ -1,0 +1,58 @@
+{
+  "candidate": "6feab24ccc683a0feb81f614c0b1fcf8adc93946",
+  "base": "3170d6b39ef1f8cd33f2e0382aeb8f434e6035ee",
+  "reviewer": "/root/magic_flow_review",
+  "newly_read_paths": [
+    "GLOSSARY.md",
+    "docs/agents/domain.md",
+    "docs/agents/flow-docs-sync.md",
+    "docs/agents/review-efficiency.md",
+    "docs/flows/README.md",
+    "docs/flow-manifest.json",
+    "docs/flows/contracts.md",
+    "docs/flows/download.batch.mmd",
+    "docs/flows/download.execute.mmd",
+    "docs/flows/queue.enqueue.mmd",
+    "docs/flows/queue.presentation.mmd",
+    "docs/flows/storage.destination.mmd",
+    "docs/web-ui.md",
+    "README.md",
+    "tests/browse_options.cjs",
+    "tools/web-ci/check_mobile_actions.cjs",
+    "uav-web/frontend/appearance.css",
+    "uav-web/frontend/index.html",
+    "uav-web/frontend/mobile-actions.css",
+    "uav-web/frontend/mobile-actions.js"
+  ],
+  "reused_evidence": [],
+  "additional_reads": [
+    {
+      "paths": [
+        "uav-web/frontend/appearance.js",
+        "uav-web/frontend/video-selection.js",
+        "uav-web/frontend/download-batch.js"
+      ],
+      "reason": "\u6838\u5c0d\u5916\u89c0\u901a\u77e5\u3001\u4f86\u6e90\u6309\u9215\u3001\u8de8\u9801\u52fe\u9078\u53ca\u6279\u6b21\u53d6\u6d88\u4f7f\u7528\u7684\u65e2\u6709\u908f\u8f2f\u3002"
+    },
+    {
+      "paths": [
+        "CONTRIBUTING.md",
+        "tools/flow-docs/flow_checker.py"
+      ],
+      "reason": "\u6838\u5c0d\u9a57\u6536\u7bc4\u570d\u548c\u532f\u5165\u7d04\u675f\u3002"
+    }
+  ],
+  "token_usage": "unavailable",
+  "runtime": [
+    "check-ship.cjs \u5728\u6709\u5408\u6210\u8cc7\u6599\u7684\u9694\u96e2\u9810\u89bd\u901a\u904e\u30021440\u00d7900\u30011280\u00d7800\u3001390\u00d7844\u3001320\u00d7568 \u6aa2\u67e5\u66f8\u518a\u3001\u6e05\u55ae\u8207\u9996\u5f35\u724c\u5361\u4f4d\u7f6e\u3001\u5be6\u969b\u6ed1\u9f20\u547d\u4e2d\u8207\u7121\u88c1\u5207\u3002\u53e6\u6aa2\u67e5 720\u00d7320 \u9375\u76e4\u958b\u555f\u3001\u5168\u9078\u53ca\u6e05\u9664\u672c\u9801\u3002",
+    "tools/web-ci/check_mobile_actions.cjs \u8207 tests/browse_options.cjs \u901a\u904e\u3002\u6db5\u84cb\u7d93\u5178\u624b\u6a5f\u9078\u55ae\u3001\u4f47\u5217\u7684\u65b0\u589e\u4efb\u52d9\u3001\u4e0d\u540c\u5bec\u5ea6\u7684\u6279\u6b21\u9810\u89bd\u53ca\u53d6\u6d88\u3002\u700f\u89bd\u5668\u7d00\u9304\u53ea\u6709\u9810\u89bd\u8207\u5bb9\u91cf\u67e5\u8a62\u7684 POST\u3002",
+    "\u9810\u89bd\u63d0\u4f9b\u7684 index.html\u3001mobile-actions.js\u3001mobile-actions.css\u3001appearance.css \u8207\u5019\u9078\u6a94\u6848\u9010\u4f4d\u5143\u7d44\u76f8\u7b49\u3002",
+    "\u88dc\u6e2c\u56db\u500b\u5c3a\u5bf8\u5c55\u958b\u661f\u5370\u9078\u55ae\u5f8c\u7684\u66f8\u518a\u3001\u6e05\u55ae\u53ca\u724c\u5361\u5ea7\u6a19\u5b8c\u5168\u76f8\u7b49\u3002\u63d0\u4f9b\u4e00\u7b46\u700f\u89bd\u5668\u8a18\u61b6\u9ad4\u5167\u7684\u66ab\u505c\u4efb\u52d9\uff0c\u9a57\u8b49\u624b\u6a5f\u4ecd\u80fd\u9032\u5165\u4f47\u5217\u7684\u6279\u6b21\u8655\u7406\u3001\u8fd4\u56de\u4e0a\u5c64\u53ca\u9032\u5165\u4f47\u5217\u6574\u7406\u3002"
+  ],
+  "runtime_scope": "\u9694\u96e2\u5408\u6210\u8cc7\u6599\u8207 Chromium\u3002\u672a\u63d0\u4ea4\u4e0b\u8f09\u3001\u57f7\u884c\u5de5\u4f5c\u6216\u9023\u7dda\u771f\u5be6 NAS\u3002",
+  "feature": "queue.enqueue",
+  "fingerprint": "19ed2af030a73222927d0b3c0ba625c76315f07e1aedff9bf9bd7beed5fb4d83",
+  "verdict": "pass",
+  "findings": [],
+  "summary": "\u900f\u904e storage.destination \u9593\u63a5\u53d7\u5f71\u97ff\u3002\u624b\u6a5f\u65b0\u589e\u7db2\u5740\u6cbf\u7528\u539f\u8f38\u5165\u8207\u6279\u6b21\u78ba\u8a8d\uff0c\u9810\u89bd\u53d6\u6d88\u6c92\u6709\u9001\u51fa\u63d0\u4ea4\u3002\u65b0\u589e\u3001\u53bb\u91cd\u8207\u6301\u4e45\u5316\u7684\u5f8c\u7aef\u4f86\u6e90\u5728\u5019\u9078\u5dee\u7570\u4e2d\u6c92\u6709\u6539\u52d5\u3002"
+}
