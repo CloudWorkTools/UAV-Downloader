@@ -232,12 +232,12 @@ html[data-ui="new"] #search-book .search-book-shadow {
   #tab-browse.browse-compact #search-book .video-actions :is(a, button) { padding-inline: 4px; }
 }
 @media (max-width: 639px) {
-  #tab-browse.browse-compact #search-book #video-grid { gap: 10px; }
+  #tab-browse.browse-compact #search-book #video-grid { gap: 8px; }
   #tab-browse.browse-compact #search-book #video-grid .video-card {
     display: grid;
     grid-template-columns: minmax(0, 34%) minmax(0, 1fr);
     gap: 4px 8px;
-    padding: 6px;
+    padding: 5px;
     align-items: start;
   }
   #tab-browse.browse-compact #search-book #video-grid .video-card > :first-child {
@@ -245,6 +245,7 @@ html[data-ui="new"] #search-book .search-book-shadow {
     height: 66px;
     aspect-ratio: auto;
   }
+  #tab-browse.browse-compact #search-book .video-card > :first-child > span { bottom: 1px; }
   #tab-browse.browse-compact #search-book .video-card > :nth-child(2) { display: contents; }
   #tab-browse.browse-compact #search-book .video-card h3 { align-self: center; }
   #tab-browse.browse-compact #search-book .video-details {
