@@ -49,7 +49,7 @@ html[data-ui="new"] {
 }
 
 html[data-ui="new"] body {
-  background: radial-gradient(ellipse at 18% 0%, #253047 0, transparent 60%) var(--uav-bg) top / 100% 560px no-repeat;
+  background: var(--uav-sky-background, radial-gradient(ellipse at 18% 0%, #253047 0, transparent 60%) var(--uav-bg) top / 100% 560px no-repeat);
   color: var(--uav-text);
   font-family: "Noto Sans TC", system-ui, sans-serif;
 }
@@ -86,7 +86,35 @@ html[data-ui="new"] .tab-content :is([class*="border-[#2e2e3a]"], [class*="borde
 html[data-ui="new"] .tab-content :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { background-color: var(--uav-raised); border-color: var(--uav-line); }
 html[data-ui="new"] .tab-content :is(input, select, textarea, button, summary, a, h2):focus-visible { outline: 2px solid #fb7185; outline-offset: 3px; }
 html[data-ui="new"] #video-grid { gap: var(--ui-card-gap); grid-template-columns: repeat(3, minmax(0, 1fr)); }
-html[data-ui="new"] #video-grid > div { border-radius: 10px; }
+html[data-ui="new"] #video-grid > div, html[data-ui="new"] #video-grid > article { border-radius: 10px; }
+html[data-ui="new"] #video-grid .video-card { min-width: 0; overflow: visible; }
+html[data-ui="new"] #video-grid .video-card > :first-child {
+  margin: 6px 6px 0;
+  border-radius: 6px;
+  background: #131925;
+  box-shadow: var(--ui-recess);
+}
+html[data-ui="new"] #video-grid .video-card > :first-child::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--ui-recess);
+  pointer-events: none;
+}
+html[data-ui="new"] #video-grid .video-card h3 { overflow-wrap: anywhere; color: var(--uav-text); }
+html[data-ui="new"] #video-grid .video-details { color: var(--uav-muted); }
+html[data-ui="new"] #video-grid .video-actions { min-width: 0; }
+html[data-ui="new"] #video-grid .video-actions :is(a, button) {
+  color: var(--uav-text);
+  background: var(--ui-button-face);
+  border-color: var(--uav-line);
+  box-shadow: var(--ui-button-edge);
+}
+html[data-ui="new"] #video-grid .video-actions :is(a, button):hover { border-color: var(--uav-focus); }
+html[data-ui="new"] #video-grid .video-actions :is(a, button):active { transform: translateY(2px); box-shadow: var(--ui-recess); }
+html[data-ui="new"] #video-grid .video-card :is(a, button):focus-visible { outline: 2px solid var(--uav-focus); outline-offset: 2px; }
+html[data-ui="new"] #video-grid .video-check input:focus-visible { outline: 2px solid var(--uav-focus); outline-offset: 3px; }
 html[data-ui="new"] #video-grid h3 { font-size: 15px; line-height: 1.4; }
 html[data-ui="new"] #video-grid input[type="checkbox"] { width: 20px; height: 20px; }
 html[data-ui="new"] #selection-bar {
@@ -135,7 +163,7 @@ html[data-ui="new"] #tab-queue > .queue-summary { margin-block: var(--ui-section
 html[data-ui="new"] :is(#tab-subtitles, #tab-settings) .grid { gap: var(--ui-control-gap); }
 html[data-ui="new"] #tab-subtitles :is(section, form), html[data-ui="new"] #tab-settings section { border-color: var(--uav-line); }
 html[data-ui="new"] :is(
-  .capacity-card, .queue-summary, #tasks-container > div, #video-grid > div,
+  .capacity-card, .queue-summary, #tasks-container > div, #video-grid > div, #video-grid > article,
   #selection-bar, #backend-activity-panel, #quick-modal > div, dialog:not(#mobile-action-dialog),
   :is(#tab-subtitles, #tab-settings, #tab-watcher, #tab-history) [class*="bg-[#1a1a22]"][class~="border"],
   #queue-more-mobile > div
@@ -145,7 +173,10 @@ html[data-ui="new"] :is(
   border-color: var(--uav-line);
   box-shadow: var(--ui-panel-edge);
 }
-html[data-ui="new"] #video-grid .video-card:has(input:checked),
+html[data-ui="new"] #video-grid .video-card:has(input:checked) {
+  border-color: var(--uav-focus);
+  box-shadow: 0 0 0 2px var(--uav-focus), var(--ui-panel-edge);
+}
 html[data-ui="new"] #tasks-container .queue-task-row:has(input:checked) {
   border-color: var(--uav-focus);
 }
