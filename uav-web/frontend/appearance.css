@@ -252,6 +252,7 @@ html[data-ui="new"] #mobile-action-fab {
   }
   html[data-ui="new"] :is(#tab-browse, #tab-queue) { padding-bottom: 0; }
   html[data-ui="new"] #tab-browse .browse-toolbar { padding: 0; }
+  html[data-ui="new"] .browse-title-row .workbench-title { text-shadow: 0 1px 4px #0d1624; }
   html[data-ui="new"] .browse-search > label { color: var(--uav-text); }
   html[data-ui="new"] #video-grid { grid-template-columns: minmax(0, 1fr); }
   html[data-ui="new"] #video-grid input[type="checkbox"] { width: 24px; height: 24px; }
