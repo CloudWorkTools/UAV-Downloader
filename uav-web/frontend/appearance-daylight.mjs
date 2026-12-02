@@ -40,3 +40,9 @@ export function daylightAt(date) {
     },
   };
 }
+
+export function seasonAt(preference, date) {
+  const seasons = ['spring', 'summer', 'autumn', 'winter'];
+  if (seasons.includes(preference)) return preference;
+  return seasons[Math.floor((date.getMonth() + 10) % 12 / 3)];
+}

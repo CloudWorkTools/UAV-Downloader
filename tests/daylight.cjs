@@ -19,3 +19,15 @@ test('daylight follows the local clock through noon, twilight and midnight', asy
   const utcNoon = new Date('2026-01-01T12:00:00Z');
   assert.deepEqual(daylightAt(utcNoon), at(utcNoon.getHours(), utcNoon.getMinutes()));
 });
+
+test('season follows local months unless a valid preference overrides it', async () => {
+  const {seasonAt} = await import('../uav-web/frontend/appearance-daylight.mjs');
+  const at = month => new Date(2026, month - 1, 1);
+  for (const [month, expected] of [[2, 'winter'], [3, 'spring'], [5, 'spring'], [6, 'summer'],
+    [8, 'summer'], [9, 'autumn'], [11, 'autumn'], [12, 'winter'], [1, 'winter']]) {
+    assert.equal(seasonAt('auto', at(month)), expected);
+    assert.equal(seasonAt('invalid', at(month)), expected);
+    assert.equal(seasonAt(undefined, at(month)), expected);
+    assert.equal(seasonAt('spring', at(month)), 'spring');
+  }
+});

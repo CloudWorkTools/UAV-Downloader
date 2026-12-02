@@ -1,6 +1,7 @@
-import { daylightAt } from './appearance-daylight.mjs';
+import { daylightAt, seasonAt } from './appearance-daylight.mjs';
 
 const root = document.documentElement;
+const seasonSelect = document.getElementById('uav-scene-season');
 const toggle = document.getElementById('uav-motion-toggle');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let scene;
@@ -8,8 +9,27 @@ let loading = false;
 let paused = false;
 let downloading = false;
 let clock;
+let seasonPreference = 'auto';
+try {
+  const stored = localStorage.getItem('uav-scene-season');
+  if (['auto', 'spring', 'summer', 'autumn', 'winter'].includes(stored)) seasonPreference = stored;
+} catch {}
+if (seasonSelect) {
+  seasonSelect.value = seasonPreference;
+  seasonSelect.addEventListener('change', () => {
+    seasonPreference = ['auto', 'spring', 'summer', 'autumn', 'winter'].includes(seasonSelect.value)
+      ? seasonSelect.value : 'auto';
+    try { localStorage.setItem('uav-scene-season', seasonPreference); } catch {}
+    updateSeason();
+  });
+}
+
+function updateSeason() {
+  scene?.setSeason(seasonAt(seasonPreference, new Date()));
+}
 
 function updateDaylight() {
+  updateSeason();
   const daylight = daylightAt(new Date());
   root.style.setProperty('--uav-sky-background', daylight.sky);
   scene?.setDaylight(daylight);

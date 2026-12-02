@@ -1,6 +1,13 @@
 import { Application, Assets, Container, FillGradient, Graphics, Particle, ParticleContainer, Rectangle, Sprite, Texture } from './vendor/pixi.min.mjs';
 import { createRiverTextures, paintRiverSurface } from './appearance-river.mjs';
 
+const seasons = {
+  spring: {mountain: 0x415a55, bank: 0x365446, trees: [0x6a9a64, 0xb78688, 0x789b69], pine: 0x315c49, leaf: 0xd7a3a6},
+  summer: {mountain: 0x344f49, bank: 0x244839, trees: [0x386b46, 0x477750, 0x315c42], pine: 0x214b38, leaf: 0x739565},
+  autumn: {mountain: 0x514b43, bank: 0x514638, trees: [0xb6683f, 0x9c4939, 0xc08a4a], pine: 0x3a5040, leaf: 0xc27a49},
+  winter: {mountain: 0x46545b, bank: 0x3c4b4c, trees: [0x697b77, 0x85908a, 0x5c6f6b], pine: 0x405955, leaf: 0xb2c1bb},
+};
+
 const ridges = [
   {z: 19, rock: 0x283c4a, lit: 0x344c59,
     peaks: [[-1.65, .71, .48], [-1.0, .77, .91], [-.24, .71, .69], [.49, .85, 1.07], [1.3, .86, .77], [1.97, .67, .59]]},
@@ -74,11 +81,18 @@ function paintSlope(graphic, screen, crest, low, high, rock) {
   }
 }
 
-function paintMountain(graphic, screen, z, [x, half, height], rock, lit) {
+function paintMountain(graphic, screen, z, [x, half, height], rock, lit, snow) {
   const crest = {x, y: height, z};
   const ridge = {x: x + half * .25, z: z - 2};
   paintSlope(graphic, screen, crest, {x: x - half, z: z + 1}, ridge, lit);
   paintSlope(graphic, screen, crest, ridge, {x: x + half, z}, rock);
+  if (snow) {
+    const top = project(screen, x, height, z);
+    const left = project(screen, x - half * .14, height * .86, z + .14);
+    const right = project(screen, x + half * .14, height * .86, z);
+    if (screen.width < 640) for (const point of [top, left, right]) point.y += screen.height * .18;
+    triangle(graphic, top, left, right, 0x8c9c9d);
+  }
 }
 
 function paintPine(land, crown, screen, x, z, size, light, dark) {
@@ -195,14 +209,14 @@ function rootedGraphic(layer, screen, x, z, y = 0) {
   return graphic;
 }
 
-function paintLandscape(land, foliage, screen, riverGradient) {
+function paintLandscape(land, foliage, screen, riverGradient, season) {
   const plants = [];
   land.clear();
   const farBank = project(screen, 0, 0, river[0].z).y;
   land.rect(0, farBank, screen.width, screen.height - farBank).fill(0x14262b);
 
   for (const {z, peaks, rock, lit} of ridges) {
-    for (const peak of peaks) paintMountain(land, screen, z, peak, rock, lit);
+    for (const peak of peaks) paintMountain(land, screen, z, peak, shade(season.mountain, .7), season.mountain, season === seasons.winter);
   }
 
   const depth = river[0].z - river.at(-1).z;
@@ -217,9 +231,9 @@ function paintLandscape(land, foliage, screen, riverGradient) {
     const shallows = bank => shoreline(bank, side) - side * bank.half * (.25 + .06 * Math.sin(bank.z * 1.2 + side));
     ribbon(shallows, bank => offset(bank, -.019), {color: 0x746b51, alpha: .20});
     ribbon(bank => offset(bank, -.030), bank => offset(bank, .045 + .022 * Math.sin(bank.z * 1.20 + side)),
-      0x213432);
+      season.bank);
     ribbon(bank => offset(bank, -.024 - .012 * Math.sin(bank.z * 1.14 - side)),
-      bank => offset(bank, .013 + .009 * Math.sin(bank.z * 2.06 + side)), 0x293f3d);
+      bank => offset(bank, .013 + .009 * Math.sin(bank.z * 2.06 + side)), shade(season.bank, 1.16));
   }
   for (const side of [-1, 1]) {
     for (const [index, z] of [-1.5, -.88, .21, 1.35, 3.0, 4.55].entries()) {
@@ -265,8 +279,7 @@ function paintLandscape(land, foliage, screen, riverGradient) {
         const treeX = shoreline(sampleRiver(treeZ), side) + side * distance;
         const broadleaf = !far && (i + (side < 0 ? 0 : 2)) % 4 === 1;
         const size = broadleaf ? .14 + variation * .12 : .11 + variation * .11;
-        const color = broadleaf ? (i % 3 === 1 ? 0x78634a : i % 3 === 2 ? 0x6e5149 : 0x4a6449)
-          : (far ? 0x244244 : 0x1a3836);
+        const color = broadleaf ? season.trees[i % 3] : shade(season.pine, far ? .8 : 1);
         trees.push({x: treeX, z: treeZ, size, side, color, broadleaf});
         const joint = size * (broadleaf ? .39 : .19);
         const tree = z <= 7 && (broadleaf || i < 7) ? rootedGraphic(foliage, screen, treeX, treeZ, joint) : land;
@@ -325,6 +338,7 @@ export async function createScene(onLost) {
     const moon = new Graphics().circle(0, 0, 38).fill(skyGlow[1]).circle(0, 0, 13).fill(0xe5eced);
     const shadows = new Container();
     let daylight;
+    let seasonName = 'summer';
     const mistGradient = new FillGradient({
       type: 'radial',
       colorStops: [
@@ -455,7 +469,7 @@ export async function createScene(onLost) {
       const {width, height} = screen;
       for (const child of foliage.removeChildren()) child.destroy();
       for (const child of water.removeChildren()) child.destroy({children: true, context: true});
-      const {samples, trees, plants: nextPlants} = paintLandscape(land, foliage, screen, riverGradient);
+      const {samples, trees, plants: nextPlants} = paintLandscape(land, foliage, screen, riverGradient, seasons[seasonName]);
       plants = nextPlants;
       const edge = side => samples.map(bank => project(screen, shoreline(bank, side) - side * bank.half * .08, 0, bank.z));
       waterMask.clear().poly([...edge(-1), ...edge(1).reverse()]).fill(0xffffff);
@@ -467,7 +481,7 @@ export async function createScene(onLost) {
       for (const [pine, side, z, size, setback] of [[leftPine, -1, .5, .34, .024], [rightPine, 1, -.5, .46, .124]]) {
         const x = shoreline(sampleRiver(z), side) + side * setback;
         const joint = project(screen, x, size * .19, z);
-        const color = 0x1c3937;
+        const color = seasons[seasonName].pine;
         trees.push({x, z, size, side, color, broadleaf: false});
         pine.clear();
         paintPine(land, pine, screen, x, z, size, color, 0x102626);
@@ -486,6 +500,7 @@ export async function createScene(onLost) {
         shadows.addChild(shadow);
       }
       animateWater = paintRiverSurface({water, screen, sampleRiver, shoreline, project, trees, textures: riverTextures});
+      for (const {particle} of leaves) particle.tint = seasons[seasonName].leaf;
       animate();
       applyDaylight();
       app.render();
@@ -511,6 +526,11 @@ export async function createScene(onLost) {
       mount: () => document.body.prepend(host),
       start: () => app.start(),
       stop: () => app.stop(),
+      setSeason(value) {
+        if (!seasons[value] || seasonName === value) return;
+        seasonName = value;
+        resize();
+      },
       setDaylight(value) {
         daylight = value;
         applyDaylight();
