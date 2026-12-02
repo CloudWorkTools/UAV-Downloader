@@ -6,6 +6,10 @@ html[data-ui="new"] #search-book {
   --book-paper-shade: linear-gradient(90deg, #70472b42, #f5e3bd38 22%, #96673930 48%, #f5dfb326 79%, #6f492e42);
   position: relative;
   isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  height: clamp(540px, 82vh, 780px);
+  height: clamp(540px, 82svh, 780px);
   padding: 24px 28px 20px;
   border: 12px solid transparent;
   border-radius: 12px 12px 20px 20px;
@@ -55,6 +59,12 @@ html[data-ui="new"] #search-book::after {
 }
 html[data-ui="new"] #search-book #video-grid {
   position: relative;
+  flex: 1;
+  min-height: 0;
+  align-content: start;
+  overflow-y: auto;
+  scrollbar-gutter: stable both-edges;
+  padding: 4px;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
 }
@@ -84,6 +94,8 @@ html[data-ui="new"] #search-book #video-grid .video-card:has(input:checked) {
 html[data-ui="new"] #search-book .video-actions :is(a, button) { min-height: 44px; }
 html[data-ui="new"] #search-book #pagination-bar {
   position: relative;
+  z-index: 3;
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
@@ -107,7 +119,7 @@ html[data-ui="new"] #search-book #page-indicator {
   color: #f4e8cd;
   white-space: nowrap;
 }
-html[data-ui="new"] #search-book :is(a, button, input):focus-visible { outline: 3px solid #ffdf80; outline-offset: 3px; }
+html[data-ui="new"] #search-book :is(a, button, input, #video-grid):focus-visible { outline: 3px solid #ffdf80; outline-offset: 3px; }
 html[data-ui="new"] #search-book .search-book-motion {
   display: block;
   position: absolute;
@@ -138,6 +150,8 @@ html[data-ui="new"] #search-book .search-book-leaf {
   html[data-ui="new"] #search-book {
     --book-fold: linear-gradient(90deg, #4d301e90, transparent 14%, transparent 92%, #69451e33);
     --book-paper-shade: linear-gradient(90deg, #79503160, #f7dfae48 26%, #f7dfae30 76%, #79503144);
+    height: clamp(460px, 78vh, 660px);
+    height: clamp(460px, 78svh, 660px);
     padding: 18px 15px 16px 19px;
   }
   html[data-ui="new"] #search-book #video-grid { grid-template-columns: minmax(0, 1fr); }
