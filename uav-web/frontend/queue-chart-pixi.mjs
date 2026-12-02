@@ -53,7 +53,8 @@ export async function createQueueChart(onContextLoss) {
       if (destroyed) return;
       destroyed = true;
       canvas.removeEventListener('webglcontextlost', handleContextLoss);
-      app.destroy({ removeView: true, releaseGlobalResources: true }, { children: true });
+      // The landscape uses the same PixiJS resources across tabs.
+      app.destroy({ removeView: true }, { children: true });
     },
   };
 }
