@@ -1,5 +1,5 @@
 import { Application, Assets, Container, FillGradient, Graphics, Particle, ParticleContainer, Rectangle, Sprite, Texture } from './vendor/pixi.min.mjs';
-import { paintRiverSurface } from './appearance-river.mjs';
+import { createRiverTextures, paintRiverSurface } from './appearance-river.mjs';
 
 const ridges = [
   {z: 19, rock: 0x283c4a, lit: 0x344c59,
@@ -310,7 +310,7 @@ export async function createScene(onLost) {
   host.id = 'uav-scene';
   host.setAttribute('aria-hidden', 'true');
   const app = new Application();
-  let mistTexture, leafTexture;
+  let mistTexture, leafTexture, riverTextures;
   try {
     await app.init({ resizeTo: window, backgroundAlpha: 0, antialias: true, preference: 'webgl', resolution: Math.min(devicePixelRatio || 1, 1.5), autoDensity: true });
     host.append(app.canvas);
@@ -332,6 +332,7 @@ export async function createScene(onLost) {
     const mist = new ParticleContainer({texture: mistTexture, dynamicProperties: {vertex: true}});
     const mistLayers = Array.from({length: 3}, () => new Particle({texture: mistTexture, anchorX: .5, anchorY: .5}));
     mist.addParticle(...mistLayers);
+    riverTextures = createRiverTextures();
     const water = new Container();
     const waterMask = new Graphics();
     const foliage = new Container();
@@ -448,7 +449,7 @@ export async function createScene(onLost) {
         pine.position.copyFrom(joint);
         plants.push({graphic: pine, x, z, flex: side < 0 ? .087 : .069, lag: .38 + side * .08});
       }
-      animateWater = paintRiverSurface({water, screen, sampleRiver, shoreline, project, trees});
+      animateWater = paintRiverSurface({water, screen, sampleRiver, shoreline, project, trees, textures: riverTextures});
       animate();
       app.render();
     }
@@ -487,6 +488,7 @@ export async function createScene(onLost) {
         app.destroy({ removeView: true }, {children: true, context: true});
         mistTexture.destroy(true);
         leafTexture.destroy(true);
+        riverTextures.destroy();
         riverGradient.destroy();
         for (const frame of frames) frame.destroy();
         host.remove();
@@ -496,6 +498,7 @@ export async function createScene(onLost) {
     if (app.renderer) app.destroy({ removeView: true }, {children: true, context: true});
     mistTexture?.destroy(true);
     leafTexture?.destroy(true);
+    riverTextures?.destroy();
     throw error;
   }
 }

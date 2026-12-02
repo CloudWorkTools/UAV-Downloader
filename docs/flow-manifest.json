@@ -342,15 +342,15 @@
       "path": "uav-web/frontend/appearance-scene.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "6d7e657fd3e1f84a51251dc7a5e6da25",
-      "semantic_hash": "fe06eb43a159cdbee152c8633910b4b452524c6064751952742d02bf6b87e2e6"
+      "md5": "c21b95d6acfac54a92301a0819ffaf3f",
+      "semantic_hash": "e668bb0cb825c20b4fd4d5b755288af037ded43072e4fe2fa47f424f661ec0b1"
     },
     {
       "path": "uav-web/frontend/appearance-river.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "da23aaf1394a5a6c015b57cd9a66007f",
-      "semantic_hash": "ac171fb14c84652ab6b53f5978e26f59e37871d5793866e972d8f0178207250e"
+      "md5": "da206facf03ef031825807130203db69",
+      "semantic_hash": "33c56de24b6a0742e644da74b654c60fb9815fc5b6ca5f7871615068e64af2c7"
     },
     {
       "path": "uav-web/frontend/elf-courier.webp",
@@ -2361,6 +2361,13 @@
       "reviewer": "Codex 獨立視覺與流程審查代理 morning_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/08bb2fd2a29519933046567984c6b67ad4f6904fa9215350ef820489d3b10c94.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "315c3688cdd28ea846eef208aa80c4870cbdceeae8e49ae9395e9dcfdaba27ca",
+      "reviewer": "Codex 獨立視覺與流程審查代理 ripple_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/315c3688cdd28ea846eef208aa80c4870cbdceeae8e49ae9395e9dcfdaba27ca.json"
     }
   ],
   "policy_inputs": [
