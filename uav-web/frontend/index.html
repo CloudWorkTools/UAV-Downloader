@@ -175,6 +175,7 @@
   </style>
   <link rel="stylesheet" href="/mobile-actions.css">
   <link rel="stylesheet" href="/appearance.css">
+  <link rel="stylesheet" href="/search-book.css">
   <script src="/appearance.js"></script>
   <script type="module" src="/appearance-motion.mjs"></script>
   <link rel="stylesheet" href="/queue-summary.css">
@@ -243,7 +244,18 @@
     <section id="tab-browse" class="tab-content space-y-6">
       <div class="browse-layout">
         <div class="browse-toolbar">
-          <h1 class="workbench-title">瀏覽影片</h1>
+          <div class="browse-title-row">
+            <h1 class="workbench-title">瀏覽影片</h1>
+            <label class="scene-season">季節
+              <select id="uav-scene-season">
+                <option value="auto">跟隨日期</option>
+                <option value="spring">春</option>
+                <option value="summer">夏</option>
+                <option value="autumn">秋</option>
+                <option value="winter">冬</option>
+              </select>
+            </label>
+          </div>
           <div class="browse-search">
             <div class="browse-search-row flex min-w-0 flex-1 gap-2">
               <input type="text" id="search-input" aria-label="搜尋番號、演員或標籤" aria-describedby="search-hint" placeholder="搜尋番號、演員或標籤" onkeydown="if(event.key==='Enter') executeSearch()" class="min-w-0 flex-1 bg-[#282832] border border-[#3e3e4e] text-sm text-gray-200 rounded-lg px-3 focus:border-brand-500">
@@ -281,7 +293,7 @@
         </aside>
         <div class="browse-content space-y-3">
           <div class="browse-results-head">
-            <h2 class="browse-results-title">搜尋結果</h2>
+            <h2 id="browse-results-title" class="browse-results-title" tabindex="-1">搜尋結果</h2>
             <div class="browse-result-actions">
               <button id="select-page-button" onclick="selection.togglePage()" disabled class="min-h-11 px-3.5 rounded-lg text-sm text-gray-300 hover:bg-[#282832] disabled:opacity-50">全選本頁</button>
               <button id="download-selected-button" onclick="selection.download()" disabled class="min-h-11 px-3.5 border border-[#3e3e4e] bg-[#282832] text-white text-sm rounded-lg disabled:opacity-50">下載已選 (0)</button>
@@ -295,6 +307,7 @@
       <button id="browse-download-action" onclick="selection.download()" class="px-4 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-lg">下載已選</button>
     </div>
   </div>
+      <div id="search-book" class="space-y-3">
       <!-- Video Grid -->
       <div id="video-grid" class="grid gap-4">
         <!-- Cards injected dynamically -->
@@ -312,8 +325,10 @@
       <!-- Pagination -->
       <div id="pagination-bar" class="flex justify-center items-center gap-3 pt-4">
         <button onclick="changePage(-1)" id="btn-prev-page" class="px-4 py-2 bg-[#282832] hover:bg-[#343442] border border-[#3e3e4e] text-sm rounded-lg disabled:opacity-40">上一頁</button>
-        <span id="page-indicator" class="text-sm text-gray-400 font-medium">第 1 頁</span>
+        <span id="page-indicator" class="text-sm text-gray-400 font-medium" aria-live="polite">第 1 頁</span>
         <button onclick="changePage(1)" id="btn-next-page" class="px-4 py-2 bg-[#282832] hover:bg-[#343442] border border-[#3e3e4e] text-sm rounded-lg">下一頁</button>
+      </div>
+      <div class="search-book-motion" aria-hidden="true"><div class="search-book-leaf"></div></div>
       </div>
         </div>
       </div>
@@ -1188,6 +1203,8 @@
         onCategoryChange();
       });
     let browseRequestId = 0;
+    let browseFocusVersion = 0;
+    document.addEventListener?.('focusin', () => { browseFocusVersion++; });
 
     function showBrowseError(message) {
       const grid = document.getElementById('video-grid');
@@ -1206,6 +1223,8 @@
       browseLoading = false;
       document.getElementById('browse-loading-message').textContent = '讀取站台分類中…';
       currentCategoryUrl = '';
+      document.getElementById('search-book').classList.remove('is-search');
+      document.getElementById('search-book').removeAttribute('data-turn');
       currentSearchQuery = '';
       searchSession = null;
       categoryBrowser?.render([], '');
@@ -1264,6 +1283,8 @@
       cancelSearch(true);
       const select = document.getElementById('category-select');
       currentCategoryUrl = select.value;
+      document.getElementById('search-book').classList.remove('is-search');
+      document.getElementById('search-book').removeAttribute('data-turn');
       currentSearchQuery = '';
       searchSession = null;
       categoryBrowser?.select(currentCategoryUrl);
@@ -1303,7 +1324,9 @@
     }
 
     // Browse videos
-    async function fetchBrowse() {
+    async function fetchBrowse(turn = '') {
+      const book = document.getElementById('search-book');
+      const focusVersion = browseFocusVersion;
       const requestId = ++browseRequestId;
       const grid = document.getElementById('video-grid');
       const loader = document.getElementById('browse-loading');
@@ -1312,6 +1335,7 @@
       selection.setVisible([]);
       browseLoading = true;
       if (currentSearchQuery) {
+        book.classList.add('is-search');
         if (!searchJobId) searchJobId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
         document.getElementById('cancel-search-button').classList.remove('hidden');
       }
@@ -1364,6 +1388,16 @@
         document.getElementById('cancel-search-button').classList.add('hidden');
         loader.classList.add('hidden');
         renderVideos(res.videos || []);
+        if (turn && !reachedEnd && document.documentElement.dataset.ui === 'new') {
+          book.removeAttribute('data-turn');
+          void book.offsetWidth;
+          book.setAttribute('data-turn', turn);
+          if (turn !== 'open' && browseFocusVersion === focusVersion && !document.getElementById('tab-browse').classList.contains('hidden')) {
+            const title = document.getElementById('browse-results-title');
+            title.focus({preventScroll: true});
+            title.scrollIntoView({block: 'start'});
+          }
+        }
         document.getElementById('search-warning').textContent = reachedEnd ? endWarning : res.warning || '';
         document.getElementById('btn-next-page').disabled = res.has_more === false;
         document.getElementById('page-indicator').textContent = `第 ${currentPage} 頁`;
@@ -1432,7 +1466,7 @@
 
     function changePage(delta) {
       currentPage = Math.max(1, currentPage + delta);
-      fetchBrowse();
+      fetchBrowse(currentSearchQuery ? (delta > 0 ? 'next' : 'previous') : '');
     }
 
     async function executeSearch() {
@@ -1442,7 +1476,7 @@
       currentSearchQuery = q;
       searchSession = null;
       currentPage = 1;
-      await fetchBrowse();
+      await fetchBrowse('open');
     }
 
     const mp4RemuxPhase = '重新封裝 MP4，讀取及寫回目的地';

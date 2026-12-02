@@ -1,12 +1,50 @@
+import { daylightAt, seasonAt } from './appearance-daylight.mjs';
+
 const root = document.documentElement;
+const seasonSelect = document.getElementById('uav-scene-season');
+const seasonKey = 'uav-scene-season';
 const toggle = document.getElementById('uav-motion-toggle');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let scene;
 let loading = false;
 let paused = false;
 let downloading = false;
+let clock;
+if (seasonSelect) {
+  try { seasonSelect.value = localStorage.getItem(seasonKey) ?? 'auto'; } catch {}
+  if (!seasonSelect.value) seasonSelect.value = 'auto';
+  seasonSelect.addEventListener('change', () => {
+    try { localStorage.setItem(seasonKey, seasonSelect.value); } catch {}
+    updateSeason(new Date());
+  });
+}
+
+function updateSeason(date) {
+  scene?.setSeason(seasonAt(seasonSelect?.value, date));
+}
+
+function updateDaylight() {
+  const date = new Date();
+  updateSeason(date);
+  const daylight = daylightAt(date);
+  root.style.setProperty('--uav-sky-background', daylight.sky);
+  scene?.setDaylight(daylight);
+}
+
+function syncClock() {
+  clearInterval(clock);
+  clock = null;
+  if (root.dataset.ui !== 'new') {
+    root.style.removeProperty('--uav-sky-background');
+    return;
+  }
+  if (document.hidden || paused) return;
+  updateDaylight();
+  if (!reduced.matches) clock = setInterval(updateDaylight, 1000);
+}
 
 function syncMotion() {
+  syncClock();
   const still = paused || reduced.matches || document.hidden;
   root.dataset.motion = scene ? (still ? 'paused' : 'running') : 'off';
   toggle.disabled = reduced.matches;
@@ -44,6 +82,7 @@ async function syncAppearance() {
 
   loading = true;
   try {
+    syncClock();
     const {createScene} = await import('./appearance-scene.mjs');
     if (root.dataset.ui !== 'new') return;
     const next = await createScene(removeScene);
@@ -53,6 +92,7 @@ async function syncAppearance() {
     }
     scene = next;
     scene.mount();
+    updateDaylight();
     scene.setDownloading(downloading);
     toggle.hidden = false;
     root.style.setProperty('--uav-motion-icon', `url("${scene.icon}")`);

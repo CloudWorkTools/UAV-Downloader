@@ -1,6 +1,13 @@
 import { Application, Assets, Container, FillGradient, Graphics, Particle, ParticleContainer, Rectangle, Sprite, Texture } from './vendor/pixi.min.mjs';
 import { createRiverTextures, paintRiverSurface } from './appearance-river.mjs';
 
+const seasons = {
+  spring: {mountain: 0x415a55, bank: 0x365446, trees: [0x6a9a64, 0xb78688, 0x789b69], pine: 0x315c49, leaf: 0xd7a3a6},
+  summer: {mountain: 0x344f49, bank: 0x244839, trees: [0x386b46, 0x477750, 0x315c42], pine: 0x214b38, leaf: 0x739565},
+  autumn: {mountain: 0x514b43, bank: 0x514638, trees: [0xb6683f, 0x9c4939, 0xc08a4a], pine: 0x3a5040, leaf: 0xc27a49},
+  winter: {mountain: 0x46545b, bank: 0x3c4b4c, trees: [0x697b77, 0x85908a, 0x5c6f6b], pine: 0x405955, leaf: 0xb2c1bb},
+};
+
 const ridges = [
   {z: 19, rock: 0x283c4a, lit: 0x344c59,
     peaks: [[-1.65, .71, .48], [-1.0, .77, .91], [-.24, .71, .69], [.49, .85, 1.07], [1.3, .86, .77], [1.97, .67, .59]]},
@@ -40,6 +47,14 @@ function shade(color, light) {
   return (channel(16) << 16) | (channel(8) << 8) | channel(0);
 }
 
+function mixMountainColor(depthColor, seasonColor) {
+  return [16, 8, 0].reduce((rgb, shift) => {
+    const depth = (depthColor >> shift) & 255;
+    const season = (seasonColor >> shift) & 255;
+    return rgb * 256 + Math.round((depth + season) / 2);
+  }, 0);
+}
+
 function paintSlope(graphic, screen, crest, low, high, rock) {
   const divisions = screen.width < 640 ? 8 : 12;
   const vertices = [];
@@ -53,7 +68,9 @@ function paintSlope(graphic, screen, crest, low, high, rock) {
       const x = crest.x + (low.x - crest.x) * downhill + (high.x - low.x) * across;
       const y = crest.y * (1 - downhill) + Math.sin(row * 1.8 + col * 1.4 + seed) * inside * .9;
       const z = crest.z + (low.z - crest.z) * downhill + (high.z - low.z) * across;
-      points.push(project(screen, x, y, z));
+      const point = project(screen, x, y, z);
+      if (screen.width < 640) point.y += screen.height * .18;
+      points.push(point);
     }
     vertices.push(points);
   }
@@ -72,11 +89,18 @@ function paintSlope(graphic, screen, crest, low, high, rock) {
   }
 }
 
-function paintMountain(graphic, screen, z, [x, half, height], rock, lit) {
+function paintMountain(graphic, screen, z, [x, half, height], rock, lit, snow) {
   const crest = {x, y: height, z};
   const ridge = {x: x + half * .25, z: z - 2};
   paintSlope(graphic, screen, crest, {x: x - half, z: z + 1}, ridge, lit);
   paintSlope(graphic, screen, crest, ridge, {x: x + half, z}, rock);
+  if (snow) {
+    const top = project(screen, x, height, z);
+    const left = project(screen, x - half * .14, height * .86, z + .14);
+    const right = project(screen, x + half * .14, height * .86, z);
+    if (screen.width < 640) for (const point of [top, left, right]) point.y += screen.height * .18;
+    triangle(graphic, top, left, right, 0x8c9c9d);
+  }
 }
 
 function paintPine(land, crown, screen, x, z, size, light, dark) {
@@ -193,14 +217,16 @@ function rootedGraphic(layer, screen, x, z, y = 0) {
   return graphic;
 }
 
-function paintLandscape(land, foliage, screen, riverGradient) {
+function paintLandscape(land, foliage, screen, riverGradient, season) {
   const plants = [];
   land.clear();
   const farBank = project(screen, 0, 0, river[0].z).y;
   land.rect(0, farBank, screen.width, screen.height - farBank).fill(0x14262b);
 
   for (const {z, peaks, rock, lit} of ridges) {
-    for (const peak of peaks) paintMountain(land, screen, z, peak, rock, lit);
+    const seasonalRock = mixMountainColor(rock, season.mountain);
+    const seasonalLight = mixMountainColor(lit, season.mountain);
+    for (const peak of peaks) paintMountain(land, screen, z, peak, seasonalRock, seasonalLight, season === seasons.winter);
   }
 
   const depth = river[0].z - river.at(-1).z;
@@ -215,9 +241,9 @@ function paintLandscape(land, foliage, screen, riverGradient) {
     const shallows = bank => shoreline(bank, side) - side * bank.half * (.25 + .06 * Math.sin(bank.z * 1.2 + side));
     ribbon(shallows, bank => offset(bank, -.019), {color: 0x746b51, alpha: .20});
     ribbon(bank => offset(bank, -.030), bank => offset(bank, .045 + .022 * Math.sin(bank.z * 1.20 + side)),
-      0x213432);
+      season.bank);
     ribbon(bank => offset(bank, -.024 - .012 * Math.sin(bank.z * 1.14 - side)),
-      bank => offset(bank, .013 + .009 * Math.sin(bank.z * 2.06 + side)), 0x293f3d);
+      bank => offset(bank, .013 + .009 * Math.sin(bank.z * 2.06 + side)), shade(season.bank, 1.16));
   }
   for (const side of [-1, 1]) {
     for (const [index, z] of [-1.5, -.88, .21, 1.35, 3.0, 4.55].entries()) {
@@ -263,8 +289,7 @@ function paintLandscape(land, foliage, screen, riverGradient) {
         const treeX = shoreline(sampleRiver(treeZ), side) + side * distance;
         const broadleaf = !far && (i + (side < 0 ? 0 : 2)) % 4 === 1;
         const size = broadleaf ? .14 + variation * .12 : .11 + variation * .11;
-        const color = broadleaf ? (i % 3 === 1 ? 0x78634a : i % 3 === 2 ? 0x6e5149 : 0x4a6449)
-          : (far ? 0x244244 : 0x1a3836);
+        const color = broadleaf ? season.trees[i % 3] : shade(season.pine, far ? .8 : 1);
         trees.push({x: treeX, z: treeZ, size, side, color, broadleaf});
         const joint = size * (broadleaf ? .39 : .19);
         const tree = z <= 7 && (broadleaf || i < 7) ? rootedGraphic(foliage, screen, treeX, treeZ, joint) : land;
@@ -310,11 +335,20 @@ export async function createScene(onLost) {
   host.id = 'uav-scene';
   host.setAttribute('aria-hidden', 'true');
   const app = new Application();
-  let mistTexture, leafTexture, riverTextures;
+  let mistTexture, leafTexture, riverTextures, skyGlow;
   try {
     await app.init({ resizeTo: window, backgroundAlpha: 0, antialias: true, preference: 'webgl', resolution: Math.min(devicePixelRatio || 1, 1.5), autoDensity: true });
     host.append(app.canvas);
     const land = new Graphics();
+    skyGlow = [
+      new FillGradient({type: 'radial', colorStops: [{offset: 0, color: '#ffbc6688'}, {offset: 1, color: '#ffbc6600'}]}),
+      new FillGradient({type: 'radial', colorStops: [{offset: 0, color: '#b5d5ff55'}, {offset: 1, color: '#b5d5ff00'}]}),
+    ];
+    const sun = new Graphics().circle(0, 0, 55).fill(skyGlow[0]).circle(0, 0, 18).fill(0xffd59b);
+    const moon = new Graphics().circle(0, 0, 38).fill(skyGlow[1]).circle(0, 0, 13).fill(0xe5eced);
+    const shadows = new Container();
+    let daylight;
+    let seasonName = 'summer';
     const mistGradient = new FillGradient({
       type: 'radial',
       colorStops: [
@@ -341,7 +375,7 @@ export async function createScene(onLost) {
     water.mask = waterMask;
     const leftPine = new Graphics();
     const rightPine = new Graphics();
-    app.stage.addChild(land, waterMask, water, mist, foliage);
+    app.stage.addChild(sun, moon, land, shadows, waterMask, water, mist, foliage);
     const riverGradient = new FillGradient({
       colorStops: [
         {offset: 0, color: 0x415558},
@@ -424,12 +458,28 @@ export async function createScene(onLost) {
       if (courier.visible) positionCourier();
     }
 
+    function applyDaylight() {
+      if (!daylight) return;
+      const {width, height} = app.screen;
+      for (const [graphic, body] of [[sun, daylight.sun], [moon, daylight.moon]]) {
+        const y = width < 640 ? .43 - (.43 - body.y) * .58 : body.y;
+        graphic.position.set(width * body.x, height * y);
+        graphic.alpha = body.alpha;
+      }
+      land.tint = foliage.tint = leftPine.tint = rightPine.tint = daylight.tint;
+      for (const shadow of shadows.children) {
+        shadow.skew.x = daylight.shadow.direction * .8;
+        shadow.scale.y = daylight.shadow.length;
+      }
+      shadows.alpha = daylight.shadow.alpha;
+    }
+
     function resize() {
       const screen = app.screen;
       const {width, height} = screen;
       for (const child of foliage.removeChildren()) child.destroy();
       for (const child of water.removeChildren()) child.destroy({children: true, context: true});
-      const {samples, trees, plants: nextPlants} = paintLandscape(land, foliage, screen, riverGradient);
+      const {samples, trees, plants: nextPlants} = paintLandscape(land, foliage, screen, riverGradient, seasons[seasonName]);
       plants = nextPlants;
       const edge = side => samples.map(bank => project(screen, shoreline(bank, side) - side * bank.half * .08, 0, bank.z));
       waterMask.clear().poly([...edge(-1), ...edge(1).reverse()]).fill(0xffffff);
@@ -441,7 +491,7 @@ export async function createScene(onLost) {
       for (const [pine, side, z, size, setback] of [[leftPine, -1, .5, .34, .024], [rightPine, 1, -.5, .46, .124]]) {
         const x = shoreline(sampleRiver(z), side) + side * setback;
         const joint = project(screen, x, size * .19, z);
-        const color = 0x1c3937;
+        const color = seasons[seasonName].pine;
         trees.push({x, z, size, side, color, broadleaf: false});
         pine.clear();
         paintPine(land, pine, screen, x, z, size, color, 0x102626);
@@ -449,8 +499,20 @@ export async function createScene(onLost) {
         pine.position.copyFrom(joint);
         plants.push({graphic: pine, x, z, flex: side < 0 ? .087 : .069, lag: .38 + side * .08});
       }
+      for (const child of shadows.removeChildren()) child.destroy();
+      for (const tree of trees) {
+        const base = project(screen, tree.x, 0, tree.z);
+        const tip = project(screen, tree.x, tree.size, tree.z);
+        const length = base.y - tip.y;
+        const shadow = new Graphics().poly([-length * .08, 0, length * .08, 0,
+          length * .13, length * .65, -length * .13, length * .65]).fill(0x080f19);
+        shadow.position.copyFrom(base);
+        shadows.addChild(shadow);
+      }
       animateWater = paintRiverSurface({water, screen, sampleRiver, shoreline, project, trees, textures: riverTextures});
+      for (const {particle} of leaves) particle.tint = seasons[seasonName].leaf;
       animate();
+      applyDaylight();
       app.render();
     }
 
@@ -474,6 +536,16 @@ export async function createScene(onLost) {
       mount: () => document.body.prepend(host),
       start: () => app.start(),
       stop: () => app.stop(),
+      setSeason(value) {
+        if (!seasons[value] || seasonName === value) return;
+        seasonName = value;
+        resize();
+      },
+      setDaylight(value) {
+        daylight = value;
+        applyDaylight();
+        app.render();
+      },
       setDownloading(active) {
         const show = active && frames.length > 0;
         if (courier.visible === show) return;
@@ -490,6 +562,7 @@ export async function createScene(onLost) {
         leafTexture.destroy(true);
         riverTextures.destroy();
         riverGradient.destroy();
+        for (const glow of skyGlow) glow.destroy();
         for (const frame of frames) frame.destroy();
         host.remove();
       },
@@ -499,6 +572,7 @@ export async function createScene(onLost) {
     mistTexture?.destroy(true);
     leafTexture?.destroy(true);
     riverTextures?.destroy();
+    for (const glow of skyGlow || []) glow.destroy();
     throw error;
   }
 }
