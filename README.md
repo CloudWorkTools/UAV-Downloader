@@ -29,7 +29,7 @@ Web 與 NAS 操作、字幕設定及限制見[使用說明](docs/web-ui.md)。�
 
 新版的首頁片單、站台分類和關鍵字結果都呈現在書頁上。從書角翻頁可保留已選影片。搜尋結果提供接續載入與取消查詢。
 
-![影匣桌面瀏覽工作台，顯示站台、分類、影片結果與底部選取列](docs/assets/web-workbench-browse-desktop.png)
+![新版首頁片單，左右紙頁由中央書縫分開](docs/assets/web-folio-home.png)
 
 <details>
 <summary>查看其他介面畫面</summary>
