@@ -71,6 +71,7 @@ html[data-ui="new"] #search-book.is-search #pagination-bar button {
   border-color: #9d845a;
   color: #f4e8cd;
 }
+html[data-ui="new"] #search-book.is-search #pagination-bar button:disabled { opacity: .45; }
 html[data-ui="new"] #search-book.is-search #btn-prev-page { justify-self: start; }
 html[data-ui="new"] #search-book.is-search #btn-next-page { justify-self: end; }
 html[data-ui="new"] #search-book.is-search #page-indicator {
