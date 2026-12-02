@@ -2,22 +2,23 @@
 html[data-ui="new"] .browse-content:has(#search-book.is-search) .browse-results-title { scroll-margin-top: 12px; }
 html[data-ui="new"] #search-book.is-search {
   --book-fold: linear-gradient(90deg, transparent 46%, #39261944 48.7%, #21191acc 49.9%, #4b3020bb 50.1%, #f4cb8b66 50.8%, transparent 54%);
-  --book-paper: linear-gradient(90deg, #ac895d, #d5bf94 22%, #b99868 48%, #ceb183 53%, #decb9f 79%, #aa875a);
+  --book-paper-grain: url("/book-paper.webp");
+  --book-paper-shade: linear-gradient(90deg, #70472b42, #f5e3bd38 22%, #96673930 48%, #f5dfb326 79%, #6f492e42);
   position: relative;
   isolation: isolate;
   padding: 24px 28px 20px;
-  border: 8px solid transparent;
+  border: 12px solid transparent;
   border-radius: 12px 12px 20px 20px;
   background:
     var(--book-fold) padding-box,
     radial-gradient(ellipse at 4% 7%, #79502a66, transparent 24%) padding-box,
     radial-gradient(ellipse at 91% 94%, #79502a62, transparent 27%) padding-box,
     radial-gradient(ellipse at 32% 91%, #98673230, transparent 21%) padding-box,
-    repeating-linear-gradient(13deg, #54392013 0 1px, transparent 1px 6px) padding-box,
-    repeating-linear-gradient(102deg, #fff0c916 0 1px, transparent 1px 4px) padding-box,
-    var(--book-paper) padding-box,
-    repeating-linear-gradient(0deg, #8ca1a83d 0 1px, transparent 1px 3px) border-box,
-    repeating-linear-gradient(90deg, #060f1b4f 0 1px, transparent 1px 3px) border-box,
+    var(--book-paper-shade) padding-box,
+    var(--book-paper-grain) center top / 940px auto repeat padding-box,
+    linear-gradient(90deg, #ac895d, #d5bf94 24%, #b99868 48%, #decb9f 78%, #aa875a) padding-box,
+    linear-gradient(135deg, #8595a84d, transparent 26%, #080d1633 75%, #a8826450) border-box,
+    url("/book-cloth.webp") left top / 350px auto repeat border-box,
     linear-gradient(135deg, #546472, #253949 17%, #182731 70%, #42505b) border-box;
   box-shadow:
     inset 0 0 0 1px #b18c62,
@@ -47,7 +48,7 @@ html[data-ui="new"] #search-book.is-search::before {
 html[data-ui="new"] #search-book.is-search::after {
   content: "";
   position: absolute;
-  inset: 14px auto 18px -8px;
+  inset: 14px auto 18px -11px;
   width: 6px;
   background: repeating-linear-gradient(176deg, transparent 0 38px, #c99b6c 38px 40px, #87574b 40px 42px, #352531 42px 43px, transparent 43px 68px);
   pointer-events: none;
@@ -122,8 +123,9 @@ html[data-ui="new"] #search-book.is-search .search-book-leaf {
   max-height: 66vh;
   opacity: 0;
   background:
-    repeating-linear-gradient(13deg, #57372520 0 1px, transparent 1px 5px),
-    linear-gradient(90deg, #705039, #d7bc8e 14%, #b89a6c 88%, #876b48);
+    linear-gradient(90deg, #705039be, #d7bc8e30 14%, #b89a6c45 88%, #876b48a0),
+    var(--book-paper-grain) center top / 800px auto repeat,
+    #d7bc8e;
   transform-origin: left center;
 }
 @media (max-width: 1179px) {
@@ -135,9 +137,8 @@ html[data-ui="new"] #search-book.is-search .search-book-leaf {
 @media (max-width: 639px) {
   html[data-ui="new"] #search-book.is-search {
     --book-fold: linear-gradient(90deg, #4d301e90, transparent 14%, transparent 92%, #69451e33);
-    --book-paper: linear-gradient(90deg, #b38d5c, #d5b884 18%, #dfc99c 72%, #ad8959);
+    --book-paper-shade: linear-gradient(90deg, #79503160, #f7dfae48 26%, #f7dfae30 76%, #79503144);
     padding: 18px 15px 16px 19px;
-    border-left-width: 12px;
   }
   html[data-ui="new"] #search-book.is-search #video-grid { grid-template-columns: minmax(0, 1fr); }
   html[data-ui="new"] #search-book.is-search #video-grid > article:nth-child(n) { grid-column: 1; }

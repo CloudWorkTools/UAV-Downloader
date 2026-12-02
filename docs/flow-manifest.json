@@ -53,7 +53,9 @@
       "uav-web/frontend/appearance-daylight.mjs",
       "uav-web/frontend/appearance-scene.mjs",
       "uav-web/frontend/appearance-river.mjs",
-      "uav-web/frontend/elf-courier.webp"
+      "uav-web/frontend/elf-courier.webp",
+      "uav-web/frontend/book-paper.webp",
+      "uav-web/frontend/book-cloth.webp"
     ],
     "exclude": {}
   },
@@ -369,7 +371,17 @@
     {
       "path": "uav-web/frontend/search-book.css",
       "kind": "file",
-      "md5": "30d4cd292ce3940cd466c7f9e685c496"
+      "md5": "ea05094c15f2687d9a06e399a95e2fb2"
+    },
+    {
+      "path": "uav-web/frontend/book-paper.webp",
+      "kind": "file",
+      "md5": "557e6c36a410fca332fcffb56cf25b30"
+    },
+    {
+      "path": "uav-web/frontend/book-cloth.webp",
+      "kind": "file",
+      "md5": "0a3a482f0e2c5c16df2456378c94d891"
     }
   ],
   "features": [
@@ -552,6 +564,14 @@
         {
           "node": "BOOK",
           "path": "uav-web/frontend/search-book.css"
+        },
+        {
+          "node": "BOOK",
+          "path": "uav-web/frontend/book-paper.webp"
+        },
+        {
+          "node": "BOOK",
+          "path": "uav-web/frontend/book-cloth.webp"
         }
       ],
       "policy_inputs": [
