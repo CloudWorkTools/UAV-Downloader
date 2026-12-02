@@ -1369,8 +1369,9 @@
           }
           if (res.pending) {
             if (res.videos?.length) {
+              renderVideos(res.videos);
+              if (!shownVideos.length) grid.scrollTop = 0;
               shownVideos = res.videos;
-              renderVideos(shownVideos);
             }
             document.getElementById('search-warning').textContent = res.warning || '';
             document.getElementById('page-indicator').textContent = `第 ${currentPage} 頁`;
@@ -1386,6 +1387,7 @@
         document.getElementById('cancel-search-button').classList.add('hidden');
         loader.classList.add('hidden');
         renderVideos(res.videos || []);
+        if (!shownVideos.length) grid.scrollTop = 0;
         if (turn && !reachedEnd && document.documentElement.dataset.ui === 'new') {
           book.removeAttribute('data-turn');
           void book.offsetWidth;
