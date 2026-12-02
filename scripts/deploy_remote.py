@@ -452,11 +452,11 @@ def main():
     parser.add_argument('--recover-queue', action='store_true', help='Resume only deployment-paused tasks from the remote journal')
     parser.add_argument('--allow-rollback', action='store_true', help='Allow an intentional deployment that does not contain the running revision')
     options = parser.parse_args()
-    config = load_config()
     if options.preflight and options.recover_queue:
         parser.error('--preflight cannot be combined with --recover-queue')
     if options.artifact_zip and (options.preflight or options.recover_queue):
         parser.error('--artifact-zip requires a deployment')
+    config = load_config()
     if options.preflight:
         ssh = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', config['user'] + '@' + config['host']]
         image = remote_preflight(ssh, config)

@@ -264,7 +264,8 @@ def test_reuse_zip_rejects_invalid_artifact_before_load(tmp_path, failure):
         if failure == 'traversal':
             archive.writestr('../escape', b'')
         if failure == 'duplicate':
-            archive.writestr('metadata.json', '{}')
+            with pytest.warns(UserWarning, match='Duplicate name'):
+                archive.writestr('metadata.json', '{}')
     item = {'name': f'deployment-image-{SHA}-2', 'expired': False, 'digest': 'sha256:' + artifact.digest(zipped)}
     if failure == 'digest':
         item['digest'] = 'sha256:' + '0' * 64

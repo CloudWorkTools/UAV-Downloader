@@ -981,7 +981,6 @@ def test_success_receipt_uses_verified_queue_and_probe(monkeypatch, tmp_path, ca
 @pytest.mark.parametrize('mode', ['--preflight', '--recover-queue'])
 def test_artifact_zip_rejected_for_non_deployment_modes(monkeypatch, mode, tmp_path):
     monkeypatch.setattr(sys, 'argv', ['deploy_remote.py', mode, '--artifact-zip', str(tmp_path / 'artifact.zip')])
-    monkeypatch.setattr(deploy, 'load_config', lambda: {})
     with pytest.raises(SystemExit) as exc:
         deploy.main()
     assert exc.value.code == 2
