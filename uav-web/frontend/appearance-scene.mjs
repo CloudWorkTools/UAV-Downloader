@@ -312,13 +312,17 @@ export async function createScene(onLost) {
   host.id = 'uav-scene';
   host.setAttribute('aria-hidden', 'true');
   const app = new Application();
-  let mistTexture, leafTexture, riverTextures;
+  let mistTexture, leafTexture, riverTextures, skyGlow;
   try {
     await app.init({ resizeTo: window, backgroundAlpha: 0, antialias: true, preference: 'webgl', resolution: Math.min(devicePixelRatio || 1, 1.5), autoDensity: true });
     host.append(app.canvas);
     const land = new Graphics();
-    const sun = new Graphics().circle(0, 0, 18).fill(0xffd59b);
-    const moon = new Graphics().circle(0, 0, 13).fill(0xe5eced);
+    skyGlow = [
+      new FillGradient({type: 'radial', colorStops: [{offset: 0, color: '#ffbc6688'}, {offset: 1, color: '#ffbc6600'}]}),
+      new FillGradient({type: 'radial', colorStops: [{offset: 0, color: '#b5d5ff55'}, {offset: 1, color: '#b5d5ff00'}]}),
+    ];
+    const sun = new Graphics().circle(0, 0, 55).fill(skyGlow[0]).circle(0, 0, 18).fill(0xffd59b);
+    const moon = new Graphics().circle(0, 0, 38).fill(skyGlow[1]).circle(0, 0, 13).fill(0xe5eced);
     const shadows = new Container();
     let daylight;
     const mistGradient = new FillGradient({
@@ -439,9 +443,11 @@ export async function createScene(onLost) {
         graphic.alpha = body.alpha;
       }
       land.tint = foliage.tint = leftPine.tint = rightPine.tint = daylight.tint;
-      for (const shadow of shadows.children) shadow.skew.x = daylight.shadow.direction * daylight.shadow.length;
+      for (const shadow of shadows.children) {
+        shadow.skew.x = daylight.shadow.direction * .8;
+        shadow.scale.y = daylight.shadow.length;
+      }
       shadows.alpha = daylight.shadow.alpha;
-      app.render();
     }
 
     function resize() {
@@ -505,7 +511,11 @@ export async function createScene(onLost) {
       mount: () => document.body.prepend(host),
       start: () => app.start(),
       stop: () => app.stop(),
-      setDaylight(value) { daylight = value; applyDaylight(); },
+      setDaylight(value) {
+        daylight = value;
+        applyDaylight();
+        app.render();
+      },
       setDownloading(active) {
         const show = active && frames.length > 0;
         if (courier.visible === show) return;
@@ -522,6 +532,7 @@ export async function createScene(onLost) {
         leafTexture.destroy(true);
         riverTextures.destroy();
         riverGradient.destroy();
+        for (const glow of skyGlow) glow.destroy();
         for (const frame of frames) frame.destroy();
         host.remove();
       },
@@ -531,6 +542,7 @@ export async function createScene(onLost) {
     mistTexture?.destroy(true);
     leafTexture?.destroy(true);
     riverTextures?.destroy();
+    for (const glow of skyGlow || []) glow.destroy();
     throw error;
   }
 }
