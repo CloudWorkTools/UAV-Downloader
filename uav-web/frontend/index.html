@@ -921,6 +921,13 @@
 
     // WebSocket connection
     let ws = null;
+    function syncVideoTransfer(tasks) {
+      document.documentElement.toggleAttribute('data-download-live', tasks !== null);
+      window.dispatchEvent(new CustomEvent('uav:video-transfer', {
+        detail: tasks?.some(isTransferringVideo) ?? false,
+      }));
+    }
+
     function initWebSocket() {
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const wsUrl = `${protocol}//${window.location.host}/ws`;
@@ -936,10 +943,12 @@
               daemonBadge.dataset.connection = 'online';
               daemonBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> 連線正常';
             }
+            syncVideoTransfer(msg.data);
             renderTasks(msg.data, true);
           } else if (msg.type === 'activity') {
             renderBackendActivity(msg.data);
           } else if (msg.type === 'daemon_status' && !msg.connected) {
+            syncVideoTransfer(null);
             queueSummary?.setConnection(false);
             document.getElementById('backend-last-update').textContent = '後端重新連線中，畫面保留最後回報狀態';
             document.getElementById('backend-summary-preview').textContent = '後端重新連線中，保留最後回報狀態';
@@ -950,6 +959,7 @@
       };
 
       ws.onclose = () => {
+        syncVideoTransfer(null);
         queueSummary?.setConnection(false);
         document.getElementById('backend-last-update').textContent = '連線中斷，畫面保留最後回報狀態';
         document.getElementById('backend-summary-preview').textContent = '連線中斷，保留最後回報狀態';
@@ -1530,7 +1540,6 @@
     function renderTasks(tasks, fromSocket = false) {
       const container = document.getElementById('tasks-container');
       latestDownloadTasks = tasks;
-      window.dispatchEvent?.(new CustomEvent('uav:video-transfer', {detail: tasks.some(isTransferringVideo)}));
       queueSummary?.setTasks(tasks, fromSocket);
       if (!document.getElementById('staging-panel').hidden) showStagingTasks();
       const stagingSummary = tasks

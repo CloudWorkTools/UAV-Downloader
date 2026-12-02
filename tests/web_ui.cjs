@@ -119,6 +119,37 @@ async function run() {
   assert.doesNotMatch(currentWorkflow('downloading', '合併影片片段'), /is-carrying/);
   assert.doesNotMatch(currentWorkflow('pending', '等待暫存空間'), /is-carrying|is-active/);
   assert.doesNotMatch(currentWorkflow('completed', '影片已儲存完成'), /is-carrying|is-active/);
+  const transferEvents = [];
+  const liveAttributes = new Set();
+  const task = {task_id: 'live', status: 'downloading', phase: '下載影片片段'};
+  let socket;
+  Object.assign(context.window, {
+    location: {protocol: 'http:', host: 'localhost'},
+    dispatchEvent: event => transferEvents.push(event.detail),
+  });
+  context.CustomEvent = class { constructor(type, {detail}) { this.type = type; this.detail = detail; } };
+  context.WebSocket = class { constructor() { socket = this; } };
+  context.setTimeout = () => {};
+  context.document.documentElement = {
+    toggleAttribute(name, enabled) { if (enabled) liveAttributes.add(name); else liveAttributes.delete(name); },
+  };
+  element('daemon-status-badge').dataset = {};
+  context.initWebSocket();
+  const receive = message => socket.onmessage({data: JSON.stringify(message)});
+  receive({type:'tasks', data:[task]});
+  assert.ok(liveAttributes.has('data-download-live'));
+  assert.equal(transferEvents.at(-1), true);
+  receive({type:'daemon_status', connected:false});
+  assert.ok(!liveAttributes.has('data-download-live'));
+  assert.equal(transferEvents.at(-1), false);
+  context.renderTasks([task]);
+  assert.equal(transferEvents.at(-1), false, 'A redraw must not revive stale transfer animation');
+  receive({type:'tasks', data:[task]});
+  assert.equal(transferEvents.at(-1), true);
+  socket.onclose();
+  assert.ok(!liveAttributes.has('data-download-live'));
+  assert.equal(transferEvents.at(-1), false);
+  delete context.window.dispatchEvent;
   const mixedTasks = ['completed', 'pending', 'uploading', 'downloading', 'failed', 'downloading', 'preparing', 'subtitles', 'cancelling']
     .map((status, i) => ({task_id: String(i), name: `task-${i}`, status}));
   context.renderTasks(mixedTasks);

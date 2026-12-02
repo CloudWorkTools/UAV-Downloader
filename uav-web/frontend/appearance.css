@@ -231,7 +231,7 @@ html[data-ui="new"][data-motion]:not([data-motion="off"]) .task-workflow-icon {
   background: var(--sprite-image) 0 0 / var(--sprite-strip) var(--sprite-height) no-repeat;
 }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-ui="new"][data-motion="running"] .task-workflow-icon.is-active {
+  html[data-ui="new"][data-download-live][data-motion="running"] .task-workflow-icon.is-active {
     animation: uav-step-turn 1.2s steps(var(--sprite-steps)) var(--uav-stage-delay, 0ms) infinite;
   }
 }

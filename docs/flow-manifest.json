@@ -162,7 +162,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "f341fa75c1c2d2d3b45aa83d01dfe6c6"
+      "md5": "604a46fa133599aa7ffa7033fa1b0a8f"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -289,7 +289,7 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "0945cfd01c13d6216376c276e357fcc6"
+      "md5": "5b0c6f81dfe3d7f9581c4a1ac4296d0c"
     },
     {
       "path": "uav-web/frontend/appearance.js",
@@ -1184,6 +1184,14 @@
         {
           "node": "SCENE_FALLBACK",
           "path": "uav-web/frontend/appearance-motion.mjs"
+        },
+        {
+          "node": "SCENE_OFFLINE",
+          "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "SCENE_OFFLINE",
+          "path": "uav-web/frontend/appearance.css"
         }
       ],
       "policy_inputs": [
