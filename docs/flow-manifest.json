@@ -193,8 +193,8 @@
       "path": "uav-web/frontend/mobile-actions.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "3c7eb28c7e4178cd3bf83332187dfbcc",
-      "semantic_hash": "d248ce59d26dc8a1da2aba9255da780127f089f58e3b25031b415d5c6a55943e"
+      "md5": "9eb7e32a108a709100551880a45c7377",
+      "semantic_hash": "e13f6eb931e530ff15ed14a815898ee3bfbe0fa9310d1cf9d748e8bc7c6923ea"
     },
     {
       "path": "uav-web/frontend/mobile-actions.css",

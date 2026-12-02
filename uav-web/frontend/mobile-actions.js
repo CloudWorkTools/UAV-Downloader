@@ -59,18 +59,24 @@ window.addEventListener('DOMContentLoaded', () => {
       if (!fab.hasAttribute('data-magic')) return;
       const bookRect = book.getBoundingClientRect();
       const next = byId('btn-next-page').getBoundingClientRect();
-      const workspaceRect = workspace.getBoundingClientRect();
+      const activity = byId('backend-activity-panel').getBoundingClientRect();
+      const viewport = workspace.getBoundingClientRect();
       const size = fab.offsetWidth;
       const maxTop = innerHeight - size - 16;
-      const minTop = Math.min(160, maxTop);
-      const right = Math.max(16, innerWidth - bookRect.right + 8);
-      let top = Math.min(maxTop, bookRect.bottom - 12);
-      if (next.bottom > workspaceRect.top && next.top < workspaceRect.bottom &&
-          top < next.bottom + 4 && top + size + 4 > next.top) {
-        top = next.top - size - 4;
-      }
-      document.body.style.setProperty('--magic-right', `${right}px`);
-      document.body.style.setProperty('--magic-bottom', `${innerHeight - Math.max(minTop, top) - size}px`);
+      const minTopForPetals = Math.min(160, maxTop);
+      const rightEdge = Math.min(innerWidth - 16, bookRect.right - 8);
+      const preferredTop = Math.max(minTopForPetals, Math.min(maxTop, bookRect.bottom - 12));
+      const obstacles = [next, activity]
+        .filter(rect => rect.left < rightEdge && rect.right > rightEdge - size)
+        .map(rect => ({top: Math.max(rect.top, viewport.top), bottom: Math.min(rect.bottom, viewport.bottom)}))
+        .filter(rect => rect.top < rect.bottom);
+      const clearTop = [preferredTop, ...obstacles.flatMap(({top, bottom}) => [top - size - 4, bottom + 4])]
+        .filter(top => top >= minTopForPetals && top <= maxTop &&
+          obstacles.every(rect => top + size <= rect.top - 4 || top >= rect.bottom + 4))
+        .sort((a, b) => Math.abs(a - preferredTop) - Math.abs(b - preferredTop))[0];
+      const right = clearTop === undefined ? Math.min(rightEdge, next.left - 4) : rightEdge;
+      document.body.style.setProperty('--magic-right', `${innerWidth - right}px`);
+      document.body.style.setProperty('--magic-bottom', `${innerHeight - (clearTop ?? preferredTop) - size}px`);
     });
   }
   function close() {
@@ -199,6 +205,7 @@ window.addEventListener('DOMContentLoaded', () => {
   positionObserver.observe(book);
   positionObserver.observe(workspace);
   positionObserver.observe(byId('pagination-bar'));
+  positionObserver.observe(byId('backend-activity-panel'));
   workspace.addEventListener('scroll', positionMagic, {passive: true});
   window.addEventListener('resize', positionMagic);
   mobile.addEventListener('change', syncPage);
