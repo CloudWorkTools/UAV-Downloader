@@ -1,0 +1,45 @@
+{
+  "base": "a86d11162bd6e18a7707cbbac869f36db4936062",
+  "candidate": "bfdd3921590693fccfdae738176e6e89d968bbee",
+  "reviewer": "/root/delivery_flow",
+  "frontend_patch_id": "b9894c2b27318d1103bae0e59284d99fa72c995f",
+  "feature": "download.batch",
+  "fingerprint": "dd79c3c48445f34b5483bea46eab1690b3a1d5a46749114b482a3006c5798289",
+  "verdict": "pass",
+  "findings": [],
+  "evidence": [
+    "\u76f8\u5c0d\u5df2\u7368\u7acb\u5be9\u67e5\u7684 49b54aa\uff0c\u589e\u91cf\u9650\u7d50\u679c\u724c\u5361\u7684\u9023\u7d50\u53ca\u6309\u9215\u6a19\u7c64\u3001\u5916\u89c0\u548c\u624b\u6a5f\u5c01\u9762\u5bec\u5ea6\u3002\u6574\u6a94\u4f86\u6e90\u8b8a\u5316\u9700\u66f4\u65b0\u4e94\u9805\u6d41\u7a0b\u6307\u7d0b\uff0c\u5b57\u5e55\u5f71\u7247\u5eab\u672a\u53d7\u5f71\u97ff\u3002",
+    "\u65b0\u7248\u7cbe\u7c21\u724c\u5361\u986f\u793a\u300c\u539f\u9801 \u2197\u300d\u548c\u300c\u4e0b\u8f09\u300d\uff0c\u7d93\u5178\u53ca\u56de\u9000\u4ecb\u9762\u4ecd\u986f\u793a\u5b8c\u6574\u6587\u5b57\u3002Chrome \u7684\u7121\u969c\u7919\u6a39\u5be6\u6e2c\u7b2c\u4e00\u500b\u64cd\u4f5c\u4ecd\u662f link\u300c\u958b\u555f\u539f\u9801\u300d\uff0c\u7b2c\u4e8c\u500b\u662f button\u300c\u7acb\u5373\u4e0b\u8f09\u300d\u3002\u539f\u9023\u7d50 href\u3001\u4e0b\u8f09 URL \u8207\u9810\u89bd\u4e8b\u4ef6\u6c92\u6709\u8b8a\u52d5\u3002",
+    "\u4e09\u500b\u6e2c\u8a66\u5c3a\u5bf8\u7684\u6309\u9215\u5e95\u8272\u9ad8 26px\u3001\u4e0a\u4e0b\u5404\u5167\u7e2e 9px\uff0c\u6574\u500b\u9ede\u64ca\u5340\u9ad8 44px \u4e14\u5bec\u81f3\u5c11 44px\uff0c\u9802\u7aef\u548c\u5e95\u7aef\u7684\u9ede\u64ca\u4f4d\u7f6e\u53ef\u547d\u4e2d\u3002320px \u5be6\u969b\u5728\u5e95\u8272\u4ee5\u5916\u9ede\u64ca\u4e0b\u8f09\uff0c\u958b\u555f\u65e2\u6709\u9810\u89bd\u3002\u53d6\u6d88\u5f8c API \u56de\u5831\u4f47\u5217\u4ecd\u70ba 0\u3002",
+    "390px \u7b2c\u4e00\u5f35\u5c01\u9762\u5bec 119.11px\uff0c\u524d\u7248\u70ba 110.80px\u3002\u5c0f\u65bc 360px \u4fdd\u7559 40% \u5c01\u9762\u5bec\uff0c\u70ba\u6a19\u984c\u7559\u51fa\u7a7a\u9593\u30021440\u00d7900\u3001390\u00d7844\u3001320\u00d7700 \u5b8c\u6574\u986f\u793a 8\u30013\u30012 \u5f35\uff0c\u5169\u652f\u7368\u7acb\u700f\u89bd\u5668\u8173\u672c\u7686\u6e2c\u904e\u5de6\u6b04\u3001\u624b\u6a5f\u9078\u9805\u3001\u7247\u55ae\u641c\u5c0b\u3001\u7ffb\u9801\u548c\u4fdd\u7559\u52fe\u9078\u3002",
+    "\u9694\u96e2\u670d\u52d9\u56de\u61c9\u7684\u9996\u9801\u8207 CSS \u5747\u548c\u7cbe\u78ba Git \u63d0\u4ea4\u4f4d\u5143\u7d44\u4e00\u81f4\u3002\u81ea\u884c\u91cd\u8dd1\u56db\u9805 Node \u56de\u6b78\u53ca git diff --check \u901a\u904e\u3002"
+  ],
+  "limitations": [
+    "\u6e2c\u8a66\u7ad9\u53f0\u8cc7\u6599\u70ba\u5408\u6210\u5167\u5bb9\u3002\u958b\u555f\u4e26\u53d6\u6d88\u5be6\u969b\u9810\u89bd\uff0c\u6c92\u6709\u958b\u555f\u5916\u90e8\u7ad9\u53f0\u6216\u63d0\u4ea4\u4e0b\u8f09\u3002\u6700\u7a84\u7248\u70ba\u4fdd\u7559\u5bc6\u5ea6\uff0c\u5c01\u9762\u5bec\u548c\u4e0a\u4e00\u5019\u9078\u4e00\u81f4\u3002"
+  ],
+  "newly_read_paths": [
+    "../impact-card-final.json",
+    "../flow-review-dense.json",
+    "docs/flow-manifest.json",
+    "uav-web/frontend/index.html",
+    "uav-web/frontend/search-book.css",
+    "tests/browse_options.cjs",
+    "tests/web_browse.cjs",
+    "tests/web_ui.cjs",
+    "tests/appearance.cjs",
+    "../check-density.cjs",
+    "../card-preview.Vp8mDY/session.json",
+    "../flow-review-card-final-proof/exact/result.log",
+    "../flow-review-card-final-proof/accessibility/verified.log",
+    "../flow-review-card-final-proof/accessibility/run.cjs"
+  ],
+  "reused_evidence": [
+    "49b54aa \u7684 ../flow-review-dense.json \u4e4b download.batch\uff08f0dec7b2b80f3a1e331c200f8ccf6f79b37dde7becfe713323580ad5c2313099\uff09",
+    "90afc74 \u7684 ../flow-review-release.json \u4e4b download.batch\uff08740e5414834174f84590809473d8c66cb4d941f5e2748ee50e88d5dd6842c939\uff09",
+    "docs/flow-evidence/reviews/download.batch/7a134fe087251e36b5b2fe27ebe7ef93387b47199317dffcaae79a3b705bfd11.json"
+  ],
+  "additional_reads": [
+    "\u76f4\u63a5\u6aa2\u67e5\u7121\u969c\u7919\u6a39\u53ca\u53ef\u8996\u5e95\u8272\u4e4b\u5916\u7684\u547d\u4e2d\u5340\uff0c\u78ba\u8a8d\u7e2e\u5c0f\u88dd\u98fe\u6642\u4fdd\u7559\u5b8c\u6574\u9023\u7d50\u53ca\u6309\u9215\u64cd\u4f5c\u3002"
+  ],
+  "token_usage": "unavailable"
+}

@@ -29,7 +29,7 @@ Web 與 NAS 操作、字幕設定及限制見[使用說明](docs/web-ui.md)。�
 
 新版的首頁片單、站台分類和關鍵字結果都呈現在書頁上。寬螢幕可在書冊左側切換來源、分類和季節。窄螢幕可按查詢列的「選項」。從書角翻頁可保留已選影片。搜尋結果提供接續載入與取消查詢。
 
-![新版首頁片單，左右紙頁由中央書縫分開](docs/assets/web-folio-options-desktop.png)
+![新版首頁片單，左右紙頁由中央書縫分開](docs/assets/web-folio-left-desktop.png)
 
 <details>
 <summary>查看其他介面畫面</summary>

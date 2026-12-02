@@ -1,0 +1,34 @@
+{
+  "base": "a86d11162bd6e18a7707cbbac869f36db4936062",
+  "candidate": "bfdd3921590693fccfdae738176e6e89d968bbee",
+  "reviewer": "/root/delivery_flow",
+  "frontend_patch_id": "b9894c2b27318d1103bae0e59284d99fa72c995f",
+  "feature": "download.execute",
+  "fingerprint": "32dd7634e5c07f39605ea4c567f8cadcb7c34a71d322c4df67adde9ba2605cb1",
+  "verdict": "pass",
+  "findings": [],
+  "evidence": [
+    "\u76f8\u5c0d\u5df2\u7368\u7acb\u5be9\u67e5\u7684 49b54aa\uff0c\u589e\u91cf\u9650\u7d50\u679c\u724c\u5361\u7684\u9023\u7d50\u53ca\u6309\u9215\u6a19\u7c64\u3001\u5916\u89c0\u548c\u624b\u6a5f\u5c01\u9762\u5bec\u5ea6\u3002\u6574\u6a94\u4f86\u6e90\u8b8a\u5316\u9700\u66f4\u65b0\u4e94\u9805\u6d41\u7a0b\u6307\u7d0b\uff0c\u5b57\u5e55\u5f71\u7247\u5eab\u672a\u53d7\u5f71\u97ff\u3002",
+    "\u4fee\u6539\u9023\u7d50\u8207\u6309\u9215\u5167\u7684\u6a19\u7c64\u672a\u6539\u5176\u4e8b\u4ef6\u3001\u67e5\u8a62\u53c3\u6578\u6216\u4e0b\u8f09\u57f7\u884c\u3002\u6392\u7a0b\u3001\u7b49\u5f85\u3001\u91cd\u8a66\u3001\u53d6\u6d88\u3001\u5408\u4f75\u548c\u767c\u5e03\u6cbf\u7528\u65e2\u6709\u4f86\u6e90\u3002"
+  ],
+  "limitations": [
+    "\u672a\u5be6\u8dd1\u4e0b\u8f09\u3001\u5408\u4f75\u6216\u767c\u5e03\u3002"
+  ],
+  "newly_read_paths": [
+    "../impact-card-final.json",
+    "../flow-review-dense.json",
+    "docs/flow-manifest.json",
+    "uav-web/frontend/index.html",
+    "uav-web/frontend/search-book.css"
+  ],
+  "reused_evidence": [
+    "49b54aa \u7684 ../flow-review-dense.json \u4e4b download.execute\uff082a3942eec9e379c544c8c46da9016bc9acf3957f27c0bcb1834d89c798b2da68\uff09",
+    "90afc74 \u7684 ../flow-review-release.json \u4e4b download.execute\uff08ea7a825aed4947c72b264b7b23e7e49deb8e975bf7c13daa8a3f4b5efe01058f\uff09",
+    "docs/flow-evidence/reviews/download.execute/fa80c3e8c2a93117b04e62fd78a43ead3dfdb1f10d6c02673040d124c72f2ee3.json",
+    "3b07d98 \u7684 ../flow-review-final.json \u5df2\u6838\u5c0d\u540c\u4e00 download.execute \u6307\u7d0b\uff0c\u6700\u7d42\u5169\u884c CSS \u8207\u6b64\u6d41\u7a0b\u7121\u4ea4\u96c6\u3002"
+  ],
+  "additional_reads": [
+    "\u6bd4\u5c0d\u7cbe\u6e96 HTML \u589e\u91cf\u53ea\u6709\u724c\u5361\u5167\u5bb9\u8b8a\u66f4\u3002"
+  ],
+  "token_usage": "unavailable"
+}
