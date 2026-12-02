@@ -332,6 +332,8 @@ html[data-ui="new"] body { isolation: isolate; }
   #tab-browse.browse-compact .browse-search-row { flex: 1 0 100%; }
   #browse-options:popover-open { max-height: max(132px, calc(100dvh - 264px)); }
 }
+#tab-browse:has(#browse-options:popover-open) #browse-options-trigger { border-color: var(--uav-focus); }
+#browse-options label > span { all: revert; display: block; }
 #browse-options > * { display: block; margin: 0 0 12px; }
 #browse-options > :last-child { margin-bottom: 0; }
 #browse-options select { display: block; width: 100%; max-width: none; min-height: 44px; }

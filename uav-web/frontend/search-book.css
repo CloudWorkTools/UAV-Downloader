@@ -151,7 +151,7 @@ html[data-ui="new"] #search-book .search-book-leaf::after {
   position: absolute;
   inset: 0 0 0 53%;
   border-radius: 55% 8% 8% 55% / 50% 4% 4% 50%;
-  background: linear-gradient(90deg, #53321c99, #a58055a0 18%, #f7e7becc 54%, #c49b68 84%, #765033aa);
+  background: linear-gradient(var(--book-curl-light, 90deg), #53321c99, #a58055a0 18%, #f7e7becc 54%, #c49b68 84%, #765033aa);
   transform-origin: right center;
   opacity: .9;
 }
@@ -184,7 +184,15 @@ html[data-ui="new"] #search-book .search-book-shadow {
   html[data-ui="new"] #search-book[data-turn="next"] .search-book-leaf { animation: book-turn-next 650ms ease-in-out; }
   html[data-ui="new"] #search-book[data-turn="previous"] .search-book-leaf { animation: book-turn-previous 650ms ease-in-out; }
   html[data-ui="new"] #search-book[data-turn="previous"] :is(.search-book-leaf, .search-book-shadow) { inset-inline: 8px 50%; transform-origin: right center; }
-  html[data-ui="new"] #search-book[data-turn="previous"] .search-book-leaf::after { inset-inline: 0 53%; transform-origin: left center; transform: scaleX(-1); }
+  html[data-ui="new"] #search-book[data-turn="previous"] .search-book-leaf {
+    border-radius: 12% 2px 2px 12% / 4% 2px 2px 4%;
+  }
+  html[data-ui="new"] #search-book[data-turn="previous"] .search-book-leaf::after {
+    --book-curl-light: 270deg;
+    inset-inline: 0 53%;
+    border-radius: 8% 55% 55% 8% / 4% 50% 50% 4%;
+    transform-origin: left center;
+  }
   html[data-ui="new"] #search-book:is([data-turn="next"], [data-turn="previous"]) .search-book-leaf::after { animation: book-curl 650ms ease-in-out; }
   html[data-ui="new"] #search-book[data-turn="next"] .search-book-shadow { animation: book-shadow-next 650ms ease-in-out; }
   html[data-ui="new"] #search-book[data-turn="previous"] .search-book-shadow { animation: book-shadow-previous 650ms ease-in-out; }
