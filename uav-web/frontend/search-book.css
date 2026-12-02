@@ -1,4 +1,4 @@
-.search-book-leaf { display: none; }
+.search-book-motion { display: none; }
 html[data-ui="new"] .browse-content:has(#search-book.is-search) .browse-results-title { scroll-margin-top: 12px; }
 html[data-ui="new"] #search-book.is-search {
   position: relative;
@@ -74,13 +74,19 @@ html[data-ui="new"] #search-book.is-search #page-indicator {
   white-space: nowrap;
 }
 html[data-ui="new"] #search-book.is-search :is(a, button, input):focus-visible { outline: 3px solid #ffdf80; outline-offset: 3px; }
-html[data-ui="new"] #search-book.is-search .search-book-leaf {
+html[data-ui="new"] #search-book.is-search .search-book-motion {
   display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: clip;
+  border-radius: inherit;
+  pointer-events: none;
+}
+html[data-ui="new"] #search-book.is-search .search-book-leaf {
   position: absolute;
   inset: 8px 8px 8px 50%;
   max-height: 66vh;
-  z-index: 2;
-  pointer-events: none;
   opacity: 0;
   background: linear-gradient(90deg, #554938, #c4b38d 12%, #9c8b6c);
   transform-origin: left center;
