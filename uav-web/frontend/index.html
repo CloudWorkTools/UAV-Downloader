@@ -243,7 +243,18 @@
     <section id="tab-browse" class="tab-content space-y-6">
       <div class="browse-layout">
         <div class="browse-toolbar">
-          <h1 class="workbench-title">瀏覽影片</h1>
+          <div class="browse-title-row">
+            <h1 class="workbench-title">瀏覽影片</h1>
+            <label class="scene-season">季節
+              <select id="uav-scene-season">
+                <option value="auto">跟隨日期</option>
+                <option value="spring">春</option>
+                <option value="summer">夏</option>
+                <option value="autumn">秋</option>
+                <option value="winter">冬</option>
+              </select>
+            </label>
+          </div>
           <div class="browse-search">
             <div class="browse-search-row flex min-w-0 flex-1 gap-2">
               <input type="text" id="search-input" aria-label="搜尋番號、演員或標籤" aria-describedby="search-hint" placeholder="搜尋番號、演員或標籤" onkeydown="if(event.key==='Enter') executeSearch()" class="min-w-0 flex-1 bg-[#282832] border border-[#3e3e4e] text-sm text-gray-200 rounded-lg px-3 focus:border-brand-500">
