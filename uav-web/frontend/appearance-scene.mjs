@@ -47,6 +47,14 @@ function shade(color, light) {
   return (channel(16) << 16) | (channel(8) << 8) | channel(0);
 }
 
+function mixMountainColor(depthColor, seasonColor) {
+  return [16, 8, 0].reduce((rgb, shift) => {
+    const depth = (depthColor >> shift) & 255;
+    const season = (seasonColor >> shift) & 255;
+    return rgb * 256 + Math.round((depth + season) / 2);
+  }, 0);
+}
+
 function paintSlope(graphic, screen, crest, low, high, rock) {
   const divisions = screen.width < 640 ? 8 : 12;
   const vertices = [];
@@ -216,7 +224,9 @@ function paintLandscape(land, foliage, screen, riverGradient, season) {
   land.rect(0, farBank, screen.width, screen.height - farBank).fill(0x14262b);
 
   for (const {z, peaks, rock, lit} of ridges) {
-    for (const peak of peaks) paintMountain(land, screen, z, peak, shade(season.mountain, .7), season.mountain, season === seasons.winter);
+    const seasonalRock = mixMountainColor(rock, season.mountain);
+    const seasonalLight = mixMountainColor(lit, season.mountain);
+    for (const peak of peaks) paintMountain(land, screen, z, peak, seasonalRock, seasonalLight, season === seasons.winter);
   }
 
   const depth = river[0].z - river.at(-1).z;

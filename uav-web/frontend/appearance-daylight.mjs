@@ -9,6 +9,7 @@ const palette = [
   [19.5, [25, 35, 57], [92, 69, 78]],
   [24, [12, 23, 42], [32, 47, 66]],
 ];
+const seasons = ['spring', 'summer', 'autumn', 'winter'];
 
 export function daylightAt(date) {
   const hour = date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600;
@@ -42,7 +43,6 @@ export function daylightAt(date) {
 }
 
 export function seasonAt(preference, date) {
-  const seasons = ['spring', 'summer', 'autumn', 'winter'];
   if (seasons.includes(preference)) return preference;
   return seasons[Math.floor((date.getMonth() + 10) % 12 / 3)];
 }
