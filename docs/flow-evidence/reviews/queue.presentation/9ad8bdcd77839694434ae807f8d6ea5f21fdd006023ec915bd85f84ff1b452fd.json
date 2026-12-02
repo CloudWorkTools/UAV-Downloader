@@ -1,0 +1,37 @@
+{
+  "base": "a86d11162bd6e18a7707cbbac869f36db4936062",
+  "candidate": "a8412597f11ea779fe8bb9ed837c84a96774f8ef",
+  "reviewer": "/root/delivery_flow",
+  "frontend_patch_id": "33ce8101792f121397739cf2d9fffe2ee6a90f12",
+  "incremental_frontend_patch_id": "e3f7cbe9fc565415e6691a888f4778fc4791bd3c",
+  "feature": "queue.presentation",
+  "fingerprint": "9ad8bdcd77839694434ae807f8d6ea5f21fdd006023ec915bd85f84ff1b452fd",
+  "verdict": "pass",
+  "findings": [],
+  "evidence": [
+    "\u76f8\u5c0d b25bf06\uff0c\u589e\u91cf\u662f\u65b0\u7248\u724c\u5361\u7684\u5c01\u9762\u9078\u53d6\u3001\u4e09\u9ede\u6d6e\u5c64\u3001\u4e0b\u8f09\u9810\u89bd\u7126\u9ede\u548c\u96e2\u958b\u700f\u89bd\u6642\u95dc\u9589\u6d6e\u5c64\u3002\u5171\u4eab HTML \u6574\u6a94\u4f7f\u4e94\u9805\u91cd\u5be9\uff0c\u5b57\u5e55\u5f71\u7247\u5eab\u4e0d\u53d7\u5f71\u97ff\u3002",
+    "\u5207\u63db\u96e2\u958b\u700f\u89bd\u53ea\u6703\u95dc\u9589\u958b\u555f\u7684\u5f71\u7247\u9078\u9805\u3002\u4ee5\u7a0b\u5f0f\u5165\u53e3\u5207\u81f3\u4f47\u5217\u518d\u8fd4\u56de\uff0c\u78ba\u8a8d\u7121\u6d6e\u5c64\u6b98\u7559\u3002\u4f47\u5217\u66f4\u65b0\u3001\u6458\u8981\u3001\u5bb9\u91cf\u3001\u5716\u8868\u548c\u5b63\u7bc0\u7a0b\u5f0f\u4f86\u6e90\u4e0d\u8b8a\u3002"
+  ],
+  "limitations": [
+    "\u672c\u8f2a\u672a\u5be6\u6e2c\u975e\u7a7a\u4f47\u5217\u6216\u65b7\u7dda\u6062\u5fa9\u3002"
+  ],
+  "newly_read_paths": [
+    "../impact-card-menu.json",
+    "docs/flow-manifest.json",
+    "uav-web/frontend/index.html",
+    "uav-web/frontend/search-book.css",
+    "../flow-review-card-final.json",
+    "../flow-review-card-menu-final-proof/lifecycle/verified.log"
+  ],
+  "reused_evidence": [
+    "../flow-review-card-final.json \u65e2\u6709 queue.presentation \u5be9\u67e5\uff08d480042d660f28bb2a1096b6913d12ec5a216d9ae63be3c94643d71b24e51df7\uff09",
+    "49b54aa \u7684 ../flow-review-dense.json \u4e4b queue.presentation\uff080958ad961ec720ccc36091455ca22c1c430f7f49f7d10f98f061586d8b1f47cc\uff09",
+    "90afc74 \u7684 ../flow-review-release.json \u4e4b queue.presentation\uff082358ab8c2f3a049f7be4ef0149ee81fbe571637155f3c8c1d2a2cabba15d496f\uff09",
+    "docs/flow-evidence/reviews/queue.presentation/6e84b609a733ca2fbb4c0376d77d4693a54352d6eae69ad6b4bc5b477773d5df.json",
+    "3b07d98 \u7684 ../flow-review-final.json \u5df2\u6838\u5c0d\u540c\u4e00 queue.presentation \u6307\u7d0b\uff0c\u6700\u7d42\u5169\u884c CSS \u8207\u6b64\u6d41\u7a0b\u7121\u4ea4\u96c6\u3002"
+  ],
+  "additional_reads": [
+    "\u67e5\u8b49 switchTab \u7684\u65b0\u589e\u95dc\u9589\u5206\u652f\u8207\u65e2\u6709\u5206\u9801\u53ca\u8cc7\u6599\u66f4\u65b0\u5206\u958b\u3002"
+  ],
+  "token_usage": "unavailable"
+}
