@@ -1,4 +1,4 @@
-import { Graphics } from './vendor/pixi.min.mjs';
+import { Container, Graphics } from './vendor/pixi.min.mjs';
 
 export function paintRiverSurface({water, screen, sampleRiver, shoreline, project, trees}) {
   const reflections = [];
@@ -21,7 +21,7 @@ export function paintRiverSurface({water, screen, sampleRiver, shoreline, projec
       const canopy = Math.max(0, (t - .18) / .82);
       return tree.broadleaf ? Math.sin(canopy * Math.PI) ** .72 : (1 - canopy) * (t < .18 ? .08 : 1);
     };
-    const reflection = new Graphics();
+    const reflection = new Container();
     reflection.pivot.set(reflectedX, base.y);
     reflection.position.copyFrom(reflection.pivot);
     water.addChild(reflection);
@@ -60,6 +60,11 @@ export function paintRiverSurface({water, screen, sampleRiver, shoreline, projec
     const worldX = bank.x + bank.half * offset;
     const {x, y} = project(screen, worldX, 0, z);
     const width = project(screen, bank.x + bank.half * .16, 0, z).x - project(screen, bank.x, 0, z).x;
+    const stone = new Graphics()
+      .poly([x - width * .23, y, x - width * .10, y - width * .085, x + width * .11, y - width * .065,
+        x + width * .22, y + width * .025, x - width * .07, y + width * .055])
+      .fill({color: 0x596358, alpha: .70});
+    water.addChild(stone);
     for (const [i, phase] of [0, .41, .76].entries()) {
       const graphic = new Graphics();
       const radius = width * (1 + i * .11);
@@ -69,7 +74,7 @@ export function paintRiverSurface({water, screen, sampleRiver, shoreline, projec
         .moveTo(-radius * .42, rise * .65).quadraticCurveTo(radius * .03, rise * 1.05, radius * .38, rise * .64)
         .stroke({width: Math.max(mobile ? .8 : .65, width * .026), color: 0x839995, cap: 'round'});
       water.addChild(graphic);
-      waves.push({graphic, x, y, z, worldX, phase: phase + index * .19, speed: .20 + index * .023});
+      waves.push({graphic, z, worldX, offset, phase: phase + index * .19, speed: .20 + index * .023});
     }
   }
 
@@ -90,10 +95,12 @@ export function paintRiverSurface({water, screen, sampleRiver, shoreline, projec
       graphic.scale.set(span * (1 + wind * .24), Math.max(15, span) * (.92 + wind * .38));
       graphic.alpha = (.52 + wind * .43) * Math.min(1, age * 9, (1 - age) * 10);
     }
-    for (const {graphic, x, y, z, worldX, phase, speed} of waves) {
-      const age = (phase + time * speed) % 1;
+    for (const {graphic, z, worldX, offset, phase, speed} of waves) {
+      const age = (phase + time * speed + .07 * Math.sin(time * .47 + phase * 8)) % 1;
       const wind = windAt(time, worldX, z);
-      graphic.position.set(x + age * (4 + 3 * wind), y + age * 5);
+      const bank = sampleRiver(z - age * .47);
+      const crossCurrent = offset * (1 - age * .18) + wind * age * .025;
+      graphic.position.copyFrom(project(screen, bank.x + bank.half * crossCurrent, 0, bank.z));
       graphic.scale.set(.55 + age * 1.35, .52 + age * .55);
       graphic.alpha = (mobile ? .48 : .33) * Math.sin(age * Math.PI) * (1 - age * .55);
     }

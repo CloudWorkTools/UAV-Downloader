@@ -289,7 +289,7 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "a80527c0ced08a5836e667ea789ef073"
+      "md5": "7c58de66d10b6de355f4e16694096daf"
     },
     {
       "path": "uav-web/frontend/appearance.js",
@@ -342,15 +342,15 @@
       "path": "uav-web/frontend/appearance-scene.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "00beb8fc8c930c78b172c77beb41d189",
-      "semantic_hash": "5e0f531ea59a2120b9662c9f2a3fbd28c100d9141868243a9d035023cd6d2f5a"
+      "md5": "afefc630af0d1b23319edd2b181b3bde",
+      "semantic_hash": "9457b7bcf23cd40f3a570b82dfc4b44d08c638b80608b7c8b3e63c0a32abca75"
     },
     {
       "path": "uav-web/frontend/appearance-river.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "16f51b240a7a5b9c0355a01005ec550d",
-      "semantic_hash": "8de20c4fabc7d567a35c58ba3d8a646ab5074863d09a7a776ec6c06c5f939b60"
+      "md5": "abbb62fde235159157fd00630264013f",
+      "semantic_hash": "ec036a32dddf6b0c84445b17e7e7d1b482b37a95ab4cb647318957f43be09d3d"
     },
     {
       "path": "uav-web/frontend/elf-courier.webp",
@@ -2347,20 +2347,6 @@
       "reviewer": "shipping_verify",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/624fd6836ae687b2eb2dfe1742b8e131f6a1b28aa34d619510e4c4ff64795ef2.json"
-    },
-    {
-      "feature": "download.batch",
-      "fingerprint": "d674b800cf3055bdaed63c01cc7930f4a01c2dccad8b07bfac6059a3001f479a",
-      "reviewer": "shipping_verify",
-      "verdict": "pass",
-      "evidence": "docs/flow-evidence/reviews/download.batch/d674b800cf3055bdaed63c01cc7930f4a01c2dccad8b07bfac6059a3001f479a.json"
-    },
-    {
-      "feature": "queue.presentation",
-      "fingerprint": "4334111022a070efe9d8c08153b05a18a69d9c7c882baf4e3947aaab3ea7b73b",
-      "reviewer": "shipping_verify",
-      "verdict": "pass",
-      "evidence": "docs/flow-evidence/reviews/queue.presentation/4334111022a070efe9d8c08153b05a18a69d9c7c882baf4e3947aaab3ea7b73b.json"
     }
   ],
   "policy_inputs": [
