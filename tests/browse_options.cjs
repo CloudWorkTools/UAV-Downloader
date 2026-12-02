@@ -32,7 +32,11 @@ function run(supported) {
   }};
   nodes.get('tab-browse').querySelector = () => layout;
   nodes.get('browse-options').append = item => { item.location = 'popover'; popover.push(item); };
+  const cardPanel = element('video-details-0');
+  cardPanel.hasAttribute = name => Boolean(cardPanel[name]);
+  cardPanel.toggleAttribute = (name, active) => { cardPanel[name] = active; };
   const document = {documentElement: root, getElementById: id => nodes.get(id),
+    querySelectorAll(selector) { assert.equal(selector, '#video-grid .video-details'); return [cardPanel]; },
     createComment: () => ({after(item) { item.location = 'original'; }}),
     addEventListener: (name, fn) => { events[name] = fn; }};
   const window = {matchMedia: () => media, addEventListener: (name, fn) => { if (name === 'DOMContentLoaded') fn(); }};
@@ -42,6 +46,7 @@ function run(supported) {
   assert.equal(nodes.get('tab-browse')['browse-compact'], supported);
   assert.equal(nodes.get('browse-options-trigger').hidden, !supported);
   assert.equal(popover.length, supported ? 6 : 0);
+  assert.equal(cardPanel.popover, supported);
   const panel = nodes.get('browse-options');
   const selected = nodes.get('category-select');
   selected.value = 'selected';
@@ -60,8 +65,11 @@ function run(supported) {
   assert.equal(nodes.get('browse-options-trigger').hidden, !supported);
   media.matches = true;
   events.resize();
+  cardPanel.open = supported;
   root.dataset.ui = 'classic';
   events['uav:appearance']();
+  assert.equal(cardPanel.popover, false);
+  assert.equal(cardPanel.open, false);
   assert(original.every(item => item.location === 'original'));
   assert(nodes.get('browse-options-trigger').hidden);
   assert.equal(panel.location, 'original');
@@ -70,6 +78,7 @@ function run(supported) {
   root.dataset.ui = 'new';
   events['uav:appearance']();
   assert.equal(nodes.get('tab-browse')['browse-compact'], supported);
+  assert.equal(cardPanel.popover, supported);
 }
 run(true);
 run(false);

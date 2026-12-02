@@ -9,7 +9,7 @@ let boxes = [];
 let taskBoxes = [];
 const element = id => {
   if (!elements.has(id)) elements.set(id, {value: '', checked: false, disabled: false,
-    textContent: '', innerHTML: '', classList: {add() {}, remove() {}, toggle() {}}, appendChild() {}});
+    textContent: '', innerHTML: '', classList: {add() {}, remove() {}, toggle() {}, contains() { return false; }}, appendChild() {}});
   return elements.get(id);
 };
 const requests = [];
