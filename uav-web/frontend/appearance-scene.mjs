@@ -1,4 +1,4 @@
-import { Application, Assets, Container, FillGradient, Graphics, Rectangle, Sprite, Texture } from './vendor/pixi.min.mjs';
+import { Application, Assets, Container, FillGradient, Graphics, Particle, ParticleContainer, Rectangle, Sprite, Texture } from './vendor/pixi.min.mjs';
 import { paintRiverSurface } from './appearance-river.mjs';
 
 const ridges = [
@@ -290,12 +290,12 @@ function windAt(time, x, z) {
   return .14 + gust * (.37 + swell * .61) + Math.sin(phase * 1.73) * .10 + Math.sin(phase * 3.05 + z) * .05;
 }
 
-function createLeaves(layer) {
+function createLeaves(layer, texture) {
   return Array.from({length: 16}, (_, i) => {
-    const graphic = new Graphics().poly([-4, 0, -1, -2, 4, -.8, 1, 1.8])
-      .fill(i % 3 === 0 ? 0xb79b5f : 0x829469);
-    layer.addChild(graphic);
-    return {graphic, phase: i * .618 % 1, z: -1.35 + (i * 3.71 % 9),
+    const particle = new Particle({texture, anchorX: .5, anchorY: .5,
+      tint: i % 3 === 0 ? 0xb79b5f : 0x829469});
+    layer.addParticle(particle);
+    return {particle, phase: i * .618 % 1, z: -1.35 + (i * 3.71 % 9),
       start: i % 4 === 0 ? .24 : -.49 + (i * .137 % .22), height: .16 + (i * .137 % .23)};
   });
 }
@@ -310,32 +310,42 @@ export async function createScene(onLost) {
   host.id = 'uav-scene';
   host.setAttribute('aria-hidden', 'true');
   const app = new Application();
+  let mistTexture, leafTexture;
   try {
     await app.init({ resizeTo: window, backgroundAlpha: 0, antialias: true, preference: 'webgl', resolution: Math.min(devicePixelRatio || 1, 1.5), autoDensity: true });
     host.append(app.canvas);
     const land = new Graphics();
-    const mist = Array.from({length: 3}, () => new Graphics());
-    const water = new Container();
-    const waterMask = new Graphics();
-    const foliage = new Container();
-    const airborne = new Container();
-    const leaves = createLeaves(airborne);
-    water.mask = waterMask;
-    const leftPine = new Graphics();
-    const rightPine = new Graphics();
-    app.stage.addChild(land, waterMask, water, ...mist, foliage);
-    const riverGradient = new FillGradient({
-      colorStops: [
-        {offset: 0, color: 0x415558},
-        {offset: .44, color: 0x2a4449},
-        {offset: 1, color: 0x1b3037},
-      ],
-    });
     const mistGradient = new FillGradient({
       type: 'radial',
       colorStops: [
         {offset: 0, color: '#88acb52c'},
         {offset: 1, color: '#88acb500'},
+      ],
+    });
+    const mistShape = new Graphics().ellipse(64, 64, 64, 64).fill(mistGradient);
+    mistTexture = app.renderer.generateTexture(mistShape);
+    mistShape.destroy();
+    mistGradient.destroy();
+    const leafShape = new Graphics().poly([0, 2, 3, 0, 8, 1.2, 5, 3.8]).fill(0xffffff);
+    leafTexture = app.renderer.generateTexture(leafShape);
+    leafShape.destroy();
+    const mist = new ParticleContainer({texture: mistTexture, dynamicProperties: {vertex: true}});
+    const mistLayers = Array.from({length: 3}, () => new Particle({texture: mistTexture, anchorX: .5, anchorY: .5}));
+    mist.addParticle(...mistLayers);
+    const water = new Container();
+    const waterMask = new Graphics();
+    const foliage = new Container();
+    const airborne = new ParticleContainer({texture: leafTexture, dynamicProperties: {vertex: true, rotation: true, color: true}});
+    const leaves = createLeaves(airborne, leafTexture);
+    water.mask = waterMask;
+    const leftPine = new Graphics();
+    const rightPine = new Graphics();
+    app.stage.addChild(land, waterMask, water, mist, foliage);
+    const riverGradient = new FillGradient({
+      colorStops: [
+        {offset: 0, color: 0x415558},
+        {offset: .44, color: 0x2a4449},
+        {offset: 1, color: 0x1b3037},
       ],
     });
     const icon = new Graphics();
@@ -387,23 +397,28 @@ export async function createScene(onLost) {
       for (const {graphic, x, z, flex, lag} of plants) {
         graphic.skew.x = windAt(time - lag, x, z) * flex;
       }
-      for (const [i, layer] of mist.entries()) {
-        layer.x = screen.width * (.012 + i * .006) * Math.sin(time * (.10 + i * .025) + i)
+      for (const [i, layer] of mistLayers.entries()) {
+        layer.x = screen.width * ([.48, .67, .37][i]) + screen.width * (.012 + i * .006) * Math.sin(time * (.10 + i * .025) + i)
           + screen.width * .004 * windAt(time, i * .3, 15 - i * 4);
       }
       animateWater(time, windAt);
-      for (const [i, {graphic, phase, z, start, height}] of leaves.entries()) {
-        graphic.visible = screen.width >= 640 || i < 9;
-        if (!graphic.visible) continue;
+      for (const [i, {particle, phase, z, start, height}] of leaves.entries()) {
+        if (screen.width < 640 && i >= 9) {
+          particle.alpha = 0;
+          continue;
+        }
         const age = (time / (8 + i % 4) + phase) % 1;
         const wind = windAt(time, start, z);
         const x = start + .34 * age + .026 * wind * Math.sin(age * Math.PI);
         const y = height * (1 - age) + .015 * Math.sin(time * 2.1 + i);
-        graphic.position.copyFrom(project(screen, x, y, z - age * .45));
+        const point = project(screen, x, y, z - age * .45);
+        particle.x = point.x;
+        particle.y = point.y;
         const size = Math.min(screen.width * 1.5, screen.height) / 760 * 8 / (8 + z);
-        graphic.scale.set(size, size * (.33 + .67 * Math.abs(Math.sin(time * 3.2 + i))));
-        graphic.rotation = .3 + Math.sin(time * 2.5 + i) * .72 + wind * .28;
-        graphic.alpha = .70 * Math.min(1, age * 10, (1 - age) * 7);
+        particle.scaleX = size;
+        particle.scaleY = size * (.33 + .67 * Math.abs(Math.sin(time * 3.2 + i)));
+        particle.rotation = .3 + Math.sin(time * 2.5 + i) * .72 + wind * .28;
+        particle.alpha = .70 * Math.min(1, age * 10, (1 - age) * 7);
       }
       if (courier.visible) positionCourier();
     }
@@ -417,9 +432,10 @@ export async function createScene(onLost) {
       plants = nextPlants;
       const edge = side => samples.map(bank => project(screen, shoreline(bank, side) - side * bank.half * .08, 0, bank.z));
       waterMask.clear().poly([...edge(-1), ...edge(1).reverse()]).fill(0xffffff);
-      for (const [i, layer] of mist.entries()) {
-        layer.clear().ellipse(width * ([.48, .67, .37][i]), height * ([.445, .49, .53][i]),
-          width * ([.56, .48, .44][i]), height * ([.033, .038, .03][i])).fill(mistGradient);
+      for (const [i, layer] of mistLayers.entries()) {
+        layer.y = height * ([.445, .49, .53][i]);
+        layer.scaleX = width * ([.56, .48, .44][i]) * 2 / mistTexture.width;
+        layer.scaleY = height * ([.033, .038, .03][i]) * 2 / mistTexture.height;
       }
       for (const [pine, side, z, size, setback] of [[leftPine, -1, .5, .34, .024], [rightPine, 1, -.5, .46, .124]]) {
         const x = shoreline(sampleRiver(z), side) + side * setback;
@@ -469,7 +485,8 @@ export async function createScene(onLost) {
         app.renderer.off('resize', resize);
         app.canvas.removeEventListener('webglcontextlost', lost);
         app.destroy({ removeView: true }, {children: true, context: true});
-        mistGradient.destroy();
+        mistTexture.destroy(true);
+        leafTexture.destroy(true);
         riverGradient.destroy();
         for (const frame of frames) frame.destroy();
         host.remove();
@@ -477,6 +494,8 @@ export async function createScene(onLost) {
     };
   } catch (error) {
     if (app.renderer) app.destroy({ removeView: true }, {children: true, context: true});
+    mistTexture?.destroy(true);
+    leafTexture?.destroy(true);
     throw error;
   }
 }
