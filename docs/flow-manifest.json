@@ -2511,6 +2511,13 @@
       "reviewer": "/root/delivery_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/313a33cabacbcdf74ed0f8bc1a42dc89175f307c08e0e01ce5e0c583857f9d18.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "639fea1f9300d26b99b06dd03ffc458fdea80d58ffa9cd356e044acbd0b874c8",
+      "reviewer": "/root/delivery_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/639fea1f9300d26b99b06dd03ffc458fdea80d58ffa9cd356e044acbd0b874c8.json"
     }
   ],
   "policy_inputs": [
