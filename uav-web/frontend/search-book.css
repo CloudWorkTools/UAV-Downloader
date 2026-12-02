@@ -199,6 +199,8 @@ html[data-ui="new"] #search-book .search-book-shadow {
 @keyframes book-shadow-next { 0%, 100% { opacity: 0; transform: translateX(0) scaleX(.2); } 48% { opacity: .8; transform: translateX(-65%) scaleX(.7); } }
 @keyframes book-shadow-previous { 0%, 100% { opacity: 0; transform: translateX(0) scaleX(.2); } 48% { opacity: .8; transform: translateX(65%) scaleX(.7); } }
 
+#tab-browse.browse-compact #browse-loading { order: -1; }
+
 @media (min-width: 900px) {
   #tab-browse.browse-compact #search-book {
     height: clamp(540px, calc(100vh - 118px), 840px);
@@ -232,7 +234,8 @@ html[data-ui="new"] #search-book .search-book-shadow {
   }
   #tab-browse.browse-compact #search-book #video-grid .video-card > :first-child {
     margin: 0;
-    aspect-ratio: 4 / 3;
+    height: 66px;
+    aspect-ratio: auto;
   }
   #tab-browse.browse-compact #search-book .video-card > :nth-child(2) { display: contents; }
   #tab-browse.browse-compact #search-book .video-card h3 { align-self: center; }

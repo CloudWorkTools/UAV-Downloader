@@ -329,6 +329,7 @@ html[data-ui="new"] body { isolation: isolate; }
   }
 }
 @media (max-width: 639px) {
+  #tab-browse.browse-compact .browse-search-row { flex: 1 0 100%; }
   #browse-options:popover-open { max-height: max(132px, calc(100dvh - 264px)); }
 }
 #browse-options > * { display: block; margin: 0 0 12px; }
