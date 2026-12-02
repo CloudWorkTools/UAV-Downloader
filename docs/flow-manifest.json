@@ -166,7 +166,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "f13c47809cda043a59fd90940d463987"
+      "md5": "57e100dfb0e20b6184bb8fd672e0a605"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -193,13 +193,13 @@
       "path": "uav-web/frontend/mobile-actions.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "b0ecd10b33feecf5684f5d447796443d",
-      "semantic_hash": "86686a3d492aed85a47b31fa11141a51508ba39d31f7ee6da825732f2dd29e6e"
+      "md5": "3c7eb28c7e4178cd3bf83332187dfbcc",
+      "semantic_hash": "d248ce59d26dc8a1da2aba9255da780127f089f58e3b25031b415d5c6a55943e"
     },
     {
       "path": "uav-web/frontend/mobile-actions.css",
       "kind": "file",
-      "md5": "bc84d9d4f69343dd6f7b70a20b32c484"
+      "md5": "50ed7e484ad38833b670523314144562"
     },
     {
       "path": "uav-web/frontend/subtitle-settings.js",
@@ -293,7 +293,7 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "42044d0ba340b518929025dee79ff961"
+      "md5": "b9b980efefdac2e43fb5514065a4aa19"
     },
     {
       "path": "uav-web/frontend/appearance.js",

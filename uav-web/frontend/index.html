@@ -71,7 +71,7 @@
     .selection-inner { width: 100%; min-height: 64px; max-width: 80rem; margin-inline: auto; padding: 8px 24px; display: flex; align-items: center; gap: 8px; }
     #browse-download-action { margin-left: auto; min-height: 44px; }
     #browse-clear-mobile { min-height: 44px; padding-inline: 8px; }
-    body[data-current-tab="browse"]:has(#selection-bar:not(.hidden)) { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    html:not([data-ui="new"]) body[data-current-tab="browse"]:has(#selection-bar:not(.hidden)) { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
     body:not([data-current-tab="browse"]) #selection-bar { display: none; }
     .video-check { position: absolute; top: 0; left: 0; z-index: 10; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; }
     .video-check input { width: 19px; height: 19px; accent-color: var(--uav-accent); box-shadow: 0 0 0 4px #121217cc; }
@@ -161,7 +161,7 @@
       .browse-filter-label, .browse-sites { display: none; }
       #cancel-search-button { grid-column: 1 / -1; }
       .selection-inner { padding-inline: 16px; }
-      html:has(#selection-bar:not(.hidden)) { scroll-padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
+      html:not([data-ui="new"]):has(#selection-bar:not(.hidden)) { scroll-padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
       #tasks-container .task-info-popup { position: fixed; left: 16px; right: 16px; top: 25%; width: auto; max-width: none; }
       .batch-body, .batch-footer { padding-inline: 16px; }
     }
@@ -2023,8 +2023,7 @@
         document.getElementById('category-select').parentElement,
         document.getElementById('category-sidebar'),
         document.getElementById('uav-scene-season').parentElement,
-        document.getElementById('search-hint'),
-        document.getElementById('select-page-button')
+        document.getElementById('search-hint')
       ];
       const optionSlots = optionElements.map(element => {
         const slot = document.createComment('browse option');

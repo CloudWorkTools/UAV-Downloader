@@ -24,7 +24,7 @@ function run(supported) {
     nodes.set(id, item);
     return item;
   }
-  for (const id of ['tab-browse', 'browse-options', 'browse-options-trigger', 'browse-source-select', 'category-select', 'category-sidebar', 'uav-scene-season', 'search-hint', 'select-page-button']) element(id);
+  for (const id of ['tab-browse', 'browse-options', 'browse-options-trigger', 'browse-source-select', 'category-select', 'category-sidebar', 'uav-scene-season', 'search-hint']) element(id);
   for (const id of ['browse-source-select', 'category-select', 'uav-scene-season']) nodes.get(id).parentElement = element(id + '-label');
   const layout = {querySelector(selector) {
     assert.equal(selector, '.browse-content');
@@ -45,7 +45,7 @@ function run(supported) {
   vm.runInNewContext(html.slice(start, end), {document, window, HTMLElement});
   assert.equal(nodes.get('tab-browse')['browse-compact'], supported);
   assert.equal(nodes.get('browse-options-trigger').hidden, !supported);
-  assert.equal(popover.length, supported ? 6 : 0);
+  assert.equal(popover.length, supported ? 5 : 0);
   assert.equal(cardPanel.popover, supported);
   const panel = nodes.get('browse-options');
   const selected = nodes.get('category-select');

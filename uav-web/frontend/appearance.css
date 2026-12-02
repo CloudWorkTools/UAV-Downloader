@@ -128,14 +128,7 @@ html[data-ui="new"] #video-grid .video-card :is(a, button):focus-visible { outli
 html[data-ui="new"] #video-grid .video-check input:focus-visible { outline: 2px solid var(--uav-focus); outline-offset: 3px; }
 html[data-ui="new"] #video-grid h3 { font-size: 15px; line-height: 1.4; }
 html[data-ui="new"] #video-grid input[type="checkbox"] { width: 20px; height: 20px; }
-html[data-ui="new"] #selection-bar {
-  position: static;
-  padding: 0;
-  background: var(--uav-surface);
-  border: 1px solid var(--uav-line);
-  border-radius: 10px;
-}
-html[data-ui="new"] body[data-current-tab="browse"]:has(#selection-bar:not(.hidden)) { padding-bottom: 0; }
+html[data-ui="new"] :is(#selection-bar, .browse-result-actions) { display: none; }
 html[data-ui="new"] #category-sidebar { background: transparent; border-color: var(--uav-line); border-radius: 0; }
 html[data-ui="new"] #selected-category-label:not(:empty) {
   width: fit-content;
@@ -175,7 +168,7 @@ html[data-ui="new"] :is(#tab-subtitles, #tab-settings) .grid { gap: var(--ui-con
 html[data-ui="new"] #tab-subtitles :is(section, form), html[data-ui="new"] #tab-settings section { border-color: var(--uav-line); }
 html[data-ui="new"] :is(
   .capacity-card, .queue-summary, #tasks-container > div, #video-grid > div, #video-grid > article,
-  #selection-bar, #backend-activity-panel, #quick-modal > div, dialog:not(#mobile-action-dialog),
+  #backend-activity-panel, #quick-modal > div, dialog:not(#mobile-action-dialog),
   :is(#tab-subtitles, #tab-settings, #tab-watcher, #tab-history) [class*="bg-[#1a1a22]"][class~="border"],
   #queue-more-mobile > div
 ) {
@@ -312,7 +305,6 @@ html[data-ui="new"] body { isolation: isolate; }
 #tab-browse.browse-compact :is(.workbench-title, .browse-results-title) {
   position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%);
 }
-#tab-browse.browse-compact #download-selected-button { display: none; }
 #browse-options-trigger {
   min-height: 44px; padding: 0 12px; border: 1px solid var(--uav-line);
   border-radius: 8px; color: var(--uav-text); background: var(--uav-raised); white-space: nowrap;
@@ -338,7 +330,6 @@ html[data-ui="new"] body { isolation: isolate; }
 #browse-options > :last-child { margin-bottom: 0; }
 #browse-options select { display: block; width: 100%; max-width: none; min-height: 44px; }
 #browse-options #category-sidebar { max-height: none; }
-#browse-options #select-page-button { border: 1px solid var(--uav-line); }
 
 #tab-browse.browse-side-options .browse-layout {
   grid-template-columns: 228px minmax(0, 1fr);
