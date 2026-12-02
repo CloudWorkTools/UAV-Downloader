@@ -1,0 +1,68 @@
+{
+  "candidate": "56c26bedf0ab8958a750b9d1fe59d650e191eb8f",
+  "base": "d7b216937ea54ede0c821774e2531de9daa612dd",
+  "reviewer": "Codex retro_review\uff08\u7368\u7acb\u5be9\u67e5\uff09",
+  "newly_read_paths": [
+    "docs/agents/flow-docs-sync.md",
+    "docs/agents/review-efficiency.md",
+    "docs/flows/README.md",
+    "docs/flow-manifest.json",
+    "docs/flows/contracts.md",
+    "docs/flows/download.batch.mmd",
+    "docs/flows/download.execute.mmd",
+    "docs/flows/queue.enqueue.mmd",
+    "docs/flows/queue.presentation.mmd",
+    "docs/flows/storage.destination.mmd",
+    "docs/flows/subtitle.library.mmd",
+    "docs/agents/deployment-safety.md",
+    "scripts/deploy_artifact.py",
+    "tests/test_deploy_artifact.py",
+    "tools/web-ci/check_mobile_actions.cjs"
+  ],
+  "reused_evidence": [],
+  "additional_reads": [
+    {
+      "paths": [
+        "docs/agents/domain.md",
+        "GLOSSARY.md",
+        "docs/adr/0001-retain-subtitle-stage-results.md",
+        "docs/adr/0002-external-api-for-every-subtitle-stage.md",
+        "CONTRIBUTING.md"
+      ],
+      "reason": "\u6838\u5c0d\u5c08\u6848\u9a57\u6536\u8981\u6c42\u53ca\u5b57\u5e55\u6d41\u7a0b\u908a\u754c\u3002"
+    },
+    {
+      "paths": [
+        "scripts/deploy_remote.py",
+        ".github/workflows/web-check.yml"
+      ],
+      "reason": "\u6838\u5c0d\u6b63\u5f0f\u547c\u53eb\u7aef\u3001\u90e8\u7f72\u524d\u7f6e\u689d\u4ef6\u53ca CI \u6e2c\u8a66\u5165\u53e3\u3002"
+    },
+    {
+      "paths": [
+        "tests/subtitle_cdp.cjs",
+        "scripts/check_web_container.sh",
+        "uav-web/frontend/mobile-actions.css",
+        "uav-web/frontend/mobile-actions.js"
+      ],
+      "reason": "\u6838\u5c0d\u700f\u89bd\u5668\u6307\u6a19\u8f38\u5165\u3001\u7b49\u5f85\u3001\u9078\u55ae\u52d5\u756b\u8207\u6574\u5408\u6e2c\u8a66\u63a5\u7dda\u3002"
+    },
+    {
+      "paths": [
+        "tools/flow-docs/flow_checker.py"
+      ],
+      "reason": "\u6838\u5c0d\u5be9\u67e5\u532f\u5165\u689d\u4ef6\u3002"
+    }
+  ],
+  "verification": [
+    "\u7368\u7acb\u91cd\u8dd1 tests/test_deploy_artifact.py \u8207 tests/test_deploy_remote.py\uff0c119 \u9805\u901a\u904e\u3002",
+    "\u7368\u7acb\u5c0d\u9694\u96e2\u5019\u9078\u670d\u52d9\u91cd\u8dd1 tools/web-ci/check_mobile_actions.cjs\uff0c\u901a\u904e\u3002",
+    "\u6838\u5c0d\u5169\u4efd\u8ca0\u5411\u5e7e\u4f55\u6e2c\u8a66\u8f38\u51fa\uff0c\u684c\u9762 launcher \u8207\u624b\u6a5f\u52d5\u4f5c\u6309\u9215\u5404\u81ea\u4ea4\u758a\u6642\u7686\u6b63\u78ba\u5931\u6557\u3002"
+  ],
+  "token_usage": "unavailable",
+  "feature": "queue.presentation",
+  "fingerprint": "dab07824c4c7521a6fc101964192d8bd33259dffdaacc3a11b6001b4b8cb5bc8",
+  "verdict": "pass",
+  "findings": [],
+  "review_summary": "\u6392\u968a\u4ecb\u9762\u65e2\u6709\u5feb\u6377\u8996\u7a97\u6848\u4f8b\u8207\u4e09\u4f4d\u6578\u5fbd\u7ae0\u6848\u4f8b\u4ecd\u57f7\u884c\uff1b\u65b0\u589e\u661f\u5370\u9078\u55ae\u5e7e\u4f55\u65b7\u8a00\u96c6\u4e2d\u5728\u65b0\u7248\u700f\u89bd\u9801\u3002\u5171\u7528\u7522\u7269\u8f38\u5165\u9a57\u8b49\u901a\u904e\u624d\u9032\u5165\u539f\u6709\u90e8\u7f72\u7a0b\u5e8f\u3002"
+}
