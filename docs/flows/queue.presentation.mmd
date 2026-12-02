@@ -4,6 +4,10 @@ CAPACITY["本機暫存與 NAS 容量、等待及清理沿用現有查詢與操�
 WEB["WebSocket 更新文字及全量任務狀態；篩選只影響可見列與全選範圍"]
 APPEARANCE{"套用瀏覽器保存的外觀；新版且在下載佇列？"}
 CLASSIC["保留目前篩選並關閉圖表；可清除篩選"]
+SCENE["新版外觀載入 PixiJS 山水背景；經典外觀釋放場景"]
+SCENE_STATE["下載片段期間更新目前階段標籤，讓精靈沿溪岸走"]
+SCENE_PAUSE["暫停動畫、隱藏分頁或採用系統減少動態偏好時停止動畫"]
+SCENE_FALLBACK["資源載入失敗或 WebGL 中斷時保留文字階段"]
 PIX["在新版 2.5D 面板內以 PixiJS 顯示單列 2D 比例色帶"]
 THREE["使用者開啟 3D 時載入 Three.js"]
 FALLBACK["載入或繪圖失敗時顯示 2D 或文字筆數"]
@@ -13,6 +17,11 @@ SOURCE --> WEB
 SOURCE --> TUI
 WEB --> CAPACITY
 WEB --> APPEARANCE
+WEB --> SCENE_STATE
+APPEARANCE -->|任一分頁使用新版| SCENE
+SCENE_STATE --> SCENE
+SCENE --> SCENE_PAUSE
+SCENE -->|繪圖失敗| SCENE_FALLBACK
 APPEARANCE -->|否| CLASSIC
 APPEARANCE -->|是| PIX
 PIX -->|開啟 3D| THREE

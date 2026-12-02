@@ -47,7 +47,11 @@
       "uav-web/frontend/queue-chart-three.mjs",
       "uav-web/frontend/queue-summary.css",
       "uav-web/frontend/queue-summary.js",
-      "uav-web/src/ws.rs"
+      "uav-web/src/ws.rs",
+      "uav-web/frontend/appearance-motion.mjs",
+      "uav-web/frontend/appearance-scene.mjs",
+      "uav-web/frontend/appearance-river.mjs",
+      "uav-web/frontend/elf-courier.webp"
     ],
     "exclude": {}
   },
@@ -158,7 +162,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "e1c57df4ceffc74ce4e35a707af5565e"
+      "md5": "f341fa75c1c2d2d3b45aa83d01dfe6c6"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -285,7 +289,7 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "9c2a2233c352b39674932c3448ea0417"
+      "md5": "0945cfd01c13d6216376c276e357fcc6"
     },
     {
       "path": "uav-web/frontend/appearance.js",
@@ -298,8 +302,8 @@
       "path": "uav-web/frontend/queue-chart-pixi.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "a22f66a638c55b7cf3d75d60771eb3a9",
-      "semantic_hash": "bf8aad106743b09a99901059de1a96cba7fe12a77abad1ae77bb1fc73ecc646e"
+      "md5": "48df92429d197a84ad384e910682c206",
+      "semantic_hash": "5cd28cbd1cb0a5dd19c9c4c2ec9d5effac4ba94fb57b4a60f854ea6f97c18e2a"
     },
     {
       "path": "uav-web/frontend/queue-chart-three.mjs",
@@ -326,6 +330,32 @@
       "language": "rust",
       "md5": "e68f5d9e6cba5519c2b144488dd31367",
       "semantic_hash": "44e8d6a30efc08d4b231f7a11357c5c14daa0a6ef0894aeeca1fd0baefbb6eda"
+    },
+    {
+      "path": "uav-web/frontend/appearance-motion.mjs",
+      "kind": "tree-sitter-module",
+      "language": "javascript",
+      "md5": "8db1aede7df35cd489b800bd7eec5a65",
+      "semantic_hash": "0dbb2ac19ef549cca214bab376a92257e8d59c289ce205ce76084be18e0cd339"
+    },
+    {
+      "path": "uav-web/frontend/appearance-scene.mjs",
+      "kind": "tree-sitter-module",
+      "language": "javascript",
+      "md5": "60385b8b18fa9dc223baf357ec844ec9",
+      "semantic_hash": "7b2dff3812eeff320b3cbbb323028d917f70db13494c1f9e90a48725c6a39ee1"
+    },
+    {
+      "path": "uav-web/frontend/appearance-river.mjs",
+      "kind": "tree-sitter-module",
+      "language": "javascript",
+      "md5": "01a9e044e32ac0ad791bd879d9ef432b",
+      "semantic_hash": "e74b4400fb489d24e8d50a07dd40f8f22ee678d7b9d9602421681e404be3fd92"
+    },
+    {
+      "path": "uav-web/frontend/elf-courier.webp",
+      "kind": "file",
+      "md5": "36c6a2f0d7e766ea08e5abc73168fc2b"
     }
   ],
   "features": [
@@ -1126,6 +1156,34 @@
         {
           "node": "CAPACITY",
           "path": "uav-web/frontend/nas-settings.js"
+        },
+        {
+          "node": "SCENE",
+          "path": "uav-web/frontend/appearance-motion.mjs"
+        },
+        {
+          "node": "SCENE",
+          "path": "uav-web/frontend/appearance-scene.mjs"
+        },
+        {
+          "node": "SCENE",
+          "path": "uav-web/frontend/appearance-river.mjs"
+        },
+        {
+          "node": "SCENE",
+          "path": "uav-web/frontend/elf-courier.webp"
+        },
+        {
+          "node": "SCENE_STATE",
+          "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "SCENE_PAUSE",
+          "path": "uav-web/frontend/appearance-motion.mjs"
+        },
+        {
+          "node": "SCENE_FALLBACK",
+          "path": "uav-web/frontend/appearance-motion.mjs"
         }
       ],
       "policy_inputs": [
