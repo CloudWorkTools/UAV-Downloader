@@ -98,8 +98,16 @@ async function run() {
   assert.match(cards.at(-1).innerHTML, /data-url="search-page-1"/);
   chooseCategory({name:'分類',url:'https://missav.ai/latest'});
   assert.equal(pending[10].path, '/api/browse', 'Selecting a category exits search mode');
-  respond(pending[10], {videos:[]});
+  respond(pending[10], {videos:[{url:'category-page-1'}], has_more:true});
   await new Promise(setImmediate);
+  assert.equal(element('search-book').attributes['data-turn'], undefined);
+  const categoryNext = pending.length;
+  context.changePage(1);
+  assert.equal(pending[categoryNext].path, '/api/browse');
+  assert.equal(JSON.parse(pending[categoryNext].options.body).page, 2);
+  respond(pending[categoryNext], {videos:[{url:'category-page-2'}], has_more:false});
+  await new Promise(setImmediate);
+  assert.equal(element('search-book').attributes['data-turn'], 'next', 'Category pagination also turns the book');
   for (const site of ['JableTV', 'MissAV', 'SupJav', 'Hanime1']) {
     vm.runInContext(`currentSite = '${site}'`, context);
     element('search-input').value = 'MIMK';
