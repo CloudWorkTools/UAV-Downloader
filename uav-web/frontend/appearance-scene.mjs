@@ -12,10 +12,10 @@ const ridges = [
 const river = [
   {z: 20, x: .20, half: .04},
   {z: 15, x: .30, half: .09},
-  {z: 11, x: .26, half: .15},
-  {z:  7, x: .07, half: .20},
-  {z:  4, x: -.12, half: .22},
-  {z:  1, x: -.08, half: .27},
+  {z: 11, x: .27, half: .125},
+  {z:  7, x: .065, half: .19},
+  {z:  4, x: -.19, half: .22},
+  {z:  1, x: -.11, half: .29},
   {z: -2, x: .10, half: .34},
 ];
 
@@ -154,8 +154,31 @@ function paintBankCluster(land, screen, x, z, side, variation, bloom) {
   }
 }
 
+function sampleRiver(z) {
+  z = Math.max(river.at(-1).z, Math.min(river[0].z, z));
+  const index = Math.max(1, river.findIndex(bank => bank.z <= z));
+  const far = river[index - 1];
+  const near = river[index];
+  const before = river[Math.max(0, index - 2)];
+  const after = river[Math.min(river.length - 1, index + 1)];
+  const length = near.z - far.z;
+  const t = (z - far.z) / length;
+  const curve = key => {
+    const start = (near[key] - before[key]) * length / (near.z - before.z);
+    const end = (after[key] - far[key]) * length / (after.z - far.z);
+    return far[key] + t * (start + t * (3 * (near[key] - far[key]) - 2 * start - end
+      + t * (2 * (far[key] - near[key]) + start + end)));
+  };
+  return {z, x: curve('x'), half: curve('half')};
+}
+
+function shoreline({x, half, z}, side) {
+  const scallop = .026 * Math.sin(z * 1.73 + side * 1.8) + .014 * Math.sin(z * .92 - side);
+  return x + side * half * (1 + scallop / .34);
+}
+
 function trailCenter(bank) {
-  return bank.x + bank.half + .085;
+  return shoreline(bank, 1) + .072 + .017 * Math.sin(bank.z * .81 + .4);
 }
 
 function paintLandscape(land, water, screen) {
@@ -168,38 +191,30 @@ function paintLandscape(land, water, screen) {
     for (const peak of peaks) paintMountain(land, screen, z, peak, rock, lit);
   }
 
+  const depth = river[0].z - river.at(-1).z;
+  const samples = Array.from({length: 89}, (_, i) => sampleRiver(river[0].z - depth * i / 88));
+  const ribbon = (first, second, color) => {
+    const edge = locate => samples.map(bank => project(screen, locate(bank), 0, bank.z));
+    land.poly([...edge(first), ...edge(second).reverse()]).fill(color);
+  };
+  ribbon(bank => shoreline(bank, -1), bank => shoreline(bank, 1), 0x213d47);
+  for (const side of [-1, 1]) {
+    const offset = (bank, distance) => shoreline(bank, side) + side * distance * Math.min(1, bank.half * 4);
+    ribbon(bank => offset(bank, -.030), bank => offset(bank, .045 + .022 * Math.sin(bank.z * 1.20 + side)),
+      0x213432);
+    ribbon(bank => offset(bank, -.024 - .012 * Math.sin(bank.z * 1.14 - side)),
+      bank => offset(bank, .013 + .009 * Math.sin(bank.z * 2.06 + side)), 0x293f3d);
+  }
+  const trailWidth = bank => .022 + .009 * Math.sin(bank.z * .99 + .8);
+  ribbon(bank => trailCenter(bank) - trailWidth(bank), bank => trailCenter(bank) + trailWidth(bank), 0x2a3b36);
+
   for (let i = 1; i < river.length; i++) {
     const far = river[i - 1];
     const near = river[i];
-    const leftFar = project(screen, far.x - far.half, 0, far.z);
-    const rightFar = project(screen, far.x + far.half, 0, far.z);
-    const leftNear = project(screen, near.x - near.half, 0, near.z);
-    const rightNear = project(screen, near.x + near.half, 0, near.z);
-    land.poly([leftFar, rightFar, rightNear, leftNear]).fill(i % 2 ? 0x213d47 : 0x223f48);
-    for (const side of [-1, 1]) {
-      const edge = (bank, offset) => project(screen, bank.x + side * (bank.half + offset), 0, bank.z);
-      const bankWidth = bank => .037 + .019 * (1 + Math.sin(bank.z * .83 + side));
-      // The wet strip straddles the waterline so the terrain and shallows share one edge.
-      land.poly([edge(far, -.017), edge(near, -.023), edge(near, bankWidth(near)),
-        edge(far, bankWidth(far))]).fill(0x213432);
-      land.poly([edge(far, -.010), edge(near, -.014), edge(near, .018), edge(far, .014)])
-        .fill(0x293f3d);
-    }
-
-    const trailFar = trailCenter(far);
-    const trailNear = trailCenter(near);
-    land.poly([
-      project(screen, trailFar - .026, 0, far.z),
-      project(screen, trailFar + .026, 0, far.z),
-      project(screen, trailNear + .028, 0, near.z),
-      project(screen, trailNear - .028, 0, near.z),
-    ]).fill(i % 2 ? 0x283a36 : 0x2b3d37);
-
     for (let row = 1; row <= 6; row++) {
       const depth = row / 7;
       const z = far.z + (near.z - far.z) * depth;
-      const center = far.x + (near.x - far.x) * depth;
-      const half = far.half + (near.half - far.half) * depth;
+      const {x: center, half} = sampleRiver(z);
       for (let col = -2; col <= 2; col++) {
         const variation = Math.sin(row * 19 + col * 17 + i * 11);
         const x = center + (col + variation * .25) * half * .30;
@@ -225,23 +240,29 @@ function paintLandscape(land, water, screen) {
         if (variation < .24) continue;
         const distance = (detail + variation * .64 - .32) / (count + 1);
         const z = far.z + (near.z - far.z) * distance;
-        const x = far.x + (near.x - far.x) * distance;
-        const half = far.half + (near.half - far.half) * distance;
-        paintBankCluster(land, screen, x + side * (half + .015 + .017 * variation), z,
+        const x = shoreline(sampleRiver(z), side) + side * (.004 + .026 * variation);
+        if (i > 2 && variation > .59) {
+          const start = project(screen, shoreline(sampleRiver(z), side) - side * .019, 0, z);
+          const ahead = z - .17 - variation * .22;
+          const end = project(screen, shoreline(sampleRiver(ahead), side) - side * .022, 0, ahead);
+          land.moveTo(start.x, start.y).lineTo(end.x, end.y)
+            .stroke({width: 1, color: 0x789791, alpha: .32});
+        }
+        paintBankCluster(land, screen, x, z,
           side, variation, i >= 4 && variation > .67);
       }
     }
   }
 
-  for (const {z, x, half} of river.slice(0, -1)) {
+  for (const {z} of river.slice(0, -1)) {
     const count = screen.width < 640 ? 8 : 14;
     const far = z > 11;
     for (const side of [-1, 1]) {
       for (let i = 0; i < count; i++) {
         const variation = Math.sin(i * 18 + z * 4 + side) * .5 + .5;
-        const distance = half + (side > 0 ? .14 : .055) + (i + variation) * .054;
-        const treeX = x + side * distance;
+        const distance = (side > 0 ? .14 : .055) + (i + variation) * .054;
         const treeZ = z - variation * 1.4;
+        const treeX = shoreline(sampleRiver(treeZ), side) + side * distance;
         if (!far && (i + (side < 0 ? 0 : 2)) % 4 === 1) {
           const canopy = i % 3 === 1 ? 0x78634a : i % 3 === 2 ? 0x6e5149 : 0x4a6449;
           paintBroadleaf(land, screen, treeX, treeZ, .14 + variation * .12, canopy);
@@ -311,18 +332,13 @@ export async function createScene(onLost) {
     function positionCourier() {
       const route = walkTime / 24 % 1;
       const z = 1.15 - route * 2.05;
-      const index = river.findIndex(bank => bank.z <= z);
-      const far = river[index - 1];
-      const near = river[index];
-      const blend = (far.z - z) / (far.z - near.z);
-      const x = trailCenter(far) + (trailCenter(near) - trailCenter(far)) * blend;
       const screen = app.screen;
-      const feet = project(screen, x, 0, z);
+      const feet = project(screen, trailCenter(sampleRiver(z)), 0, z);
       courier.position.copyFrom(feet);
       contactShadow.position.copyFrom(feet);
       const scale = Math.min(screen.width * 1.6, screen.height) * .00082 * 8 / (8 + z);
-      const direction = Math.sign(project(screen, trailCenter(near), 0, near.z).x
-        - project(screen, trailCenter(far), 0, far.z).x);
+      const ahead = z - .02;
+      const direction = Math.sign(project(screen, trailCenter(sampleRiver(ahead)), 0, ahead).x - feet.x);
       courier.scale.set(scale * (direction || 1), scale);
       contactShadow.scale.set(scale * 1.4);
       courier.texture = frames[Math.floor(walkTime * carrierFrames / 1.2) % carrierFrames];
