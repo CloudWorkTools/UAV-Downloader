@@ -1,6 +1,5 @@
 import { Application, Assets, Container, FillGradient, Graphics, Particle, ParticleContainer, Rectangle, Sprite, Texture } from './vendor/pixi.min.mjs';
-import { paintRiverSurface } from './appearance-river.mjs';
-import { createRiverTextures } from './appearance-river-textures.mjs';
+import { createRiverTextures, paintRiverSurface } from './appearance-river.mjs';
 
 const ridges = [
   {z: 19, rock: 0x283c4a, lit: 0x344c59,

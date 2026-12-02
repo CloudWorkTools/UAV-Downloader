@@ -51,7 +51,6 @@
       "uav-web/frontend/appearance-motion.mjs",
       "uav-web/frontend/appearance-scene.mjs",
       "uav-web/frontend/appearance-river.mjs",
-      "uav-web/frontend/appearance-river-textures.mjs",
       "uav-web/frontend/elf-courier.webp"
     ],
     "exclude": {}
@@ -343,22 +342,15 @@
       "path": "uav-web/frontend/appearance-scene.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "f643622a037989fda0ddf5d1ce5f8165",
-      "semantic_hash": "4a0a1eadbc8ab25ebcb9af8b98998f4cc764633fa3afe04bf9e686a8c01b8c82"
+      "md5": "c21b95d6acfac54a92301a0819ffaf3f",
+      "semantic_hash": "e668bb0cb825c20b4fd4d5b755288af037ded43072e4fe2fa47f424f661ec0b1"
     },
     {
       "path": "uav-web/frontend/appearance-river.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "e381fc85d789c55828666df478bb3592",
-      "semantic_hash": "ea0cddb7b16abe6c37d26e57eae26fc90125da4bdfb2863bb4e2b9d839cbe668"
-    },
-    {
-      "path": "uav-web/frontend/appearance-river-textures.mjs",
-      "kind": "tree-sitter-module",
-      "language": "javascript",
-      "md5": "b1d86b2505f2fceca0e02cb4caf088a2",
-      "semantic_hash": "b77c63a22fa690f8cad08558d7929211ec0d14adcdb16805c72b664ecb716386"
+      "md5": "5e5497e6e87000cff94a865740f8a0f1",
+      "semantic_hash": "73aea33af58e91aea2dae2b34e5b911a963b7abe4717873e2494b9d1610c9048"
     },
     {
       "path": "uav-web/frontend/elf-courier.webp",
@@ -1176,10 +1168,6 @@
         {
           "node": "SCENE",
           "path": "uav-web/frontend/appearance-river.mjs"
-        },
-        {
-          "node": "SCENE",
-          "path": "uav-web/frontend/appearance-river-textures.mjs"
         },
         {
           "node": "SCENE",
