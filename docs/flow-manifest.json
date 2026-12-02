@@ -2840,6 +2840,13 @@
       "reviewer": "Codex 獨立流程審查",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/56605f1f8297f98781355ff93545d62aff2b1ba72066323cadf5a786be1e5855.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "c7b4bb1a4d702430db3733aad01c455de708fa0988e2bc35ab7f8cd7f3d8cc2b",
+      "reviewer": "Codex 獨立桌面流程審查",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/c7b4bb1a4d702430db3733aad01c455de708fa0988e2bc35ab7f8cd7f3d8cc2b.json"
     }
   ],
   "policy_inputs": [
