@@ -53,7 +53,9 @@ function paintSlope(graphic, screen, crest, low, high, rock) {
       const x = crest.x + (low.x - crest.x) * downhill + (high.x - low.x) * across;
       const y = crest.y * (1 - downhill) + Math.sin(row * 1.8 + col * 1.4 + seed) * inside * .9;
       const z = crest.z + (low.z - crest.z) * downhill + (high.z - low.z) * across;
-      points.push(project(screen, x, y, z));
+      const point = project(screen, x, y, z);
+      if (screen.width < 640) point.y += screen.height * .18;
+      points.push(point);
     }
     vertices.push(points);
   }
@@ -315,6 +317,10 @@ export async function createScene(onLost) {
     await app.init({ resizeTo: window, backgroundAlpha: 0, antialias: true, preference: 'webgl', resolution: Math.min(devicePixelRatio || 1, 1.5), autoDensity: true });
     host.append(app.canvas);
     const land = new Graphics();
+    const sun = new Graphics().circle(0, 0, 18).fill(0xffd59b);
+    const moon = new Graphics().circle(0, 0, 13).fill(0xe5eced);
+    const shadows = new Container();
+    let daylight;
     const mistGradient = new FillGradient({
       type: 'radial',
       colorStops: [
@@ -341,7 +347,7 @@ export async function createScene(onLost) {
     water.mask = waterMask;
     const leftPine = new Graphics();
     const rightPine = new Graphics();
-    app.stage.addChild(land, waterMask, water, mist, foliage);
+    app.stage.addChild(sun, moon, land, shadows, waterMask, water, mist, foliage);
     const riverGradient = new FillGradient({
       colorStops: [
         {offset: 0, color: 0x415558},
@@ -424,6 +430,20 @@ export async function createScene(onLost) {
       if (courier.visible) positionCourier();
     }
 
+    function applyDaylight() {
+      if (!daylight) return;
+      const {width, height} = app.screen;
+      for (const [graphic, body] of [[sun, daylight.sun], [moon, daylight.moon]]) {
+        const y = width < 640 ? .43 - (.43 - body.y) * .58 : body.y;
+        graphic.position.set(width * body.x, height * y);
+        graphic.alpha = body.alpha;
+      }
+      land.tint = foliage.tint = leftPine.tint = rightPine.tint = daylight.tint;
+      for (const shadow of shadows.children) shadow.skew.x = daylight.shadow.direction * daylight.shadow.length;
+      shadows.alpha = daylight.shadow.alpha;
+      app.render();
+    }
+
     function resize() {
       const screen = app.screen;
       const {width, height} = screen;
@@ -449,8 +469,19 @@ export async function createScene(onLost) {
         pine.position.copyFrom(joint);
         plants.push({graphic: pine, x, z, flex: side < 0 ? .087 : .069, lag: .38 + side * .08});
       }
+      for (const child of shadows.removeChildren()) child.destroy();
+      for (const tree of trees) {
+        const base = project(screen, tree.x, 0, tree.z);
+        const tip = project(screen, tree.x, tree.size, tree.z);
+        const length = base.y - tip.y;
+        const shadow = new Graphics().poly([-length * .08, 0, length * .08, 0,
+          length * .13, length * .65, -length * .13, length * .65]).fill(0x080f19);
+        shadow.position.copyFrom(base);
+        shadows.addChild(shadow);
+      }
       animateWater = paintRiverSurface({water, screen, sampleRiver, shoreline, project, trees, textures: riverTextures});
       animate();
+      applyDaylight();
       app.render();
     }
 
@@ -474,6 +505,7 @@ export async function createScene(onLost) {
       mount: () => document.body.prepend(host),
       start: () => app.start(),
       stop: () => app.stop(),
+      setDaylight(value) { daylight = value; applyDaylight(); },
       setDownloading(active) {
         const show = active && frames.length > 0;
         if (courier.visible === show) return;
