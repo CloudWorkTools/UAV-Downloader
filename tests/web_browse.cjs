@@ -5,13 +5,13 @@ const html = fs.readFileSync('uav-web/frontend/index.html', 'utf8');
 const elements = new Map();
 const cards = [];
 const element = id => {
-  if (!elements.has(id)) elements.set(id, {value: '', innerHTML: '', textContent: '', options: [], get selectedOptions() {return this.options.filter(option => option.value === this.value);}, classList: {add() {}, remove() {}, toggle() {}}, appendChild(child) { if (id === 'video-grid') cards.push(child); if (id === 'category-select') this.options.push(child); }});
+  if (!elements.has(id)) elements.set(id, {value: '', innerHTML: '', textContent: '', options: [], get selectedOptions() {return this.options.filter(option => option.value === this.value);}, attributes: {}, turns: [], classList: {add() {}, remove() {}, toggle() {}, contains() { return false; }}, setAttribute(name, value) { this.attributes[name] = value; if (name === 'data-turn') this.turns.push(value); }, removeAttribute(name) { delete this.attributes[name]; }, focus() {}, scrollIntoView() {}, appendChild(child) { if (id === 'video-grid') cards.push(child); if (id === 'category-select') this.options.push(child); }});
   return elements.get(id);
 };
 const pending = [];
 const cancellations = [];
 const context = vm.createContext({
-  document: {getElementById: element, createElement: () => ({}), querySelectorAll: () => []},
+  document: {addEventListener() {}, getElementById: element, createElement: () => ({}), querySelectorAll: () => []},
   window: {addEventListener() {}}, alert() {}, setTimeout: callback => setImmediate(callback),
   fetch: (path, options) => path === '/api/search/cancel' ? (cancellations.push(JSON.parse(options.body)), Promise.resolve({ok:true,json:async()=>({success:true})})) : new Promise(resolve => pending.push({path, options, resolve})),
 });
@@ -71,6 +71,7 @@ async function run() {
   assert.equal(pending[7].path, '/api/search');
   respond(pending[7], {videos:[{url:'search-page-1'}], warning:'僅比對前 20 頁', has_more:true});
   await search;
+  assert.equal(element('search-book').attributes['data-turn'], 'open');
   assert.equal(element('search-warning').textContent, '僅比對前 20 頁');
   assert.equal(element('btn-next-page').disabled, false);
   assert.match(html, /aria-describedby="search-hint"/);
@@ -84,6 +85,7 @@ async function run() {
   assert.equal(JSON.parse(pending[8].options.body).page, 2);
   respond(pending[8], {videos:[{url:'search-page-2'}], has_more:false});
   await new Promise(setImmediate);
+  assert.equal(element('search-book').attributes['data-turn'], 'next');
   assert.equal(element('btn-next-page').disabled, true);
   assert.equal(element('search-warning').textContent, '');
   context.changePage(-1);
@@ -91,6 +93,7 @@ async function run() {
   assert.equal(JSON.parse(pending[9].options.body).page, 1);
   respond(pending[9], {videos:[{url:'search-page-1'}]});
   await new Promise(setImmediate);
+  assert.equal(element('search-book').attributes['data-turn'], 'previous');
   assert.equal(element('btn-next-page').disabled, false);
   assert.match(cards.at(-1).innerHTML, /data-url="search-page-1"/);
   chooseCategory({name:'分類',url:'https://missav.ai/latest'});
@@ -163,12 +166,14 @@ async function run() {
   respond(pending[stopped], {videos:[{url:'next-confirmed'}],search_id:'123',has_more:true});
   await new Promise(setImmediate);
   const lastIndex=pending.length;
+  const turnsBeforeEnd = element('search-book').turns.length;
   context.changePage(1);
   respond(pending[lastIndex], {videos:[],search_id:'123',has_more:false,complete:true});
   await new Promise(setImmediate);
   assert.equal(JSON.parse(pending[lastIndex+1].options.body).page, 2);
   respond(pending[lastIndex+1], {videos:[{url:'next-confirmed'}],search_id:'123',has_more:false,complete:true});
   await new Promise(setImmediate);
+  assert.equal(element('search-book').turns.length, turnsBeforeEnd, 'Returning from beyond the last page must not turn the book');
   assert.equal(element('page-indicator').textContent, '第 2 頁');
   assert.equal(element('btn-next-page').disabled, true);
   assert.match(element('search-warning').textContent, /已到最後一頁/);
