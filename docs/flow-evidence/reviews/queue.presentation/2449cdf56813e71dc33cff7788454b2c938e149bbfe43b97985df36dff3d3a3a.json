@@ -1,0 +1,91 @@
+{
+  "candidate": "c4f90e734253342de12d59d9f201c2dba0e1985e",
+  "base": "095dd66bbad62f24d0e986555f44f8941fcc4669",
+  "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 retro_review",
+  "newly_read_paths": [
+    "docs/agents/review-efficiency.md",
+    "docs/agents/flow-docs-sync.md",
+    "docs/flow-manifest.json",
+    "CONTRIBUTING.md",
+    "docs/agents/deployment-safety.md",
+    "scripts/deploy_artifact.py",
+    "scripts/deploy_remote.py",
+    "tests/test_deploy_artifact.py",
+    "tests/test_deploy_remote.py",
+    "tests/test_docker_evidence.py",
+    "/tmp/uav-retro-hardening.TM44FQ/impact-v2.json",
+    "docs/flow-evidence/reviews/download.batch/68aea750bad57c8c24f54a1ecf222259f747827639ea33a47162a26b35706815.json",
+    "docs/flow-evidence/reviews/download.execute/ad3fda455f325d54a15a049f81740998bf07324ab94fae39e7f2923dfc83eac7.json",
+    "docs/flow-evidence/reviews/queue.enqueue/57a159008c017821c6a190469db15d3537b49ff654a66ef5b6388966d73edded.json",
+    "docs/flow-evidence/reviews/queue.presentation/315c3688cdd28ea846eef208aa80c4870cbdceeae8e49ae9395e9dcfdaba27ca.json",
+    "docs/flow-evidence/reviews/storage.destination/89fae05211be15ec217e4994eb19f2fcaeaa819bd04a6397a9058713f921e428.json",
+    "docs/flow-evidence/reviews/subtitle.library/624fd6836ae687b2eb2dfe1742b8e131f6a1b28aa34d619510e4c4ff64795ef2.json",
+    "/tmp/uav-retro-hardening.TM44FQ/old-exact-zip.log"
+  ],
+  "reused_evidence": [
+    {
+      "feature": "download.batch",
+      "path": "docs/flow-evidence/reviews/download.batch/68aea750bad57c8c24f54a1ecf222259f747827639ea33a47162a26b35706815.json",
+      "reason": "\u57fa\u6e96\u5206\u652f\u5df2\u767b\u8a18\u901a\u904e\uff0c\u9019\u6b21\u61c9\u7528\u7a0b\u5f0f\u4f86\u6e90\u8207\u6d41\u7a0b\u5716\u7121\u5dee\u7570\u3002"
+    },
+    {
+      "feature": "download.execute",
+      "path": "docs/flow-evidence/reviews/download.execute/ad3fda455f325d54a15a049f81740998bf07324ab94fae39e7f2923dfc83eac7.json",
+      "reason": "\u57fa\u6e96\u5206\u652f\u5df2\u767b\u8a18\u901a\u904e\uff0c\u9019\u6b21\u61c9\u7528\u7a0b\u5f0f\u4f86\u6e90\u8207\u6d41\u7a0b\u5716\u7121\u5dee\u7570\u3002"
+    },
+    {
+      "feature": "queue.enqueue",
+      "path": "docs/flow-evidence/reviews/queue.enqueue/57a159008c017821c6a190469db15d3537b49ff654a66ef5b6388966d73edded.json",
+      "reason": "\u57fa\u6e96\u5206\u652f\u5df2\u767b\u8a18\u901a\u904e\uff0c\u9019\u6b21\u61c9\u7528\u7a0b\u5f0f\u4f86\u6e90\u8207\u6d41\u7a0b\u5716\u7121\u5dee\u7570\u3002"
+    },
+    {
+      "feature": "queue.presentation",
+      "path": "docs/flow-evidence/reviews/queue.presentation/315c3688cdd28ea846eef208aa80c4870cbdceeae8e49ae9395e9dcfdaba27ca.json",
+      "reason": "\u57fa\u6e96\u5206\u652f\u5df2\u767b\u8a18\u901a\u904e\uff0c\u9019\u6b21\u61c9\u7528\u7a0b\u5f0f\u4f86\u6e90\u8207\u6d41\u7a0b\u5716\u7121\u5dee\u7570\u3002"
+    },
+    {
+      "feature": "storage.destination",
+      "path": "docs/flow-evidence/reviews/storage.destination/89fae05211be15ec217e4994eb19f2fcaeaa819bd04a6397a9058713f921e428.json",
+      "reason": "\u57fa\u6e96\u5206\u652f\u5df2\u767b\u8a18\u901a\u904e\uff0c\u9019\u6b21\u61c9\u7528\u7a0b\u5f0f\u4f86\u6e90\u8207\u6d41\u7a0b\u5716\u7121\u5dee\u7570\u3002"
+    },
+    {
+      "feature": "subtitle.library",
+      "path": "docs/flow-evidence/reviews/subtitle.library/624fd6836ae687b2eb2dfe1742b8e131f6a1b28aa34d619510e4c4ff64795ef2.json",
+      "reason": "\u57fa\u6e96\u5206\u652f\u5df2\u767b\u8a18\u901a\u904e\uff0c\u9019\u6b21\u61c9\u7528\u7a0b\u5f0f\u4f86\u6e90\u8207\u6d41\u7a0b\u5716\u7121\u5dee\u7570\u3002"
+    },
+    {
+      "path": "/tmp/uav-retro-hardening.TM44FQ/old-exact-zip.log",
+      "reason": "\u5354\u8abf\u8005\u5df2\u9a57\u8b49\u771f\u5be6\u57fa\u6e96 CI ZIP\u3002\u672c\u4eba\u53e6\u7528\u76f8\u540c\u5019\u9078 loader \u5411 GitHub \u6838\u5c0d 46809779957 \u7b2c 2 \u6b21\u57f7\u884c\u4e26\u5728\u672c\u6a5f\u6210\u529f\u8f09\u5165\u76f8\u540c image ID\u3002\u7b2c\u4e8c\u7248\u8207\u524d\u7248 loader \u4f4d\u5143\u5167\u5bb9\u4e00\u81f4\u3002"
+    }
+  ],
+  "additional_reads": [
+    {
+      "path": "scripts/deploy_artifact.py:110",
+      "reason": "\u6838\u5c0d\u4e00\u822c\u4e0b\u8f09\u53ca\u91cd\u7528\u90fd\u7d93\u904e\u4f86\u6e90\u3001archive\u3001Docker image ID \u548c\u672a\u555f\u52d5\u5bb9\u5668\u6aa2\u67e5\u3002"
+    },
+    {
+      "path": "scripts/deploy_remote.py:444",
+      "reason": "\u6838\u5c0d\u4e92\u65a5\u53c3\u6578\u3001\u552f\u8b80\u9810\u6aa2\u8207\u4efb\u4f55\u9060\u7aef\u5beb\u5165\u7684\u9806\u5e8f\u3002"
+    },
+    {
+      "path": "tests/test_docker_evidence.py:28",
+      "reason": "\u6838\u5c0d\u80cc\u666f\u8f2a\u8a62\u7684\u8b80\u53d6\u8207\u540c\u76ee\u9304\u539f\u5b50\u66ff\u63db\u3002"
+    }
+  ],
+  "token_usage": "unavailable",
+  "delivery_verdict": "PASS",
+  "verification": [
+    "\u672c\u6a5f\u91cd\u65b0\u8a08\u7b97\u7b2c\u4e8c\u7248 AST impact\uff0c\u8207\u4ea4\u63a5\u6a94\u5b8c\u5168\u76f8\u540c\u3002\u516d\u9805\u6d41\u7a0b\u56e0\u5171\u7528\u90e8\u7f72\u653f\u7b56\u5931\u6548\uff0c\u61c9\u7528\u7a0b\u5f0f\u4f86\u6e90\u3001\u6d41\u7a0b\u5716\u8207\u5951\u7d04\u672a\u8b8a\u3002",
+    "\u7b2c\u4e8c\u7248 deploy_artifact \u8207 deploy_remote \u6e2c\u8a66\u5171 116 \u9805\u901a\u904e\u3002\u4e00\u822c\u4e0b\u8f09\u5fc3\u8df3\u8207\u4e92\u65a5\u9078\u9805\u7531\u6e2c\u8a66\u548c CLI \u9a57\u8b49\u3002",
+    "Docker fixture 24 \u9805\u6e2c\u8a66\u8207 6 \u9805\u5b50\u6e2c\u8a66\u901a\u904e\u3002\u524d\u7248\u81f3\u7b2c\u4e8c\u7248\u7684 fixture \u4f4d\u5143\u5167\u5bb9\u4e00\u81f4\u3002",
+    "\u8207\u7b2c\u4e8c\u7248\u5167\u5bb9\u76f8\u540c\u7684\u5019\u9078 loader \u5df2\u4f7f\u7528\u771f\u5be6 GitHub CI ZIP \u5b8c\u6210\u78ba\u8a8d\u53ca\u672c\u6a5f Docker \u8f09\u5165\u3002\u57fa\u6e96 095dd66bbad62f24d0e986555f44f8941fcc4669\u3001run 46809779957\u3001attempt 2\u3001image sha256:7b37ceeedfb7a5d1ec8cb32d59bc6d52f5efa79c6f832b56aca08208f462e630\u3002",
+    "\u65b0\u8996\u89ba\u9a57\u6536\u898f\u5247\u8981\u6c42\u684c\u6a5f\u8207\u624b\u6a5f\u539f\u5c3a\u5bf8\u524d\u5f8c\u7248\u9023\u7e8c\u77ed\u7247\uff0c\u7368\u7acb\u5be9\u67e5\u6ce2\u7d0b\u8d77\u9ede\u3001\u6d41\u5411\u3001\u6d88\u6563\u53ca\u53d7\u5f71\u97ff\u5012\u5f71\uff0c\u7f3a\u5f71\u7247\u6216\u672a\u770b\u5f71\u7247\u6703\u963b\u64cb\u3002\u9019\u6b21\u6c92\u6709\u53ef\u898b Web UI \u5dee\u7570\u3002"
+  ],
+  "limitations": [
+    "\u672a\u57f7\u884c\u6b63\u5f0f\u90e8\u7f72\u53ca\u6b63\u5f0f\u74b0\u5883\u9a57\u8b49\u3002\u4e00\u822c\u4e0b\u8f09\u8def\u5f91\u4ee5\u96e2\u7dda\u6e2c\u8a66\u9a57\u8b49\u3002"
+  ],
+  "feature": "queue.presentation",
+  "fingerprint": "2449cdf56813e71dc33cff7788454b2c938e149bbfe43b97985df36dff3d3a3a",
+  "verdict": "pass",
+  "findings": []
+}

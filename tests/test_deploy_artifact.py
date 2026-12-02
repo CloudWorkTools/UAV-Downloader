@@ -221,3 +221,96 @@ def test_export_rejects_commit_tag_changed_by_concurrent_run(tmp_path):
     assert calls.index(inspected) < calls.index(('docker', 'tag', 'tested:unique-run', f'uav-downloader:{SHA}'))
     metadata = json.loads((tmp_path / 'artifact/metadata.json').read_text())
     assert metadata['image_id'] == IMAGE_ID
+
+
+def test_reuse_zip_verifies_github_digest_and_loads(tmp_path):
+    import zipfile
+
+    source = tmp_path / 'source'
+    source.mkdir()
+    write_artifact(source)
+    zipped = tmp_path / 'artifact.zip'
+    with zipfile.ZipFile(zipped, 'w') as archive:
+        archive.write(source / 'metadata.json', 'metadata.json')
+        archive.write(source / 'image.tar', 'image.tar')
+    expected = 'sha256:' + artifact.digest(zipped)
+    listing = [{'artifacts': [{'name': f'deployment-image-{SHA}-2', 'expired': False, 'digest': expected}]}]
+    calls = []
+    def run(*args):
+        calls.append(args)
+        if args[:2] == ('gh', 'api'):
+            return json.dumps(listing if '/artifacts?' in args[-1] else trusted_jobs() if '/jobs?' in args[-1] else trusted_run())
+        if args[:3] == ('docker', 'image', 'inspect'):
+            return IMAGE_ID
+        return f'Loaded image: uav-downloader:{SHA}'
+    output = tmp_path / 'extracted'
+    with patch.object(artifact, 'run', side_effect=run):
+        result = artifact.load_ci_image(SHA, '123', output, artifact_zip=zipped)
+    assert result['archive'] == output / 'image.tar'
+    assert not any(call[:3] == ('gh', 'run', 'download') for call in calls)
+    assert ('docker', 'load', '--input', str(output / 'image.tar')) in calls
+
+
+@pytest.mark.parametrize('failure', ['digest', 'expired', 'wrong_name', 'missing_digest', 'null_digest', 'extra', 'traversal', 'duplicate'])
+def test_reuse_zip_rejects_invalid_artifact_before_load(tmp_path, failure):
+    import zipfile
+
+    zipped = tmp_path / 'artifact.zip'
+    with zipfile.ZipFile(zipped, 'w') as archive:
+        archive.writestr('metadata.json', '{}')
+        archive.writestr('image.tar', b'image')
+        if failure == 'extra':
+            archive.writestr('extra', b'')
+        if failure == 'traversal':
+            archive.writestr('../escape', b'')
+        if failure == 'duplicate':
+            with pytest.warns(UserWarning, match='Duplicate name'):
+                archive.writestr('metadata.json', '{}')
+    item = {'name': f'deployment-image-{SHA}-2', 'expired': False, 'digest': 'sha256:' + artifact.digest(zipped)}
+    if failure == 'digest':
+        item['digest'] = 'sha256:' + '0' * 64
+    if failure == 'expired':
+        item['expired'] = True
+    if failure == 'wrong_name':
+        item['name'] = f'deployment-image-{SHA}-1'
+    if failure == 'missing_digest':
+        item.pop('digest')
+    if failure == 'null_digest':
+        item['digest'] = None
+    responses = [json.dumps(trusted_run()), json.dumps(trusted_jobs()), json.dumps([{'artifacts': [item]}])]
+    with patch.object(artifact, 'run', side_effect=responses) as run, pytest.raises(ValueError):
+        artifact.load_ci_image(SHA, '123', tmp_path / 'output', artifact_zip=zipped)
+    assert all(call.args[0] == 'gh' for call in run.call_args_list)
+    assert not (tmp_path / 'escape').exists()
+
+
+def test_download_reports_elapsed_time_while_waiting(tmp_path, capsys):
+    import threading
+    from types import SimpleNamespace
+
+    heartbeat_written = threading.Event()
+
+    class FastEvent(threading.Event):
+        first_wait = True
+
+        def wait(self, timeout=None):
+            if self.first_wait:
+                self.first_wait = False
+                return False
+            heartbeat_written.set()
+            return super().wait(timeout)
+
+    def run(*args):
+        if args[:2] == ('gh', 'api'):
+            return json.dumps(trusted_jobs() if '/jobs?' in args[2] else trusted_run())
+        if args[:3] == ('gh', 'run', 'download'):
+            assert heartbeat_written.wait(5)
+            return ''
+        raise AssertionError(args)
+
+    fake_threading = SimpleNamespace(Event=FastEvent, Thread=threading.Thread)
+    with patch.object(artifact, 'threading', fake_threading), \
+            patch.object(artifact, 'run', side_effect=run), \
+            patch.object(artifact, 'verify_archive', return_value={'ok': True}):
+        assert artifact.load_ci_image(SHA, '123', tmp_path) == {'ok': True}
+    assert 'CI artifact download in progress:' in capsys.readouterr().err

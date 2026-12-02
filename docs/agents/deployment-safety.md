@@ -23,6 +23,14 @@ gh workflow run web-check.yml --repo CloudWorkTools/UAV-Downloader --ref <branch
 python3 scripts/deploy_remote.py --ci-run <successful-run-id>
 ```
 
+已下載該次 GitHub Actions 原始 ZIP 時，可重用同一份產物：
+
+```bash
+python3 scripts/deploy_remote.py --ci-run <successful-run-id> --artifact-zip <artifact.zip>
+```
+
+工具會向 GitHub 核對本次提交、執行次數、產物名稱及未過期狀態，並以 GitHub 提供的 SHA-256 驗證 ZIP，只解開 `metadata.json` 和 `image.tar`。接著執行與一般下載相同的映像和部署驗證。未提供 ZIP 時，下載期間每十秒顯示已等待時間。
+
 不要提供 candidate_sha；需要指定流程比較基準時，使用 comparison_sha。成功的 exact-head push／workflow_dispatch CI 才會在正式映像、Web 與 SMB 測試後匯出產物；映像內的前端也會與候選原始碼雜湊核對，再核對 Docker manifest 與 OCI 索引引用的檔案及封存檔內部物件的 SHA-256，核對載入後的 image ID，並建立及清理未啟動的容器。Actions artifact 名稱含完整提交及 run attempt，保留三天。
 
 部署工具透過已登入的 gh 下載 CloudWorkTools/UAV-Downloader 的產物，驗證成功的工作流程、相同提交、run／attempt、必要步驟、封存檔與內部物件的 SHA-256、引用檔案的完整性、標籤、Docker image ID 及容器建立；下載缺少、過期或任何核對失敗均停止，不回退為本機建置。image ID 是 Docker config 的內容識別值，並非 registry manifest digest。部署只傳送已測 archive，不重建應用映像，也不再次執行完整離線測試。

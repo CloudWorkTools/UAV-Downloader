@@ -27,7 +27,10 @@ with log.open('a') as f:
     f.write(json.dumps(args) + '\n')
 state_path = Path(os.environ['FAKE_DOCKER_STATE'])
 state = json.loads(state_path.read_text()) if state_path.exists() else {'containers': {}, 'volumes': {}}
-def save(): state_path.write_text(json.dumps(state))
+def save():
+    temporary = state_path.with_suffix(f'.{os.getpid()}.tmp')
+    temporary.write_text(json.dumps(state))
+    os.replace(temporary, state_path)
 def config():
     return {'Entrypoint': ['/entrypoint.sh'], 'Cmd': ['uav-web'], 'User': '', 'Env': ['PUID=1000', 'PGID=1000', 'CONFIG_DIR=/config', 'APPDATA=' + os.environ.get('FAKE_APPDATA', '/appdata'), 'SECRET=inspect-secret'], 'Volumes': {'/config': {}, '/downloads': {}}}
 def info():
