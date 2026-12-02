@@ -285,23 +285,30 @@ def test_reuse_zip_rejects_invalid_artifact_before_load(tmp_path, failure):
 
 def test_download_reports_elapsed_time_while_waiting(tmp_path, capsys):
     import threading
-    import time
+    from types import SimpleNamespace
+
+    heartbeat_written = threading.Event()
 
     class FastEvent(threading.Event):
-        def wait(self, timeout=None):
-            return super().wait(.002)
+        first_wait = True
 
-    calls = []
+        def wait(self, timeout=None):
+            if self.first_wait:
+                self.first_wait = False
+                return False
+            heartbeat_written.set()
+            return super().wait(timeout)
+
     def run(*args):
-        calls.append(args)
         if args[:2] == ('gh', 'api'):
             return json.dumps(trusted_jobs() if '/jobs?' in args[2] else trusted_run())
         if args[:3] == ('gh', 'run', 'download'):
-            time.sleep(.02)
+            assert heartbeat_written.wait(5)
             return ''
         raise AssertionError(args)
 
-    with patch.object(artifact.threading, 'Event', side_effect=FastEvent), \
+    fake_threading = SimpleNamespace(Event=FastEvent, Thread=threading.Thread)
+    with patch.object(artifact, 'threading', fake_threading), \
             patch.object(artifact, 'run', side_effect=run), \
             patch.object(artifact, 'verify_archive', return_value={'ok': True}):
         assert artifact.load_ci_image(SHA, '123', tmp_path) == {'ok': True}
