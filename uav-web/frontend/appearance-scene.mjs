@@ -309,7 +309,7 @@ export async function createScene(onLost) {
     await app.init({ resizeTo: window, backgroundAlpha: 0, antialias: true, preference: 'webgl', resolution: Math.min(devicePixelRatio || 1, 1.5), autoDensity: true });
     host.append(app.canvas);
     const land = new Graphics();
-    const mist = new Graphics();
+    const mist = Array.from({length: 3}, () => new Graphics());
     const water = new Container();
     const waterMask = new Graphics();
     const foliage = new Container();
@@ -318,7 +318,7 @@ export async function createScene(onLost) {
     water.mask = waterMask;
     const leftPine = new Graphics();
     const rightPine = new Graphics();
-    app.stage.addChild(land, waterMask, water, mist, foliage, leftPine, rightPine, airborne);
+    app.stage.addChild(land, waterMask, water, ...mist, foliage, leftPine, rightPine, airborne);
     const riverGradient = new FillGradient({
       colorStops: [
         {offset: 0, color: 0x304950},
@@ -355,8 +355,8 @@ export async function createScene(onLost) {
     const courier = new Sprite(frames[0] || Texture.EMPTY);
     courier.anchor.set(.48, .95);
     contactShadow.visible = courier.visible = false;
-    app.stage.addChildAt(contactShadow, 5);
-    app.stage.addChildAt(courier, 6);
+    app.stage.addChildAt(contactShadow, 7);
+    app.stage.addChildAt(courier, 8);
 
     let time = 0;
     let walkTime = 0;
@@ -383,7 +383,10 @@ export async function createScene(onLost) {
       for (const {graphic, x, z, flex, lag} of plants) {
         graphic.skew.x = windAt(time - lag, x, z) * flex;
       }
-      mist.x = screen.width * .016 * Math.sin(time * .14);
+      for (const [i, layer] of mist.entries()) {
+        layer.x = screen.width * (.012 + i * .006) * Math.sin(time * (.10 + i * .025) + i)
+          + screen.width * .004 * windAt(time, i * .3, 15 - i * 4);
+      }
       animateWater(time, windAt);
       for (const [i, {graphic, phase, z, start, height}] of leaves.entries()) {
         graphic.visible = screen.width >= 640 || i < 9;
@@ -410,7 +413,10 @@ export async function createScene(onLost) {
       plants = nextPlants;
       const edge = side => samples.map(bank => project(screen, shoreline(bank, side) - side * bank.half * .08, 0, bank.z));
       waterMask.clear().poly([...edge(-1), ...edge(1).reverse()]).fill(0xffffff);
-      mist.clear().ellipse(width * .58, height * .49, width * .61, height * .095).fill(mistGradient);
+      for (const [i, layer] of mist.entries()) {
+        layer.clear().ellipse(width * ([.48, .67, .37][i]), height * ([.445, .49, .53][i]),
+          width * ([.56, .48, .44][i]), height * ([.033, .038, .03][i])).fill(mistGradient);
+      }
       for (const [pine, side, z, size, setback] of [[leftPine, -1, .5, .34, .024], [rightPine, 1, -.5, .46, .124]]) {
         const x = shoreline(sampleRiver(z), side) + side * setback;
         const joint = project(screen, x, size * .19, z);
