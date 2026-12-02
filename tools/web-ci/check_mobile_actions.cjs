@@ -97,6 +97,46 @@ async function checkMobileActions(url) {
     assert.equal(await c.evaluate('getComputedStyle(document.querySelector("#mobile-action-fab")).display'), 'none');
     assert.notEqual(await c.evaluate('getComputedStyle(document.querySelector("#select-page-button")).display'), 'none');
     assert.notEqual(await c.evaluate('getComputedStyle(document.querySelector("#download-selected-button")).display'), 'none');
+    await click('input[name=appearance][value=new]');
+    await c.until('document.querySelector("#mobile-action-fab[data-magic]")?.checkVisibility()');
+    assert.ok(await c.evaluate(`(() => {
+      const launcher = document.querySelector('#mobile-action-fab').getBoundingClientRect();
+      const activity = document.querySelector('#backend-activity-panel').getBoundingClientRect();
+      return launcher.left >= activity.right || launcher.top >= activity.bottom;
+    })()`), 'the closed launcher must leave the activity panel reachable');
+    const bookBounds = () => c.evaluate(`['#search-book', '#video-grid'].map(selector => {
+      const {x, y, width, height} = document.querySelector(selector).getBoundingClientRect();
+      return {x, y, width, height};
+    })`);
+    const before = await bookBounds();
+    await click('#video-grid input[type=checkbox]');
+    await c.until('document.querySelector("#mobile-selection-count").textContent === "1"');
+    assert.deepEqual(await bookBounds(), before, 'selecting a cover must leave the book and list in place');
+    assert.ok(await c.evaluate(`['#selection-bar', '#select-page-button', '#download-selected-button']
+      .every(selector => !document.querySelector(selector).checkVisibility())`));
+    await click('#mobile-action-fab');
+    await c.until('document.querySelector("#mobile-action-dialog[open][data-magic]")');
+    assert.equal(await c.evaluate('document.querySelectorAll("#mobile-action-items button:not([hidden])").length'), 3);
+    await click('[data-mobile-source=download-selected-button]');
+    await c.until('document.querySelector("#download-batch-dialog").open && !document.querySelector("#batch-submit").disabled');
+    await click('#batch-cancel');
+    await c.until('!document.querySelector("#download-batch-dialog").open');
+    assert.equal(await c.evaluate('document.activeElement.id'), 'mobile-action-fab');
+    assert.deepEqual(await bookBounds(), before);
+    await click('#mobile-action-fab');
+    await click('[data-mobile-source=browse-clear-mobile]');
+    await c.until('document.querySelector("#mobile-selection-count").hidden');
+    assert.deepEqual(await bookBounds(), before);
+    await c.command('Emulation.setDeviceMetricsOverride', {width:320, height:568, deviceScaleFactor:1, mobile:true});
+    await c.until('matchMedia("(max-width: 639px)").matches');
+    await c.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+    await click('#video-grid input[type=checkbox]');
+    await click('#mobile-action-fab');
+    assert.equal(await c.evaluate('document.querySelectorAll("[data-mobile-group], [data-mobile-ancestor]").length'), 0);
+    assert.equal(await c.evaluate('document.querySelectorAll("#mobile-action-items button:not([hidden])").length'), 4);
+    await click('[data-mobile-source=queue-add-mobile]');
+    await c.until('!document.querySelector("#quick-modal").classList.contains("hidden")');
+    await c.evaluate('closeQuickDownloadModal()');
     const writes = c.eventLog.filter(event => event.method === 'Network.requestWillBeSent')
       .map(event => event.params.request).filter(request => !['GET', 'HEAD', 'OPTIONS'].includes(request.method));
     assert.ok(writes.every(request => {
@@ -105,7 +145,7 @@ async function checkMobileActions(url) {
       return (path === '/api/download/batch' && action === 'preview')
         || (path === '/api/download/action' && ['nas_space', 'staging_status'].includes(action));
     }), 'acceptance must only preview/read space; never submit or mutate tasks/settings');
-    console.log('Full application mobile actions, selection, dialogs and desktop controls: PASS');
+    console.log('Full application mobile actions, selection, dialogs and desktop magic menu: PASS');
   } finally { c.close(); chrome.kill(); }
 }
 module.exports = {checkMobileActions};

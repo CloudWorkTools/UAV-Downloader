@@ -166,7 +166,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "f13c47809cda043a59fd90940d463987"
+      "md5": "57e100dfb0e20b6184bb8fd672e0a605"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -193,13 +193,13 @@
       "path": "uav-web/frontend/mobile-actions.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "b0ecd10b33feecf5684f5d447796443d",
-      "semantic_hash": "86686a3d492aed85a47b31fa11141a51508ba39d31f7ee6da825732f2dd29e6e"
+      "md5": "3c7eb28c7e4178cd3bf83332187dfbcc",
+      "semantic_hash": "d248ce59d26dc8a1da2aba9255da780127f089f58e3b25031b415d5c6a55943e"
     },
     {
       "path": "uav-web/frontend/mobile-actions.css",
       "kind": "file",
-      "md5": "bc84d9d4f69343dd6f7b70a20b32c484"
+      "md5": "50ed7e484ad38833b670523314144562"
     },
     {
       "path": "uav-web/frontend/subtitle-settings.js",
@@ -293,7 +293,7 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "42044d0ba340b518929025dee79ff961"
+      "md5": "b9b980efefdac2e43fb5514065a4aa19"
     },
     {
       "path": "uav-web/frontend/appearance.js",
@@ -2756,6 +2756,41 @@
       "reviewer": "/root/delivery_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/e8d9180a3e9288195fd1e3a4a64c5135f47803cfa7fefcdea9ea7cbb02552b0a.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "8867ca516df32d8e589afb3a1e60766d6084738f3ca16f1dd18691d61bf335e1",
+      "reviewer": "/root/magic_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/8867ca516df32d8e589afb3a1e60766d6084738f3ca16f1dd18691d61bf335e1.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "a0075e8bb05dcc37df711981f50ba97f179fe21e18823b3ba612f0dbf742833e",
+      "reviewer": "/root/magic_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/a0075e8bb05dcc37df711981f50ba97f179fe21e18823b3ba612f0dbf742833e.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "19ed2af030a73222927d0b3c0ba625c76315f07e1aedff9bf9bd7beed5fb4d83",
+      "reviewer": "/root/magic_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/19ed2af030a73222927d0b3c0ba625c76315f07e1aedff9bf9bd7beed5fb4d83.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "cba3caeeeb0dea4589d5e330a44bc5dd57e73217c24dc9609d152bbbf773b141",
+      "reviewer": "/root/magic_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/cba3caeeeb0dea4589d5e330a44bc5dd57e73217c24dc9609d152bbbf773b141.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "59f5969fefe6da74e7ba459be0d3b1c8fdaf013e4e92989e44c3140b8ec42249",
+      "reviewer": "/root/magic_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/59f5969fefe6da74e7ba459be0d3b1c8fdaf013e4e92989e44c3140b8ec42249.json"
     }
   ],
   "policy_inputs": [
