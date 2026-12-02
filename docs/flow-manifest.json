@@ -2368,6 +2368,48 @@
       "reviewer": "Codex 獨立視覺與流程審查代理 ripple_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/315c3688cdd28ea846eef208aa80c4870cbdceeae8e49ae9395e9dcfdaba27ca.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "9a37b1b162e85041cc4e69a2d2a38bac92ddf0aa66fcbe790fe68b73eaa31ac8",
+      "reviewer": "Codex 獨立審查代理 retro_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/9a37b1b162e85041cc4e69a2d2a38bac92ddf0aa66fcbe790fe68b73eaa31ac8.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "587dd363fe428835d8762d4c68337e114533fd8daba6469d68f4b0fb3bce8014",
+      "reviewer": "Codex 獨立審查代理 retro_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/587dd363fe428835d8762d4c68337e114533fd8daba6469d68f4b0fb3bce8014.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "7e23291270f6d86cfc79d2d4a8cf2931e0a6ad6148781b0ba80b3899f7a64e83",
+      "reviewer": "Codex 獨立審查代理 retro_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/7e23291270f6d86cfc79d2d4a8cf2931e0a6ad6148781b0ba80b3899f7a64e83.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "2449cdf56813e71dc33cff7788454b2c938e149bbfe43b97985df36dff3d3a3a",
+      "reviewer": "Codex 獨立審查代理 retro_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/2449cdf56813e71dc33cff7788454b2c938e149bbfe43b97985df36dff3d3a3a.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "92384a685669a10427f0e51f2f79202b35f2b4e3a4edde6da4df88bc30d31f31",
+      "reviewer": "Codex 獨立審查代理 retro_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/92384a685669a10427f0e51f2f79202b35f2b4e3a4edde6da4df88bc30d31f31.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "aebe4099ec4d5e8f90cab14025a29f42e9813923418ac6bd2fb8f7e71380ec12",
+      "reviewer": "Codex 獨立審查代理 retro_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/aebe4099ec4d5e8f90cab14025a29f42e9813923418ac6bd2fb8f7e71380ec12.json"
     }
   ],
   "policy_inputs": [
