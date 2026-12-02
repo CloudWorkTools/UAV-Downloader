@@ -212,10 +212,22 @@ function paintLandscape(land, foliage, screen, riverGradient) {
   ribbon(bank => shoreline(bank, -1), bank => shoreline(bank, 1), riverGradient);
   for (const side of [-1, 1]) {
     const offset = (bank, distance) => shoreline(bank, side) + side * distance * Math.min(1, bank.half * 4);
+    const shallows = bank => shoreline(bank, side) - side * bank.half * (.25 + .06 * Math.sin(bank.z * 1.2 + side));
+    ribbon(shallows, bank => offset(bank, -.019), {color: 0x746b51, alpha: .20});
     ribbon(bank => offset(bank, -.030), bank => offset(bank, .045 + .022 * Math.sin(bank.z * 1.20 + side)),
       0x213432);
     ribbon(bank => offset(bank, -.024 - .012 * Math.sin(bank.z * 1.14 - side)),
       bank => offset(bank, .013 + .009 * Math.sin(bank.z * 2.06 + side)), 0x293f3d);
+  }
+  for (const side of [-1, 1]) {
+    for (const [index, z] of [-1.5, -.88, .21, 1.35, 3.0, 4.55].entries()) {
+      const bank = sampleRiver(z + side * .17);
+      const {x, y} = project(screen, shoreline(bank, side) - side * bank.half * (.15 + index % 3 * .045), 0, bank.z);
+      const size = Math.min(screen.width * 1.4, screen.height) * (.003 + index % 3 * .001);
+      land.poly([x - size, y, x - size * .32, y - size * .38, x + size * .53, y - size * .24,
+        x + size, y + size * .20, x - size * .47, y + size * .37])
+        .fill({color: 0x756b52, alpha: .15});
+    }
   }
   const trailWidth = bank => .022 + .009 * Math.sin(bank.z * .99 + .8);
   ribbon(bank => trailCenter(bank) - trailWidth(bank), bank => trailCenter(bank) + trailWidth(bank), 0x2a3b36);
@@ -232,13 +244,6 @@ function paintLandscape(land, foliage, screen, riverGradient) {
         const distance = (detail + variation * .64 - .32) / (count + 1);
         const z = far + (near - far) * distance;
         const x = shoreline(sampleRiver(z), side) + side * (.004 + .026 * variation);
-        if (i > 2 && variation > .59) {
-          const start = project(screen, shoreline(sampleRiver(z), side) - side * .019, 0, z);
-          const ahead = z - .17 - variation * .22;
-          const end = project(screen, shoreline(sampleRiver(ahead), side) - side * .022, 0, ahead);
-          land.moveTo(start.x, start.y).lineTo(end.x, end.y)
-            .stroke({width: 1, color: 0x789791, alpha: .32});
-        }
         const reeds = z < 4 ? rootedGraphic(foliage, screen, x, z) : land;
         if (reeds !== land) plants.push({graphic: reeds, z, x, flex: .19, lag: .10});
         paintBankCluster(land, screen, reeds, x, z, side, variation, i >= 4 && variation > .67);
@@ -318,12 +323,12 @@ export async function createScene(onLost) {
     water.mask = waterMask;
     const leftPine = new Graphics();
     const rightPine = new Graphics();
-    app.stage.addChild(land, waterMask, water, ...mist, foliage, leftPine, rightPine, airborne);
+    app.stage.addChild(land, waterMask, water, ...mist, foliage);
     const riverGradient = new FillGradient({
       colorStops: [
-        {offset: 0, color: 0x304950},
-        {offset: .55, color: 0x25434a},
-        {offset: 1, color: 0x1b343e},
+        {offset: 0, color: 0x415558},
+        {offset: .44, color: 0x2a4449},
+        {offset: 1, color: 0x1b3037},
       ],
     });
     const mistGradient = new FillGradient({
@@ -355,8 +360,7 @@ export async function createScene(onLost) {
     const courier = new Sprite(frames[0] || Texture.EMPTY);
     courier.anchor.set(.48, .95);
     contactShadow.visible = courier.visible = false;
-    app.stage.addChildAt(contactShadow, 7);
-    app.stage.addChildAt(courier, 8);
+    app.stage.addChild(contactShadow, courier, leftPine, rightPine, airborne);
 
     let time = 0;
     let walkTime = 0;
