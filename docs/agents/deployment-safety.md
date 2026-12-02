@@ -29,7 +29,7 @@ python3 scripts/deploy_remote.py --ci-run <successful-run-id>
 python3 scripts/deploy_remote.py --ci-run <successful-run-id> --artifact-zip <artifact.zip>
 ```
 
-工具會向 GitHub 核對本次提交、執行次數、產物名稱及未過期狀態，並以 GitHub 提供的 SHA-256 驗證 ZIP，只解開 `metadata.json` 和 `image.tar`。接著執行與一般下載相同的映像和部署驗證。未提供 ZIP 時，下載期間每十秒顯示已等待時間。
+工具會向 GitHub 核對本次提交、執行次數、產物名稱及未過期狀態，並以 GitHub 提供的 SHA-256 驗證 ZIP，只解開 `metadata.json` 和 `image.tar`。接著執行與一般下載相同的映像和部署驗證。未提供 ZIP 時，工具先以最多八路分段下載原始 ZIP，每段最多嘗試三次並顯示完成的位元組；若分段失敗，改用串流下載，每十秒顯示已下載位元組，失敗或連續 60 秒沒有進度時，最多嘗試三次。
 
 不要提供 candidate_sha；需要指定流程比較基準時，使用 comparison_sha。成功的 exact-head push／workflow_dispatch CI 才會在正式映像、Web 與 SMB 測試後匯出產物；映像內的前端也會與候選原始碼雜湊核對，再核對 Docker manifest 與 OCI 索引引用的檔案及封存檔內部物件的 SHA-256，核對載入後的 image ID，並建立及清理未啟動的容器。Actions artifact 名稱含完整提交及 run attempt，保留三天。
 

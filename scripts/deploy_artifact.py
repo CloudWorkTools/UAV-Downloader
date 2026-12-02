@@ -1,7 +1,10 @@
 """Export and consume the exact application image verified by trusted CI."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
+from http.client import HTTPException
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -10,9 +13,10 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-import threading
-import time
 import zipfile
+from urllib.error import HTTPError
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = 'CloudWorkTools/UAV-Downloader'
@@ -123,6 +127,106 @@ def verify_archive(commit, run_id, attempt, directory):
     return metadata
 
 
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def download_ranges(item, snapshot, directory):
+    size = item.get('size_in_bytes')
+    if not isinstance(size, int) or isinstance(size, bool) or size <= 0:
+        raise ValueError('Invalid CI artifact size')
+    token = run('gh', 'auth', 'token', '--hostname', 'github.com')
+    request = Request(f"https://api.github.com/repos/{REPOSITORY}/actions/artifacts/{item['id']}/zip",
+                      headers={'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json'})
+    try:
+        with build_opener(NoRedirect).open(request, timeout=30):
+            raise ValueError('Expected CI artifact redirect')
+    except HTTPError as error:
+        if error.code not in (301, 302, 303, 307, 308):
+            raise ValueError('CI artifact redirect failed') from None
+        location = error.headers.get('Location', '')
+        error.close()
+    parsed = urlsplit(location)
+    if parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password:
+        raise ValueError('Invalid CI artifact redirect')
+
+    with tempfile.TemporaryDirectory(dir=directory) as folder:
+        chunk_size = 24 * 1024 * 1024
+        parts = [(start, min(start + chunk_size, size), Path(folder) / str(start))
+                 for start in range(0, size, chunk_size)]
+
+        def fetch(part):
+            start, end, path = part
+            for _ in range(3):
+                try:
+                    request = Request(location, headers={'Range': f'bytes={start}-{end - 1}'})
+                    with urlopen(request, timeout=50) as response, path.open('wb') as output:
+                        if (response.status != 206 or response.headers.get('Content-Range')
+                                != f'bytes {start}-{end - 1}/{size}'):
+                            raise ValueError('Invalid CI artifact range response')
+                        received = 0
+                        for chunk in iter(lambda: response.read(1024 * 1024), b''):
+                            received += len(chunk)
+                            if received > end - start:
+                                raise ValueError('CI artifact range is too long')
+                            output.write(chunk)
+                            if received % (8 * 1024 * 1024) == 0:
+                                print(f'CI artifact range {start}: {received} bytes', file=sys.stderr, flush=True)
+                    if path.stat().st_size != end - start:
+                        raise ValueError('Incomplete CI artifact range')
+                    print(f'CI artifact range completed: {end - start} bytes', file=sys.stderr, flush=True)
+                    return path
+                except (OSError, ValueError, HTTPException):
+                    pass
+            raise ValueError('CI artifact range download failed')
+
+        print(f'Downloading CI artifact: {size} bytes in {len(parts)} ranges', file=sys.stderr, flush=True)
+        pool = ThreadPoolExecutor(max_workers=8)
+        try:
+            for path in pool.map(fetch, parts):
+                with path.open('rb') as source:
+                    shutil.copyfileobj(source, snapshot, 1024 * 1024)
+                path.unlink()
+        finally:
+            pool.shutdown(cancel_futures=True)
+
+
+def download_stream(item, snapshot):
+    for attempt_number in range(1, 4):
+        snapshot.seek(0)
+        snapshot.truncate()
+        print(f'Downloading CI artifact (attempt {attempt_number}/3)...', file=sys.stderr, flush=True)
+        process = subprocess.Popen(
+            ['gh', 'api', f"repos/{REPOSITORY}/actions/artifacts/{item['id']}/zip"],
+            stdout=snapshot, stderr=subprocess.DEVNULL)
+        try:
+            previous_size = 0
+            stalled = 0
+            while True:
+                try:
+                    result = process.wait(timeout=10)
+                    break
+                except subprocess.TimeoutExpired:
+                    size = os.fstat(snapshot.fileno()).st_size
+                    print(f'CI artifact downloaded: {size} bytes', file=sys.stderr, flush=True)
+                    stalled = stalled + 1 if size == previous_size else 0
+                    previous_size = size
+                    if stalled >= 6:
+                        process.kill()
+                        process.wait()
+                        result = 1
+                        break
+            if result == 0:
+                print(f'CI artifact downloaded: {os.fstat(snapshot.fileno()).st_size} bytes', file=sys.stderr, flush=True)
+                return
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+    raise ValueError('CI artifact download failed after 3 attempts')
+
+
 def load_ci_image(commit, run_id, directory, artifact_zip=None):
     if not str(run_id).isdecimal() or not re.fullmatch(r'[0-9a-f]{40}', commit):
         raise ValueError('Invalid CI deployment identity')
@@ -147,44 +251,38 @@ def load_ci_image(commit, run_id, directory, artifact_zip=None):
     if any(directory.iterdir()):
         raise ValueError('Artifact download directory must be empty')
     name = f'deployment-image-{commit}-{attempt}'
-    if artifact_zip is not None:
-        pages = json.loads(run('gh', 'api', '--paginate', '--slurp',
-                               f'repos/{REPOSITORY}/actions/runs/{run_id}/artifacts?per_page=100'))
-        matches = [item for page in pages for item in page['artifacts']
-                   if item['name'] == name and item.get('expired') is False]
-        if len(matches) != 1 or not re.fullmatch(r'sha256:[0-9a-f]{64}', matches[0].get('digest') or ''):
-            raise ValueError('Expected one unexpired CI artifact with a SHA-256 digest')
-        with tempfile.TemporaryFile(dir=directory) as snapshot:
+    pages = json.loads(run('gh', 'api', '--paginate', '--slurp',
+                           f'repos/{REPOSITORY}/actions/runs/{run_id}/artifacts?per_page=100'))
+    matches = [item for page in pages for item in page['artifacts']
+               if item['name'] == name and item.get('expired') is False]
+    if len(matches) != 1 or not re.fullmatch(r'sha256:[0-9a-f]{64}', matches[0].get('digest') or ''):
+        raise ValueError('Expected one unexpired CI artifact with a SHA-256 digest')
+    with tempfile.TemporaryFile(dir=directory) as snapshot:
+        if artifact_zip is not None:
             with Path(artifact_zip).open('rb') as source:
                 shutil.copyfileobj(source, snapshot, 1024 * 1024)
-            snapshot.seek(0)
-            expected = matches[0]['digest'].removeprefix('sha256:')
-            if stream_digest(snapshot) != expected:
-                raise ValueError('CI artifact ZIP checksum mismatch')
-            snapshot.seek(0)
-            with zipfile.ZipFile(snapshot) as archive:
-                entries = archive.infolist()
-                if (len(entries) != 2 or {item.filename for item in entries} != {'metadata.json', 'image.tar'}
-                        or any(item.is_dir() or stat.S_ISLNK(item.external_attr >> 16) for item in entries)):
-                    raise ValueError('CI artifact ZIP must contain only metadata.json and image.tar')
-                for item in entries:
-                    with archive.open(item) as content, (directory / item.filename).open('xb') as target:
-                        shutil.copyfileobj(content, target, 1024 * 1024)
-    else:
-        finished = threading.Event()
-        start = time.monotonic()
-        def progress():
-            while not finished.wait(10):
-                print(f'CI artifact download in progress: {int(time.monotonic() - start)} seconds',
-                      file=sys.stderr, flush=True)
-        print('Downloading CI artifact...', file=sys.stderr, flush=True)
-        reporter = threading.Thread(target=progress, daemon=True)
-        reporter.start()
-        try:
-            run('gh', 'run', 'download', str(run_id), '-R', REPOSITORY, '--name', name, '--dir', str(directory))
-        finally:
-            finished.set()
-            reporter.join()
+        else:
+            artifact_id = matches[0].get('id')
+            if not isinstance(artifact_id, int) or isinstance(artifact_id, bool) or artifact_id <= 0:
+                raise ValueError('Invalid CI artifact ID')
+            try:
+                download_ranges(matches[0], snapshot, directory)
+            except (OSError, ValueError, subprocess.SubprocessError):
+                print('CI artifact range download unavailable; retrying as a stream', file=sys.stderr, flush=True)
+                download_stream(matches[0], snapshot)
+        snapshot.seek(0)
+        expected = matches[0]['digest'].removeprefix('sha256:')
+        if stream_digest(snapshot) != expected:
+            raise ValueError('CI artifact ZIP checksum mismatch')
+        snapshot.seek(0)
+        with zipfile.ZipFile(snapshot) as archive:
+            entries = archive.infolist()
+            if (len(entries) != 2 or {item.filename for item in entries} != {'metadata.json', 'image.tar'}
+                    or any(item.is_dir() or stat.S_ISLNK(item.external_attr >> 16) for item in entries)):
+                raise ValueError('CI artifact ZIP must contain only metadata.json and image.tar')
+            for item in entries:
+                with archive.open(item) as content, (directory / item.filename).open('xb') as target:
+                    shutil.copyfileobj(content, target, 1024 * 1024)
     return verify_archive(commit, run_id, attempt, directory)
 
 

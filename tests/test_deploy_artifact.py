@@ -4,6 +4,7 @@ import io
 import json
 from pathlib import Path
 import tarfile
+import tempfile
 from unittest.mock import patch
 
 import pytest
@@ -122,24 +123,6 @@ def trusted_jobs():
         dict(name='驗證部署提交', conclusion='success'), dict(name=artifact.EXPORT_STEP, conclusion='success')])]}
 
 
-def test_download_and_load_trusted_artifact(tmp_path):
-    calls = []
-    def run(*args):
-        calls.append(args)
-        if args[:2] == ('gh', 'api'):
-            return json.dumps(trusted_jobs() if '/jobs?' in args[2] else trusted_run())
-        if args[:3] == ('gh', 'run', 'download'):
-            write_artifact(tmp_path)
-            return ''
-        return IMAGE_ID if args[:3] == ('docker', 'image', 'inspect') else f'Loaded image: uav-downloader:{SHA}'
-    with patch.object(artifact, 'run', side_effect=run):
-        result = artifact.load_ci_image(SHA, '123', tmp_path)
-    assert result['archive'] == tmp_path / 'image.tar'
-    assert any('deployment-image-' + SHA + '-2' in call for call in calls)
-    assert ('docker', 'load', '--input', str(tmp_path / 'image.tar')) in calls
-    assert ('docker', 'create', '--network', 'none', '--entrypoint', '/bin/true', IMAGE_ID) in calls
-
-
 @pytest.mark.parametrize('field,value', [('event', 'pull_request'), ('head_sha', 'd' * 40),
     ('conclusion', 'failure'), ('path', 'other.yml'), ('head_repository', {'full_name': 'fork/repo'})])
 def test_untrusted_run_never_downloads(tmp_path, field, value):
@@ -191,14 +174,6 @@ def test_export_requires_clean_exact_checkout(tmp_path, head, dirty):
     with patch.object(artifact, 'run', side_effect=[head, dirty]) as run, pytest.raises(ValueError):
         artifact.export_image('tested:image', SHA, '123', '2', tmp_path / 'artifact')
     assert all(call.args[0] == 'git' for call in run.call_args_list)
-
-
-def test_expired_artifact_does_not_build(tmp_path):
-    import subprocess
-    with patch.object(artifact, 'run', side_effect=[json.dumps(trusted_run()), json.dumps(trusted_jobs()),
-            subprocess.CalledProcessError(1, 'gh run download')]) as run, pytest.raises(subprocess.CalledProcessError):
-        artifact.load_ci_image(SHA, '123', tmp_path)
-    assert all(call.args[0] == 'gh' for call in run.call_args_list)
 
 
 def test_export_rejects_commit_tag_changed_by_concurrent_run(tmp_path):
@@ -284,33 +259,165 @@ def test_reuse_zip_rejects_invalid_artifact_before_load(tmp_path, failure):
     assert not (tmp_path / 'escape').exists()
 
 
-def test_download_reports_elapsed_time_while_waiting(tmp_path, capsys):
-    import threading
-    from types import SimpleNamespace
+def test_download_retries_stalled_and_failed_attempts_then_verifies_zip(tmp_path, capsys):
+    import subprocess
+    import zipfile
 
-    heartbeat_written = threading.Event()
+    source = tmp_path / 'source'
+    source.mkdir()
+    write_artifact(source)
+    zipped = tmp_path / 'artifact.zip'
+    with zipfile.ZipFile(zipped, 'w') as archive:
+        archive.write(source / 'metadata.json', 'metadata.json')
+        archive.write(source / 'image.tar', 'image.tar')
+    listing = [{'artifacts': [{'id': 42, 'name': f'deployment-image-{SHA}-2',
+                                'expired': False, 'digest': 'sha256:' + artifact.digest(zipped)}]}]
+    processes = []
 
-    class FastEvent(threading.Event):
-        first_wait = True
+    class FakeProcess:
+        def __init__(self, args, stdout, stderr):
+            assert args[-1].endswith('/artifacts/42/zip')
+            self.number = len(processes)
+            self.stdout = stdout
+            self.killed = False
+            processes.append(self)
+            if self.number == 2:
+                stdout.write(zipped.read_bytes())
+                stdout.flush()
 
         def wait(self, timeout=None):
-            if self.first_wait:
-                self.first_wait = False
-                return False
-            heartbeat_written.set()
-            return super().wait(timeout)
+            if self.number == 0 and not self.killed:
+                raise subprocess.TimeoutExpired('gh', timeout)
+            return 1 if self.number < 2 else 0
+
+        def kill(self):
+            self.killed = True
+
+        def poll(self):
+            return 0
 
     def run(*args):
         if args[:2] == ('gh', 'api'):
-            return json.dumps(trusted_jobs() if '/jobs?' in args[2] else trusted_run())
-        if args[:3] == ('gh', 'run', 'download'):
-            assert heartbeat_written.wait(5)
-            return ''
-        raise AssertionError(args)
+            return json.dumps(listing if '/artifacts?' in args[-1] else trusted_jobs() if '/jobs?' in args[-1] else trusted_run())
+        return IMAGE_ID if args[:3] == ('docker', 'image', 'inspect') else f'Loaded image: uav-downloader:{SHA}'
 
-    fake_threading = SimpleNamespace(Event=FastEvent, Thread=threading.Thread)
-    with patch.object(artifact, 'threading', fake_threading), \
-            patch.object(artifact, 'run', side_effect=run), \
-            patch.object(artifact, 'verify_archive', return_value={'ok': True}):
-        assert artifact.load_ci_image(SHA, '123', tmp_path) == {'ok': True}
-    assert 'CI artifact download in progress:' in capsys.readouterr().err
+    with patch.object(artifact, 'run', side_effect=run), patch.object(artifact, 'download_ranges', side_effect=ValueError), patch.object(artifact.subprocess, 'Popen', FakeProcess):
+        result = artifact.load_ci_image(SHA, '123', tmp_path / 'output')
+    assert result['archive'] == tmp_path / 'output/image.tar'
+    assert len(processes) == 3 and processes[0].killed
+    assert f'CI artifact downloaded: {zipped.stat().st_size} bytes' in capsys.readouterr().err
+
+
+def test_download_refuses_bad_zip_checksum_before_load(tmp_path):
+    listing = [{'artifacts': [{'id': 42, 'name': f'deployment-image-{SHA}-2',
+                                'expired': False, 'digest': 'sha256:' + '0' * 64}]}]
+    class FakeProcess:
+        def __init__(self, args, stdout, stderr):
+            stdout.write(b'wrong zip')
+            stdout.flush()
+
+        def wait(self, timeout=None):
+            return 0
+
+        def poll(self):
+            return 0
+
+    with patch.object(artifact, 'run', side_effect=[json.dumps(trusted_run()), json.dumps(trusted_jobs()), json.dumps(listing)]) as run, \
+            patch.object(artifact, 'download_ranges', side_effect=ValueError), patch.object(artifact.subprocess, 'Popen', FakeProcess), pytest.raises(ValueError, match='ZIP checksum mismatch'):
+        artifact.load_ci_image(SHA, '123', tmp_path)
+    assert run.call_count == 3
+    assert not list(tmp_path.iterdir())
+
+
+def test_download_failure_is_bounded(tmp_path):
+    listing = [{'artifacts': [{'id': 42, 'name': f'deployment-image-{SHA}-2',
+                                'expired': False, 'digest': 'sha256:' + '0' * 64}]}]
+    class FakeProcess:
+        def __init__(self, args, stdout, stderr):
+            pass
+
+        def wait(self, timeout=None):
+            return 1
+
+        def poll(self):
+            return 1
+
+    with patch.object(artifact, 'run', side_effect=[json.dumps(trusted_run()), json.dumps(trusted_jobs()), json.dumps(listing)]), \
+            patch.object(artifact, 'download_ranges', side_effect=ValueError), patch.object(artifact.subprocess, 'Popen', side_effect=FakeProcess) as process, pytest.raises(ValueError, match='after 3 attempts'):
+        artifact.load_ci_image(SHA, '123', tmp_path)
+    assert process.call_count == 3
+
+
+def test_ranges_validate_response_and_never_forward_token(tmp_path):
+    from urllib.error import HTTPError
+
+    data = b'archive bytes'
+    requests = []
+    class Opener:
+        def open(self, request, timeout):
+            assert request.full_url.startswith('https://api.github.com/')
+            assert request.get_header('Authorization') == 'Bearer secret'
+            raise HTTPError(request.full_url, 302, 'redirect', {'Location': 'https://storage.example/signed'}, None)
+
+    class Response(io.BytesIO):
+        status = 206
+        headers = {'Content-Range': f'bytes 0-{len(data) - 1}/{len(data)}'}
+
+    def open_range(request, timeout):
+        requests.append(request)
+        assert request.get_header('Authorization') is None
+        assert request.get_header('Range') == f'bytes=0-{len(data) - 1}'
+        return Response(data)
+
+    with tempfile.TemporaryFile(dir=tmp_path) as snapshot, \
+            patch.object(artifact, 'run', return_value='secret'), \
+            patch.object(artifact, 'build_opener', return_value=Opener()), \
+            patch.object(artifact, 'urlopen', side_effect=open_range):
+        artifact.download_ranges({'id': 42, 'size_in_bytes': len(data)}, snapshot, tmp_path)
+        snapshot.seek(0)
+        assert snapshot.read() == data
+    assert len(requests) == 1
+
+
+def test_ranges_reject_invalid_response_with_bounded_retries(tmp_path):
+    from urllib.error import HTTPError
+
+    class Opener:
+        def open(self, request, timeout):
+            raise HTTPError(request.full_url, 302, 'redirect', {'Location': 'https://storage.example/signed'}, None)
+
+    class Response(io.BytesIO):
+        status = 200
+        headers = {}
+
+    with tempfile.TemporaryFile(dir=tmp_path) as snapshot, \
+            patch.object(artifact, 'run', return_value='secret'), \
+            patch.object(artifact, 'build_opener', return_value=Opener()), \
+            patch.object(artifact, 'urlopen', side_effect=lambda *a, **k: Response(b'wrong')) as opened, \
+            pytest.raises(ValueError, match='range download failed'):
+        artifact.download_ranges({'id': 42, 'size_in_bytes': 5}, snapshot, tmp_path)
+    assert opened.call_count == 3
+
+
+def test_stream_interrupt_kills_child(tmp_path):
+    class FakeProcess:
+        killed = False
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def wait(self, timeout=None):
+            if not self.killed:
+                raise KeyboardInterrupt
+            return 1
+
+        def poll(self):
+            return None if not self.killed else 1
+
+        def kill(self):
+            self.killed = True
+
+    process = FakeProcess()
+    with tempfile.TemporaryFile(dir=tmp_path) as snapshot, \
+            patch.object(artifact.subprocess, 'Popen', return_value=process), pytest.raises(KeyboardInterrupt):
+        artifact.download_stream({'id': 42}, snapshot)
+    assert process.killed
