@@ -2847,6 +2847,13 @@
       "reviewer": "Codex 獨立桌面流程審查",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/c7b4bb1a4d702430db3733aad01c455de708fa0988e2bc35ab7f8cd7f3d8cc2b.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "f3d1313e3ac2f44c0e0f2cb754767b74522dd57f2644d0c50afd2bbb2c624934",
+      "reviewer": "Codex 獨立書冊流程審查",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/f3d1313e3ac2f44c0e0f2cb754767b74522dd57f2644d0c50afd2bbb2c624934.json"
     }
   ],
   "policy_inputs": [
