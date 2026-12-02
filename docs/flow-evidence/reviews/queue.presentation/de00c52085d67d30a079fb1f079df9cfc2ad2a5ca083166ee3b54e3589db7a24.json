@@ -1,0 +1,33 @@
+{
+  "candidate": "d34e65bfa866f50be1c5a6f07ca948f83d50d67b",
+  "base": "0dc476421c16cf192243826a832161273a3ff79b",
+  "reviewer": "shipping_verify",
+  "newly_read_paths": [
+    "docs/agents/flow-docs-sync.md",
+    "docs/agents/review-efficiency.md",
+    "docs/flows/README.md",
+    "docs/flows/contracts.md",
+    "docs/flow-manifest.json",
+    "docs/flows/queue.presentation.mmd",
+    "docs/web-ui.md",
+    "uav-web/frontend/appearance-river.mjs",
+    "uav-web/frontend/appearance-scene.mjs"
+  ],
+  "reused_evidence": [
+    "\u6cbf\u7528\u524d\u6b21\u7368\u7acb\u5be9\u67e5\u5c0d\u5916\u89c0\u3001\u4f47\u5217\u9023\u7dda\u3001\u6587\u5b57\u5f8c\u5099\u7684\u73fe\u884c\u8cc7\u6599\u6d41\u8b49\u64da\u3002\u672c\u6b21\u5be6\u969b\u6bd4\u8f03 base..HEAD \u4e26\u91cd\u8b80\u5834\u666f\u7684\u66ab\u505c\u3001\u7e2e\u653e\u3001\u5931\u53bb WebGL \u548c\u8cc7\u6e90\u6e05\u7406\u3002",
+    "d34e65b \u5be6\u6a5f 1280\u00d7900\uff0f390\u00d7844 \u622a\u5716\u8207\u9023\u7e8c\u756b\u683c\u5df2\u7368\u7acb\u958b\u5716\u3002\u9694\u96e2\u5be6\u4f8b\u65e5\u8a8c\u4ea6\u9a57\u8b49\u9375\u76e4\u66ab\u505c\u3001\u6e1b\u5c11\u52d5\u614b\u3001\u7e2e\u653e\u3001WebGL \u4e2d\u65b7\u3001\u4eae\u7d0b\u5f80\u4e0b\u6e38\u53ca\u6f23\u6f2a\u64f4\u5f35\u3002"
+  ],
+  "additional_reads": [
+    {
+      "paths": [
+        "uav-web/frontend/appearance-motion.mjs"
+      ],
+      "reason": "\u5c0d\u7167\u80cc\u666f ticker \u548c\u73fe\u5b58\u66ab\u505c\u3001\u7cfb\u7d71\u52d5\u614b\u504f\u597d\u3001\u96b1\u85cf\u5206\u9801\u3001\u5916\u89c0\u5207\u63db\u53ca\u5099\u63f4\u8cac\u4efb\uff1b\u5716\u7d22\u5f15\u672a\u8986\u84cb\u5019\u9078\u5916\u89c0\u6a21\u7d44\uff0c\u76f4\u63a5\u8b80\u5019\u9078\u4f86\u6e90\u3002"
+    }
+  ],
+  "token_usage": "unavailable",
+  "feature": "queue.presentation",
+  "fingerprint": "de00c52085d67d30a079fb1f079df9cfc2ad2a5ca083166ee3b54e3589db7a24",
+  "verdict": "pass",
+  "findings": []
+}
