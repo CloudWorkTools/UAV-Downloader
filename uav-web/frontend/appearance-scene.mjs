@@ -361,15 +361,18 @@ export async function createScene(onLost) {
       const {samples, trees} = paintLandscape(land, screen, riverGradient);
       const edge = side => samples.map(bank => project(screen, shoreline(bank, side) - side * bank.half * .08, 0, bank.z));
       waterMask.clear().poly([...edge(-1), ...edge(1).reverse()]).fill(0xffffff);
-      paintRiverSurface({reflections, ripples, screen, sampleRiver, shoreline, project, trees});
       mist.clear().ellipse(width * .58, height * .49, width * .61, height * .095).fill(mistGradient);
-      for (const [pine, x, z, size] of [[leftPine, -.36, .5, .34], [rightPine, .38, -.5, .46]]) {
+      for (const [pine, side, z, size, setback] of [[leftPine, -1, .5, .34, .024], [rightPine, 1, -.5, .46, .124]]) {
+        const x = shoreline(sampleRiver(z), side) + side * setback;
         const base = project(screen, x, 0, z);
+        const color = 0x1c3937;
+        trees.push({x, z, size, side, color, broadleaf: false});
         pine.clear();
-        paintPine(pine, screen, x, z, size, 0x1c3937, 0x102626);
+        paintPine(pine, screen, x, z, size, color, 0x102626);
         pine.pivot.copyFrom(base);
         pine.position.copyFrom(base);
       }
+      paintRiverSurface({reflections, ripples, screen, sampleRiver, shoreline, project, trees});
       animate();
       app.render();
     }
