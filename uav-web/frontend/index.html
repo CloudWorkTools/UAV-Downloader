@@ -309,7 +309,7 @@
   </div>
       <div id="search-book" class="space-y-3">
       <!-- Video Grid -->
-      <div id="video-grid" class="grid gap-4">
+      <div id="video-grid" class="grid gap-4" role="region" aria-label="本頁影片" tabindex="0">
         <!-- Cards injected dynamically -->
       </div>
 
@@ -1223,7 +1223,6 @@
       browseLoading = false;
       document.getElementById('browse-loading-message').textContent = '讀取站台分類中…';
       currentCategoryUrl = '';
-      document.getElementById('search-book').classList.remove('is-search');
       document.getElementById('search-book').removeAttribute('data-turn');
       currentSearchQuery = '';
       searchSession = null;
@@ -1283,7 +1282,6 @@
       cancelSearch(true);
       const select = document.getElementById('category-select');
       currentCategoryUrl = select.value;
-      document.getElementById('search-book').classList.remove('is-search');
       document.getElementById('search-book').removeAttribute('data-turn');
       currentSearchQuery = '';
       searchSession = null;
@@ -1328,14 +1326,13 @@
       const book = document.getElementById('search-book');
       const focusVersion = browseFocusVersion;
       const requestId = ++browseRequestId;
-      const grid = document.getElementById('video-grid');
+      const previousGrid = document.getElementById('video-grid');
+      previousGrid.replaceWith(previousGrid.cloneNode(false));
       const loader = document.getElementById('browse-loading');
       let shownVideos = [];
-      grid.innerHTML = '';
       selection.setVisible([]);
       browseLoading = true;
       if (currentSearchQuery) {
-        book.classList.add('is-search');
         if (!searchJobId) searchJobId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
         document.getElementById('cancel-search-button').classList.remove('hidden');
       }
@@ -1466,7 +1463,7 @@
 
     function changePage(delta) {
       currentPage = Math.max(1, currentPage + delta);
-      fetchBrowse(currentSearchQuery ? (delta > 0 ? 'next' : 'previous') : '');
+      fetchBrowse(delta > 0 ? 'next' : 'previous');
     }
 
     async function executeSearch() {

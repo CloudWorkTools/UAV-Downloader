@@ -1,0 +1,36 @@
+{
+  "base": "b5fcb51ce696d4e1fd893bfac6a50aab8980570b",
+  "candidate": "988299ed8e9ccbc65bae8e79c760872c5eacf161",
+  "reviewer": "/root/delivery_flow",
+  "frontend_patch_id": "0c7e49b84ccfa8ec8eb50a4789bb75f9c999287a",
+  "repository_note": "HEAD \u53ca\u5019\u9078\u8b49\u64da\u5df2\u6838\u5c0d\u3002\u5de5\u4f5c\u6a39\u53e6\u6709 README\u3001Web \u64cd\u4f5c\u8aaa\u660e\u53ca\u65b0\u5716\u8b49\u64da\uff0c\u9019\u4efd\u5be9\u67e5\u4f9d\u51cd\u7d50\u63d0\u4ea4\u8207\u5019\u9078\u5be6\u4f8b\u9032\u884c\u3002",
+  "feature": "queue.enqueue",
+  "fingerprint": "3d9661c758816780723604a7b91f2dc82b754b337a3b8515f62dc600d6b5baf9",
+  "verdict": "pass",
+  "findings": [],
+  "evidence": [
+    "\u76f8\u5c0d\u5df2\u5be9 29fc824\uff0c\u589e\u91cf\u5728\u65b0\u7248\u66f8\u518a\u5b9a\u9ad8\u3001\u5167\u90e8\u6372\u52d5\u548c\u7d50\u679c\u5bb9\u5668\u63db\u65b0\u3002\u5171\u7528 HTML \u4ee5\u6a94\u6848\u70ba\u6307\u7d0b\u4f86\u6e90\uff0c\u56e0\u6b64\u4e94\u500b\u76f8\u9130\u6d41\u7a0b\u9700\u8981\u8907\u67e5\uff1b\u5171\u7528\u653f\u7b56\u8f38\u5165\u3001\u539f\u4e0b\u8f09\u8207\u5132\u5b58\u6a21\u7d44\u672a\u8b8a\u3002",
+    "\u9078\u7247\u6a21\u7d44\u4ecd\u6309 URL \u4fdd\u5b58\u5df2\u9078\u6e05\u55ae\uff0c\u6bcf\u6b21\u4f9d\u73fe\u884c\u7d50\u679c\u5bb9\u5668 ID \u66f4\u65b0\u52fe\u9078\u3002\u5019\u9078\u700f\u89bd\u5668\u5be6\u6e2c\u7ffb\u9801\u8207\u8fd4\u56de\u4fdd\u7559\u52fe\u9078\uff0c\u539f\u6279\u6b21\u53d6\u6d88\u8207\u5931\u6557\u4fdd\u7559\u56de\u6b78\u901a\u904e\u3002"
+  ],
+  "limitations": [
+    "\u6c92\u6709\u9001\u51fa\u6279\u6b21\uff0c\u672a\u5be6\u8dd1\u53bb\u91cd\u53ca\u6301\u4e45\u5316\u3002"
+  ],
+  "newly_read_paths": [
+    "../impact-release.json",
+    "../flow-review.json",
+    "docs/flow-manifest.json",
+    "uav-web/frontend/index.html",
+    "uav-web/frontend/search-book.css",
+    "uav-web/frontend/video-selection.js",
+    "tests/web_ui.cjs",
+    "../flow-review-release-proof/folio.log"
+  ],
+  "reused_evidence": [
+    "29fc824 \u7684 ../flow-review.json \u4e4b queue.enqueue\uff081069d9f683656d8c268154c3bfcd2375bf9f7fc0043f4e77823ca4412bc0f824\uff09",
+    "docs/flow-evidence/reviews/queue.enqueue/e92d1b255e88641d82a0fd286101f801b2de4be7198595328ae2d066ef54a387.json"
+  ],
+  "additional_reads": [
+    "\u6838\u5c0d\u9078\u7247\u6a21\u7d44\u6c92\u6709\u4fdd\u7559\u6307\u5411\u5df2\u79fb\u9664\u5bb9\u5668\u7684\u5f15\u7528\u3002"
+  ],
+  "token_usage": "unavailable"
+}

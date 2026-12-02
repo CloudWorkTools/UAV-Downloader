@@ -1,0 +1,33 @@
+{
+  "base": "b5fcb51ce696d4e1fd893bfac6a50aab8980570b",
+  "candidate": "988299ed8e9ccbc65bae8e79c760872c5eacf161",
+  "reviewer": "/root/delivery_flow",
+  "frontend_patch_id": "0c7e49b84ccfa8ec8eb50a4789bb75f9c999287a",
+  "repository_note": "HEAD \u53ca\u5019\u9078\u8b49\u64da\u5df2\u6838\u5c0d\u3002\u5de5\u4f5c\u6a39\u53e6\u6709 README\u3001Web \u64cd\u4f5c\u8aaa\u660e\u53ca\u65b0\u5716\u8b49\u64da\uff0c\u9019\u4efd\u5be9\u67e5\u4f9d\u51cd\u7d50\u63d0\u4ea4\u8207\u5019\u9078\u5be6\u4f8b\u9032\u884c\u3002",
+  "feature": "download.execute",
+  "fingerprint": "d1f5f5bcc84c495d7fa8091ab910411577dd024f8c1f5ea3ed3d945f66d60b41",
+  "verdict": "pass",
+  "findings": [],
+  "evidence": [
+    "\u76f8\u5c0d\u5df2\u5be9 29fc824\uff0c\u589e\u91cf\u5728\u65b0\u7248\u66f8\u518a\u5b9a\u9ad8\u3001\u5167\u90e8\u6372\u52d5\u548c\u7d50\u679c\u5bb9\u5668\u63db\u65b0\u3002\u5171\u7528 HTML \u4ee5\u6a94\u6848\u70ba\u6307\u7d0b\u4f86\u6e90\uff0c\u56e0\u6b64\u4e94\u500b\u76f8\u9130\u6d41\u7a0b\u9700\u8981\u8907\u67e5\uff1b\u5171\u7528\u653f\u7b56\u8f38\u5165\u3001\u539f\u4e0b\u8f09\u8207\u5132\u5b58\u6a21\u7d44\u672a\u8b8a\u3002",
+    "\u7248\u578b\u8207\u63db\u5bb9\u5668\u4ecd\u53ea\u64cd\u4f5c\u6e05\u55ae\u3002\u4e0b\u8f09\u555f\u52d5\u3001\u7b49\u5f85\u3001\u91cd\u8a66\u3001\u66ab\u505c\u3001\u53d6\u6d88\u3001\u5408\u4f75\u53ca\u767c\u5e03\u7a0b\u5f0f\u7dad\u6301\u5df2\u5be9\u884c\u70ba\u3002"
+  ],
+  "limitations": [
+    "\u6c92\u6709\u5be6\u969b\u57f7\u884c\u4e0b\u8f09\u3001\u66ab\u5b58\u7b49\u5f85\u3001\u5c01\u88dd\u6216\u767c\u5e03\u3002"
+  ],
+  "newly_read_paths": [
+    "../impact-release.json",
+    "../flow-review.json",
+    "docs/flow-manifest.json",
+    "uav-web/frontend/index.html",
+    "uav-web/frontend/search-book.css"
+  ],
+  "reused_evidence": [
+    "29fc824 \u7684 ../flow-review.json \u4e4b download.execute\uff08556bfc4c7bba4af6352395f8a42033e27bf76f9bfaa50aaaabb6eeeaec3a2d61\uff09",
+    "docs/flow-evidence/reviews/download.execute/02594973222f358e076255918b32d28cea4630a827a736e0ad8295fe61fedff8.json"
+  ],
+  "additional_reads": [
+    "\u78ba\u8a8d\u5171\u7528 HTML \u5dee\u7570\u8207\u57f7\u884c\u5165\u53e3\u7121\u4ea4\u63a5\u3002"
+  ],
+  "token_usage": "unavailable"
+}

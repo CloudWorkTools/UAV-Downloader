@@ -5,7 +5,7 @@ const html = fs.readFileSync('uav-web/frontend/index.html', 'utf8');
 const elements = new Map();
 const cards = [];
 const element = id => {
-  if (!elements.has(id)) elements.set(id, {value: '', innerHTML: '', textContent: '', options: [], get selectedOptions() {return this.options.filter(option => option.value === this.value);}, attributes: {}, turns: [], classList: {add() {}, remove() {}, toggle() {}, contains() { return false; }}, setAttribute(name, value) { this.attributes[name] = value; if (name === 'data-turn') this.turns.push(value); }, removeAttribute(name) { delete this.attributes[name]; }, focus() {}, scrollIntoView() {}, appendChild(child) { if (id === 'video-grid') cards.push(child); if (id === 'category-select') this.options.push(child); }});
+  if (!elements.has(id)) elements.set(id, {value: '', innerHTML: '', textContent: '', options: [], get selectedOptions() {return this.options.filter(option => option.value === this.value);}, attributes: {}, turns: [], classList: {add() {}, remove() {}, toggle() {}, contains() { return false; }}, setAttribute(name, value) { this.attributes[name] = value; if (name === 'data-turn') this.turns.push(value); }, removeAttribute(name) { delete this.attributes[name]; }, cloneNode() { return this; }, replaceWith() {}, focus() {}, scrollIntoView() {}, appendChild(child) { if (id === 'video-grid') cards.push(child); if (id === 'category-select') this.options.push(child); }});
   return elements.get(id);
 };
 const pending = [];
@@ -98,8 +98,16 @@ async function run() {
   assert.match(cards.at(-1).innerHTML, /data-url="search-page-1"/);
   chooseCategory({name:'分類',url:'https://missav.ai/latest'});
   assert.equal(pending[10].path, '/api/browse', 'Selecting a category exits search mode');
-  respond(pending[10], {videos:[]});
+  respond(pending[10], {videos:[{url:'category-page-1'}], has_more:true});
   await new Promise(setImmediate);
+  assert.equal(element('search-book').attributes['data-turn'], undefined);
+  const categoryNext = pending.length;
+  context.changePage(1);
+  assert.equal(pending[categoryNext].path, '/api/browse');
+  assert.equal(JSON.parse(pending[categoryNext].options.body).page, 2);
+  respond(pending[categoryNext], {videos:[{url:'category-page-2'}], has_more:false});
+  await new Promise(setImmediate);
+  assert.equal(element('search-book').attributes['data-turn'], 'next', 'Category pagination also turns the book');
   for (const site of ['JableTV', 'MissAV', 'SupJav', 'Hanime1']) {
     vm.runInContext(`currentSite = '${site}'`, context);
     element('search-input').value = 'MIMK';
