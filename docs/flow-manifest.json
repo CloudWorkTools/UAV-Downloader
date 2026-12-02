@@ -2833,6 +2833,13 @@
       "reviewer": "Codex retro_review（獨立審查）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/587cd667db9f815012f8a26379caa35cce4169f6a8ac7712b8ede81ee57674af.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "56605f1f8297f98781355ff93545d62aff2b1ba72066323cadf5a786be1e5855",
+      "reviewer": "Codex 獨立流程審查",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/56605f1f8297f98781355ff93545d62aff2b1ba72066323cadf5a786be1e5855.json"
     }
   ],
   "policy_inputs": [
