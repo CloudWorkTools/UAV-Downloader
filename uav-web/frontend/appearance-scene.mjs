@@ -18,9 +18,9 @@ const river = [
   {z:  4, x: -.19, half: .22},
   {z:   1.0, x: -.11, half: .29},
   {z:  -.15, x: -.10, half: .385},
-  {z:   -.9, x: .012, half: .343},
-  {z: -1.48, x: -.026, half: .30},
-  {z:  -2.0, x: .06, half: .34},
+  {z:   -.9, x: -.04, half: .355},
+  {z: -1.48, x: -.025, half: .36},
+  {z:  -2.0, x: .02, half: .36},
 ];
 
 function project({width, height}, x, y, z) {
@@ -177,7 +177,7 @@ function sampleRiver(z) {
 }
 
 function shoreline({x, half, z}, side) {
-  const scallop = .026 * Math.sin(z * 1.73 + side * 1.8) + .014 * Math.sin(z * .92 - side);
+  const scallop = .016 * Math.sin(z * 1.73 + side * 1.8) + .009 * Math.sin(z * .92 - side);
   return x + side * half * (1 + scallop / .34);
 }
 
