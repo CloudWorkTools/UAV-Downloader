@@ -11,7 +11,7 @@ const element = id => {
 const pending = [];
 const cancellations = [];
 const context = vm.createContext({
-  document: {addEventListener() {}, getElementById: element, createElement: () => ({}), querySelectorAll: () => []},
+  document: {documentElement: {dataset: {ui: 'new'}}, addEventListener() {}, getElementById: element, createElement: () => ({}), querySelectorAll: () => []},
   window: {addEventListener() {}}, alert() {}, setTimeout: callback => setImmediate(callback),
   fetch: (path, options) => path === '/api/search/cancel' ? (cancellations.push(JSON.parse(options.body)), Promise.resolve({ok:true,json:async()=>({success:true})})) : new Promise(resolve => pending.push({path, options, resolve})),
 });
