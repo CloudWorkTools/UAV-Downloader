@@ -93,8 +93,8 @@ export function paintRiverSurface({water, screen, sampleRiver, shoreline, projec
       graphic.y = position.y;
       graphic.rotation = angle;
       graphic.scaleX = length / textures.wake.width;
-      graphic.scaleY = Math.max(1.4, width * (.13 + age * .14)) / textures.wake.height;
-      graphic.alpha = (mobile ? .34 : .26) * fade;
+      graphic.scaleY = Math.max(2.4, width * (.27 + age * .24)) / textures.wake.height;
+      graphic.alpha = (mobile ? .52 : .46) * fade;
       activeWakes.push({x: position.x, y: position.y, radius: Math.max(10, length), fade, phase: age * Math.PI * 4});
     }
 
@@ -122,8 +122,8 @@ export function paintRiverSurface({water, screen, sampleRiver, shoreline, projec
       graphic.y = position.y;
       graphic.rotation = Math.atan2(ahead.y - position.y, ahead.x - position.x);
       graphic.scaleX = span * (1 + wind * .16) * 1.2 / textures.glint.width;
-      graphic.scaleY = Math.max(1, span * .06) / textures.glint.height;
-      graphic.alpha = (.14 + wind * .10) * Math.min(1, age * 9, (1 - age) * 10);
+      graphic.scaleY = Math.max(2, span * .08) / textures.glint.height;
+      graphic.alpha = (.24 + wind * .12) * Math.min(1, age * 9, (1 - age) * 10);
     }
   };
 }

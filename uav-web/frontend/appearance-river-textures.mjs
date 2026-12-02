@@ -12,7 +12,6 @@ export function createRiverTextures() {
   glint.addColorStop(.41, 'rgba(255,255,255,.68)');
   glint.addColorStop(.56, 'rgba(255,255,255,.20)');
   glint.addColorStop(.68, 'rgba(255,255,255,.40)');
-  glint.addColorStop(.58, 'rgba(255,255,255,.33)');
   glint.addColorStop(.76, 'rgba(255,255,255,.52)');
   glint.addColorStop(1, 'rgba(255,255,255,0)');
   context.fillStyle = glint;
@@ -52,7 +51,7 @@ export function createRiverTextures() {
 
   const atlas = Texture.from(canvas);
   const textures = {
-    glint: new Texture({source: atlas.source, frame: new Rectangle(0, 0, 128, 32)}),
+    glint: new Texture({source: atlas.source, frame: new Rectangle(0, 8, 128, 16)}),
     wake: new Texture({source: atlas.source, frame: new Rectangle(144, 0, 160, 80)}),
     destroy() {
       textures.glint.destroy();
