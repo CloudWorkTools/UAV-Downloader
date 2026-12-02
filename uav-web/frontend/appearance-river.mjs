@@ -1,4 +1,4 @@
-import { Container, Graphics } from './vendor/pixi.min.mjs';
+import { Container, Graphics, Particle, ParticleContainer, Rectangle, Texture } from './vendor/pixi.min.mjs';
 
 export function paintRiverSurface({water, screen, sampleRiver, shoreline, project, trees}) {
   const reflections = [];
@@ -43,11 +43,16 @@ export function paintRiverSurface({water, screen, sampleRiver, shoreline, projec
     }
   }
 
+  const particles = new ParticleContainer({
+    texture: Texture.WHITE,
+    boundsArea: new Rectangle(0, 0, screen.width, screen.height),
+    dynamicProperties: {position: true, vertex: true, color: true},
+  });
+  water.addChild(particles);
   const count = mobile ? 14 : 27;
   for (let i = 0; i < count; i++) {
-    const graphic = new Graphics().moveTo(-1, 0).quadraticCurveTo(-.15, -.09, 1, .018)
-      .stroke({width: .035, color: 0x91a39f, alpha: mobile ? .35 : .26, cap: 'round'});
-    water.addChild(graphic);
+    const graphic = new Particle({texture: Texture.WHITE, anchorX: .5, anchorY: .5, tint: 0x91a39f});
+    particles.addParticle(graphic);
     const offset = Math.sin(i * 12.7) * .8;
     glints.push({graphic, phase: i * .618 % 1, offset,
       width: .09 + .051 * (i % 4), speed: .035 + .025 * (1 - Math.abs(offset))});
@@ -66,15 +71,14 @@ export function paintRiverSurface({water, screen, sampleRiver, shoreline, projec
       .fill({color: 0x596358, alpha: .70});
     water.addChild(stone);
     for (const [i, phase] of [0, .41, .76].entries()) {
-      const graphic = new Graphics();
-      const radius = width * (1 + i * .11);
-      const rise = radius * .10;
-      graphic.moveTo(-radius, rise * .1).quadraticCurveTo(-radius * .6, -rise, -radius * .18, -rise * .82)
-        .moveTo(radius * .04, -rise * .75).quadraticCurveTo(radius * .42, -rise * .56, radius * .71, -rise * .12)
-        .moveTo(-radius * .42, rise * .65).quadraticCurveTo(radius * .03, rise * 1.05, radius * .38, rise * .64)
-        .stroke({width: Math.max(mobile ? .8 : .65, width * .026), color: 0x839995, cap: 'round'});
-      water.addChild(graphic);
-      waves.push({graphic, z, worldX, offset, phase: phase + index * .19, speed: .20 + index * .023});
+      const fragments = [];
+      for (const [along, across, length] of [[-.65, -.05, .42], [.27, -.05, .34], [-.06, .09, .35]]) {
+        const graphic = new Particle({texture: Texture.WHITE, anchorX: .5, anchorY: .5,
+          tint: 0x839995, rotation: [-.045, .025, .04][fragments.length]});
+        particles.addParticle(graphic);
+        fragments.push({graphic, along, across, length});
+      }
+      waves.push({fragments, z, worldX, offset, width: width * (1 + i * .11), phase: phase + index * .19, speed: .20 + index * .023});
     }
   }
 
@@ -91,18 +95,27 @@ export function paintRiverSurface({water, screen, sampleRiver, shoreline, projec
       const x = bank.x + bank.half * offset;
       const position = project(screen, x, 0, z);
       const span = project(screen, x + bank.half * width, 0, z).x - position.x;
-      graphic.position.copyFrom(position);
-      graphic.scale.set(span * (1 + wind * .24), Math.max(15, span) * (.92 + wind * .38));
-      graphic.alpha = (.52 + wind * .43) * Math.min(1, age * 9, (1 - age) * 10);
+      graphic.x = position.x;
+      graphic.y = position.y;
+      graphic.scaleX = span * (1 + wind * .24) * 1.4;
+      graphic.scaleY = Math.max(.65, span * .025);
+      graphic.alpha = (.18 + wind * .15) * Math.min(1, age * 9, (1 - age) * 10);
     }
-    for (const {graphic, z, worldX, offset, phase, speed} of waves) {
+    for (const {fragments, z, worldX, offset, width, phase, speed} of waves) {
       const age = (phase + time * speed + .07 * Math.sin(time * .47 + phase * 8)) % 1;
       const wind = windAt(time, worldX, z);
       const bank = sampleRiver(z - age * .47);
       const crossCurrent = offset * (1 - age * .18) + wind * age * .025;
-      graphic.position.copyFrom(project(screen, bank.x + bank.half * crossCurrent, 0, bank.z));
-      graphic.scale.set(.55 + age * 1.35, .52 + age * .55);
-      graphic.alpha = (mobile ? .48 : .33) * Math.sin(age * Math.PI) * (1 - age * .55);
+      const position = project(screen, bank.x + bank.half * crossCurrent, 0, bank.z);
+      const spread = width * (.55 + age * 1.35);
+      for (const {graphic, along, across, length} of fragments) {
+        graphic.x = position.x + spread * along;
+        graphic.y = position.y + spread * across;
+        graphic.scaleX = spread * length;
+        graphic.scaleY = Math.max(mobile ? .8 : .65, width * .026);
+        graphic.alpha = (mobile ? .38 : .27) * (1 - Math.abs(along) * .45)
+          * Math.sin(age * Math.PI) * (1 - age * .55);
+      }
     }
   };
 }
