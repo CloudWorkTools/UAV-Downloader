@@ -73,6 +73,14 @@ html[data-ui="new"] .app-navigation { gap: var(--ui-control-gap); }
 html[data-ui="new"] .tab-btn { border: 1px solid transparent; }
 
 html[data-ui="new"] #tab-browse .browse-toolbar { padding: 0; border: 0; background: transparent; box-shadow: none; }
+html[data-ui="new"] :is(.browse-results-title, #search-hint) {
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--uav-surface);
+  color: var(--uav-text);
+}
 html[data-ui="new"] .tab-content :is([class*="bg-[#1a1a22]"], [class*="bg-[#1a1a24]"]) { background-color: var(--uav-surface); }
 html[data-ui="new"] .tab-content :is([class*="border-[#2e2e3a]"], [class*="border-[#3e3e4e]"]) { border-color: var(--uav-line); }
 html[data-ui="new"] .tab-content :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { background-color: var(--uav-raised); border-color: var(--uav-line); }
