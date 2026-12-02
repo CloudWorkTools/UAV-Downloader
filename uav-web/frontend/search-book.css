@@ -369,43 +369,18 @@ html[data-ui="new"] .workspace-scroll:has(#tab-browse.browse-compact:not(.hidden
 @media (max-width: 639px) {
   html[data-ui="new"] .workspace-scroll > main:has(#tab-browse.browse-compact:not(.hidden)) { padding: 8px 8px 28px; }
   html[data-ui="new"] .workspace-scroll:has(#tab-browse.browse-compact:not(.hidden)) > footer { padding-inline: 8px; }
+  html[data-ui="new"] .workspace-scroll:has(#tab-browse.browse-compact:not(.hidden)),
+  #tab-browse.browse-compact #search-book #video-grid { scrollbar-width: none; }
   #tab-browse.browse-compact .browse-content > #search-book {
     margin-top: 0;
-    padding: 8px 10px 8px 13px;
+    padding: 8px 4px;
+    border-inline-width: 4px;
   }
   #tab-browse.browse-compact #search-book #pagination-bar { padding-top: 4px; }
-  #tab-browse.browse-compact #search-book #video-grid { gap: 6px; }
-  #tab-browse.browse-compact #search-book #video-grid .video-card {
-    display: grid;
-    align-items: start;
-    grid-template-columns: minmax(0, 43%) minmax(0, 1fr);
-    gap: 2px 7px;
-    padding: 4px;
+  #tab-browse.browse-compact #search-book #video-grid {
+    gap: 6px;
+    padding-inline: 0;
+    scrollbar-gutter: auto;
   }
-  #tab-browse.browse-compact #search-book #video-grid .video-card > :first-child {
-    margin: 0;
-    aspect-ratio: auto;
-    min-height: 60px;
-    align-self: stretch;
-  }
-  #tab-browse.browse-compact #search-book .video-card > :first-child > span { bottom: 1px; }
-  #tab-browse.browse-compact #search-book .video-card > :nth-child(2) {
-    align-self: center;
-    min-width: 0;
-    padding: 4px 44px 4px 0;
-  }
-  #tab-browse.browse-compact #search-book .video-card img { position: absolute; inset: 0; }
-  #tab-browse.browse-compact #search-book .video-details-trigger {
-    top: 50%;
-    right: 0;
-    transform: translateY(-50%);
-    color: #493b2c;
-  }
-  #tab-browse.browse-compact #search-book .video-details-trigger span { background: transparent; }
-  #tab-browse.browse-compact #search-book .video-details-trigger:focus-visible { outline-color: #493b2c; }
-}
-@media (max-width: 359px) {
-  #tab-browse.browse-compact #search-book #video-grid .video-card {
-    grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
-  }
+  #tab-browse.browse-compact #search-book #video-grid .video-card > :first-child { margin: 0; }
 }
