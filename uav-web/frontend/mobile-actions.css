@@ -33,7 +33,8 @@
 .magic-sigil, .magic-orbit { display: none; pointer-events: none; }
 #mobile-action-fab[data-magic]:not([hidden]) {
   display: grid; place-items: center; position: fixed; z-index: 45;
-  right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
+  right: max(var(--magic-right, 16px), env(safe-area-inset-right));
+  bottom: max(var(--magic-bottom, 16px), env(safe-area-inset-bottom));
   width: 64px; height: 64px; padding: 0; cursor: pointer;
   border: 1px solid #cfac77; border-radius: 50%; color: #ffe5ad;
   background: radial-gradient(circle at 38% 28%, #5b3e79, #211d34 74%);
@@ -49,7 +50,8 @@
 }
 #mobile-action-dialog[data-magic] {
   position: fixed;
-  inset: auto max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) auto;
+  inset: auto max(var(--magic-right, 16px), env(safe-area-inset-right))
+    max(var(--magic-bottom, 16px), env(safe-area-inset-bottom)) auto;
   width: min(288px, calc(100vw - 32px)); height: min(270px, calc(100dvh - 32px));
   max-width: none; max-height: none; margin: 0; overflow: visible;
 }

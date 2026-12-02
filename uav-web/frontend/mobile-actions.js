@@ -49,6 +49,30 @@ window.addEventListener('DOMContentLoaded', () => {
   let stack = [];
   let page;
   let rootGroup;
+  const book = byId('search-book');
+  const workspace = book.closest('.workspace-scroll');
+  let positionFrame;
+  function positionMagic() {
+    if (!fab.hasAttribute('data-magic') || positionFrame) return;
+    positionFrame = requestAnimationFrame(() => {
+      positionFrame = undefined;
+      if (!fab.hasAttribute('data-magic')) return;
+      const bookRect = book.getBoundingClientRect();
+      const next = byId('btn-next-page').getBoundingClientRect();
+      const workspaceRect = workspace.getBoundingClientRect();
+      const size = fab.offsetWidth;
+      const maxTop = innerHeight - size - 16;
+      const minTop = Math.min(160, maxTop);
+      const right = Math.max(16, innerWidth - bookRect.right + 8);
+      let top = Math.min(maxTop, bookRect.bottom - 12);
+      if (next.bottom > workspaceRect.top && next.top < workspaceRect.bottom &&
+          top < next.bottom + 4 && top + size + 4 > next.top) {
+        top = next.top - size - 4;
+      }
+      document.body.style.setProperty('--magic-right', `${right}px`);
+      document.body.style.setProperty('--magic-bottom', `${innerHeight - Math.max(minTop, top) - size}px`);
+    });
+  }
   function close() {
     if (dialog.hidden) return;
     dialog.close();
@@ -160,6 +184,7 @@ window.addEventListener('DOMContentLoaded', () => {
     fab.toggleAttribute('data-magic', magic);
     dialog.toggleAttribute('data-magic', magic);
     fab.hidden = !group;
+    positionMagic();
     syncRows();
   }
   const tabObserver = new MutationObserver(syncPage);
@@ -170,6 +195,12 @@ window.addEventListener('DOMContentLoaded', () => {
     stateObserver.observe(byId(id), {attributes:true, attributeFilter:['disabled','hidden'],childList:true,subtree:true,characterData:true});
   });
   stateObserver.observe(byId('selected-count'), {childList:true, subtree:true, characterData:true});
+  const positionObserver = new ResizeObserver(positionMagic);
+  positionObserver.observe(book);
+  positionObserver.observe(workspace);
+  positionObserver.observe(byId('pagination-bar'));
+  workspace.addEventListener('scroll', positionMagic, {passive: true});
+  window.addEventListener('resize', positionMagic);
   mobile.addEventListener('change', syncPage);
   document.addEventListener('uav:appearance', syncPage);
   syncPage();

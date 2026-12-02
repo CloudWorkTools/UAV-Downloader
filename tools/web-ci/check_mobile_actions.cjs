@@ -56,10 +56,21 @@ async function checkMobileActions(url) {
   };
   const openMagic = async () => {
     await checkMenuBounds(launcher);
+    const position = () => c.evaluate(`(() => {
+      const book = document.querySelector("#search-book").getBoundingClientRect();
+      const {right, top} = document.querySelector("#mobile-action-fab").getBoundingClientRect();
+      return {right, top, bookRight:book.right};
+    })()`);
+    const closed = await position();
+    assert.ok(Math.abs(closed.right - Math.min(await c.evaluate("innerWidth - 16"), closed.bookRight - 8)) < 1,
+      `magic menu must follow the book's right edge: ${JSON.stringify(closed)}`);
     await pointerClick(launcher);
     await c.until(`document.querySelector(${JSON.stringify(openDialog)})?.getAnimations({subtree:true})
       .every(animation => animation.playState === "finished")`);
     await checkMenuBounds(`${launcher}, ${openDialog} ${selectionButtons}`);
+    const opened = await position();
+    assert.ok(Math.abs(opened.right - closed.right) < 1 && Math.abs(opened.top - closed.top) < 1,
+      'the launch button must stay at the same book corner while opening');
   };
   const openSelection = async () => {
     await click('#mobile-action-fab');
@@ -187,6 +198,13 @@ async function checkMobileActions(url) {
       await c.evaluate('closeQuickDownloadModal()');
       await click('#video-grid input[type=checkbox]');
       assert.deepEqual(await bookBounds(), mobileBefore);
+    }
+    for (const [width, height] of [[1920, 1080], [900, 400], [640, 500]]) {
+      await resize(width, height);
+      await click('#video-grid input[type=checkbox]');
+      await openMagic();
+      await pointerClick(launcher);
+      await click('#video-grid input[type=checkbox]');
     }
     const writes = c.eventLog.filter(event => event.method === 'Network.requestWillBeSent')
       .map(event => event.params.request).filter(request => !['GET', 'HEAD', 'OPTIONS'].includes(request.method));

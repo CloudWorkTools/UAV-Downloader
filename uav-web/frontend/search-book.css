@@ -201,7 +201,7 @@ html[data-ui="new"] .workspace-scroll > main:has(#tab-browse.browse-compact:not(
   flex: 1 0 0;
   min-height: min(400px, 100dvh);
   max-width: 1440px;
-  padding: 12px 16px 28px;
+  padding: 12px 16px 60px;
 }
 html[data-ui="new"] .workspace-scroll:has(#tab-browse.browse-compact:not(.hidden)) > footer {
   max-width: 1440px;
@@ -371,7 +371,7 @@ html[data-ui="new"] .workspace-scroll:has(#tab-browse.browse-compact:not(.hidden
   }
 }
 @media (max-width: 639px) {
-  html[data-ui="new"] .workspace-scroll > main:has(#tab-browse.browse-compact:not(.hidden)) { padding: 8px 8px 28px; }
+  html[data-ui="new"] .workspace-scroll > main:has(#tab-browse.browse-compact:not(.hidden)) { padding: 8px 8px 60px; }
   html[data-ui="new"] .workspace-scroll:has(#tab-browse.browse-compact:not(.hidden)) > footer { padding-inline: 8px; }
   #tab-browse.browse-compact #search-book #video-grid { scrollbar-width: none; }
   #tab-browse.browse-compact .browse-content > #search-book {
