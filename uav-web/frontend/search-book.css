@@ -215,6 +215,7 @@ body:has(#tab-browse.browse-compact:not(.hidden)) {
 body:has(#tab-browse.browse-compact:not(.hidden)) .workspace-scroll {
   min-height: 0;
   overflow-y: auto;
+  scrollbar-width: none;
 }
 html[data-ui="new"] .workspace-scroll > main:has(#tab-browse.browse-compact:not(.hidden)) {
   display: flex;
@@ -394,7 +395,6 @@ html[data-ui="new"] .workspace-scroll:has(#tab-browse.browse-compact:not(.hidden
 @media (max-width: 639px) {
   html[data-ui="new"] .workspace-scroll > main:has(#tab-browse.browse-compact:not(.hidden)) { padding: 8px 8px 28px; }
   html[data-ui="new"] .workspace-scroll:has(#tab-browse.browse-compact:not(.hidden)) > footer { padding-inline: 8px; }
-  html[data-ui="new"] .workspace-scroll:has(#tab-browse.browse-compact:not(.hidden)),
   #tab-browse.browse-compact #search-book #video-grid { scrollbar-width: none; }
   #tab-browse.browse-compact .browse-content > #search-book {
     margin-top: 0;
