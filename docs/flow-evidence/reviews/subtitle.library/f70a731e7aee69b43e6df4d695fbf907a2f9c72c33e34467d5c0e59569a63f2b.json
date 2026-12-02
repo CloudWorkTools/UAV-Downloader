@@ -1,0 +1,30 @@
+{
+  "base": "20b515f8f5d5f7a19f64c665a0b2b285aa3e7868",
+  "candidate": "61bbf6505a79ccb0e825d4298233b52bc625f2b0",
+  "reviewer": "/root/delivery_flow",
+  "feature": "subtitle.library",
+  "fingerprint": "f70a731e7aee69b43e6df4d695fbf907a2f9c72c33e34467d5c0e59569a63f2b",
+  "verdict": "pass",
+  "findings": [],
+  "evidence": [
+    "\u5169\u5f35 WebP \u52a0\u5165 manifest \u5171\u7528 scope\uff0c\u6307\u7d0b\u6703\u5305\u542b\u5171\u7528 scope\uff0c\u56e0\u6b64\u5237\u65b0\u516d\u9805\u3002\u65b0\u589e\u8cc7\u7522\u53ea\u6620\u5c04\u81f3 download.batch \u7684 BOOK \u7bc0\u9ede\u3002\u76f8\u5c0d\u5df2\u5be9\u6b63\u5f0f\u7248 fb39e548\uff0c\u5019\u9078\u5167\u5bb9\u5dee\u7570\u53ea\u6709\u8a72 CSS\u3001\u5169\u5f35\u975c\u614b WebP \u8207 manifest\u3002",
+    "\u5b57\u5e55\u9801\u3001\u4efb\u52d9 API\u3001\u8fa8\u8b58\u3001\u7ffb\u8b6f\u8207\u767c\u5e03\u4f86\u6e90\u8207\u6b63\u5f0f\u7248\u7121\u5dee\u7570\uff0c\u65b0\u589e\u6a23\u5f0f\u4f5c\u7528\u57df\u9650\u5b9a\u641c\u5c0b\u7d50\u679c\u3002"
+  ],
+  "limitations": [
+    "\u672a\u57f7\u884c\u5f71\u7247\u5eab\u8fa8\u8b58\u3001\u7ffb\u8b6f\u6216\u5b57\u5e55\u767c\u5e03\u3002"
+  ],
+  "newly_read_paths": [
+    "../impact-texture.json",
+    "docs/flow-manifest.json",
+    "uav-web/frontend/search-book.css",
+    "tools/flow-docs/flow_checker.py",
+    "../flow-review-release.json"
+  ],
+  "reused_evidence": [
+    "../flow-review-release.json \u7684 subtitle.library\uff08313a33cabacbcdf74ed0f8bc1a42dc89175f307c08e0e01ce5e0c583857f9d18\uff09\uff0c\u4f7f\u7528\u540c\u4e00\u57fa\u6e96\u7684\u901a\u904e\u7d00\u9304\u3002"
+  ],
+  "additional_reads": [
+    "\u6838\u5c0d\u5171\u7528 scope \u70ba\u6307\u7d0b\u66f4\u65b0\u539f\u56e0\uff0c\u78ba\u8a8d\u6b64\u6d41\u7a0b\u6620\u5c04\u3001\u884c\u70ba\u8f38\u5165\u8207\u6b63\u898f\u5165\u53e3\u5747\u7121\u6750\u8cea\u589e\u91cf\u3002"
+  ],
+  "token_usage": "unavailable"
+}
