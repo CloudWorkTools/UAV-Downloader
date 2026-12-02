@@ -93,7 +93,7 @@ export function paintRiverSurface({water, screen, sampleRiver, shoreline, projec
       graphic.y = position.y;
       graphic.rotation = angle;
       graphic.scaleX = length / textures.wake.width;
-      graphic.scaleY = Math.max(3, width * (.40 + age * .38)) / textures.wake.height;
+      graphic.scaleY = Math.max(mobile ? 9 : 3, width * (.40 + age * .38)) / textures.wake.height;
       graphic.alpha = (mobile ? .75 : .55) * fade;
       activeWakes.push({x: position.x, y: position.y, radius: Math.max(10, length), fade, phase: age * Math.PI * 4});
     }

@@ -349,8 +349,8 @@
       "path": "uav-web/frontend/appearance-river.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "d85380ec3e6bdfe9a421a58e66341682",
-      "semantic_hash": "e417d4aa3a6b3879f279e92096a5f9442ef95292d62a0f8f8b9485dce375c7ce"
+      "md5": "da206facf03ef031825807130203db69",
+      "semantic_hash": "33c56de24b6a0742e644da74b654c60fb9815fc5b6ca5f7871615068e64af2c7"
     },
     {
       "path": "uav-web/frontend/elf-courier.webp",
