@@ -201,3 +201,40 @@ html[data-ui="new"] #mobile-action-fab {
 @media (prefers-reduced-motion: reduce) {
   html[data-ui="new"] .tab-content * { transition-duration: 0s !important; animation-duration: 0s !important; }
 }
+#uav-scene { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+#uav-scene canvas { display: block; width: 100%; height: 100%; }
+#uav-motion-toggle { display: none; }
+html[data-ui="new"] #uav-motion-toggle:not([hidden]) {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px;
+  border: 1px solid var(--uav-line); border-radius: 8px; color: var(--uav-text); background: var(--uav-raised);
+  font-size: 12px; white-space: nowrap;
+}
+html[data-ui="new"] #uav-motion-toggle:focus-visible { outline: 2px solid #fb7185; outline-offset: 3px; }
+html[data-ui="new"] .task-workflow [aria-current="step"] { display: inline-flex; align-items: center; gap: 4px; }
+.task-workflow-icon {
+  --sprite-width: 16px;
+  --sprite-height: 16px;
+  --sprite-strip: 192px;
+  --sprite-steps: 12;
+  --sprite-image: var(--uav-motion-icon);
+  display: none;
+}
+html[data-motion-courier] .task-workflow-icon.is-carrying {
+  --sprite-width: 30px;
+  --sprite-height: 44px;
+  --sprite-strip: 240px;
+  --sprite-steps: 8;
+  --sprite-image: var(--uav-motion-carrier);
+}
+html[data-ui="new"][data-motion]:not([data-motion="off"]) .task-workflow-icon {
+  display: block; width: var(--sprite-width); height: var(--sprite-height); flex: none;
+  background: var(--sprite-image) 0 0 / var(--sprite-strip) var(--sprite-height) no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ui="new"][data-motion="running"] .task-workflow-icon.is-active {
+    animation: uav-step-turn 1.2s steps(var(--sprite-steps)) var(--uav-stage-delay, 0ms) infinite;
+  }
+}
+@keyframes uav-step-turn { to { background-position: calc(0px - var(--sprite-strip)) 0; } }
+
+html[data-ui="new"] body { isolation: isolate; }

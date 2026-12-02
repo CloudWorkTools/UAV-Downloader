@@ -112,6 +112,13 @@ async function run() {
   assert.equal(element('setting-local-path-fields').hidden, false);
   nas.load({enabled: true, mode: 'smb'});
   assert.equal(element('setting-local-path-fields').hidden, true);
+  const currentWorkflow = (status, phase) => context.taskWorkflow({
+    status, phase, total_segments: 10, staging_dir: '/staging',
+  });
+  assert.match(currentWorkflow('downloading', '下載影片片段'), /aria-current="step"><span class="[^"]*is-carrying/);
+  assert.doesNotMatch(currentWorkflow('downloading', '合併影片片段'), /is-carrying/);
+  assert.doesNotMatch(currentWorkflow('pending', '等待暫存空間'), /is-carrying|is-active/);
+  assert.doesNotMatch(currentWorkflow('completed', '影片已儲存完成'), /is-carrying|is-active/);
   const mixedTasks = ['completed', 'pending', 'uploading', 'downloading', 'failed', 'downloading', 'preparing', 'subtitles', 'cancelling']
     .map((status, i) => ({task_id: String(i), name: `task-${i}`, status}));
   context.renderTasks(mixedTasks);
