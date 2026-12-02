@@ -10,6 +10,57 @@ async function checkMobileActions(url) {
     {stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
   const c = new Cdp(chrome);
   const click = selector => c.evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  const launcher = '#mobile-action-fab';
+  const openDialog = '#mobile-action-dialog[open][data-magic]';
+  const selectionButtons = '#mobile-action-items button:not([hidden])';
+  const resize = async (width, height) => {
+    await c.command('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor:1, mobile:width < 640});
+    await c.until(`innerWidth === ${width} && innerHeight === ${height}`);
+    await c.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+  };
+  const pointerClick = async selector => {
+    const point = await c.evaluate(`(() => {
+      const element = document.querySelector(${JSON.stringify(selector)});
+      const box = element.getBoundingClientRect();
+      const x = box.left + box.width / 2, y = box.top + box.height / 2;
+      return element.contains(document.elementFromPoint(x, y)) ? {x, y} : null;
+    })()`);
+    assert.ok(point, `${selector} must receive pointer input`);
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await c.command('Input.dispatchMouseEvent', {type, ...point, button:'left', clickCount:1});
+    }
+  };
+  const checkMenuBounds = async selectors => {
+    const failures = await c.evaluate(`(() => {
+      const activity = document.querySelector('#backend-activity-panel').getBoundingClientRect();
+      const scroll = document.querySelector('.workspace-scroll').getBoundingClientRect();
+      const activityTop = Math.max(0, activity.top, scroll.top);
+      const activityBottom = Math.min(innerHeight, activity.bottom, scroll.bottom);
+      return [...document.querySelectorAll(${JSON.stringify(selectors)})].flatMap(button => {
+        const {left, top, right, bottom, width, height} = button.getBoundingClientRect();
+        const name = button.dataset.mobileSource || button.id;
+        if (left < 0 || top < 0 || right > innerWidth || bottom > innerHeight || width < 44 || height < 44) {
+          return name + ' is clipped or too small';
+        }
+        if (!button.contains(document.elementFromPoint(left + width / 2, top + height / 2))) {
+          return name + ' is covered at its center';
+        }
+        if (activityTop < activityBottom && left < activity.right && right > activity.left
+            && top < activityBottom && bottom > activityTop) {
+          return name + ' overlaps the activity panel';
+        }
+        return [];
+      });
+    })()`);
+    assert.deepEqual(failures, []);
+  };
+  const openMagic = async () => {
+    await checkMenuBounds(launcher);
+    await pointerClick(launcher);
+    await c.until(`document.querySelector(${JSON.stringify(openDialog)})?.getAnimations({subtree:true})
+      .every(animation => animation.playState === "finished")`);
+    await checkMenuBounds(`${launcher}, ${openDialog} ${selectionButtons}`);
+  };
   const openSelection = async () => {
     await click('#mobile-action-fab');
     await click('[data-mobile-group=selection]');
@@ -99,11 +150,6 @@ async function checkMobileActions(url) {
     assert.notEqual(await c.evaluate('getComputedStyle(document.querySelector("#download-selected-button")).display'), 'none');
     await click('input[name=appearance][value=new]');
     await c.until('document.querySelector("#mobile-action-fab[data-magic]")?.checkVisibility()');
-    assert.ok(await c.evaluate(`(() => {
-      const launcher = document.querySelector('#mobile-action-fab').getBoundingClientRect();
-      const activity = document.querySelector('#backend-activity-panel').getBoundingClientRect();
-      return launcher.left >= activity.right || launcher.top >= activity.bottom;
-    })()`), 'the closed launcher must leave the activity panel reachable');
     const bookBounds = () => c.evaluate(`['#search-book', '#video-grid'].map(selector => {
       const {x, y, width, height} = document.querySelector(selector).getBoundingClientRect();
       return {x, y, width, height};
@@ -114,10 +160,10 @@ async function checkMobileActions(url) {
     assert.deepEqual(await bookBounds(), before, 'selecting a cover must leave the book and list in place');
     assert.ok(await c.evaluate(`['#selection-bar', '#select-page-button', '#download-selected-button']
       .every(selector => !document.querySelector(selector).checkVisibility())`));
-    await click('#mobile-action-fab');
-    await c.until('document.querySelector("#mobile-action-dialog[open][data-magic]")');
+    await openMagic();
     assert.equal(await c.evaluate('document.querySelectorAll("#mobile-action-items button:not([hidden])").length'), 3);
-    await click('[data-mobile-source=download-selected-button]');
+    assert.deepEqual(await bookBounds(), before);
+    await pointerClick('[data-mobile-source=download-selected-button]');
     await c.until('document.querySelector("#download-batch-dialog").open && !document.querySelector("#batch-submit").disabled');
     await click('#batch-cancel');
     await c.until('!document.querySelector("#download-batch-dialog").open');
@@ -127,16 +173,21 @@ async function checkMobileActions(url) {
     await click('[data-mobile-source=browse-clear-mobile]');
     await c.until('document.querySelector("#mobile-selection-count").hidden');
     assert.deepEqual(await bookBounds(), before);
-    await c.command('Emulation.setDeviceMetricsOverride', {width:320, height:568, deviceScaleFactor:1, mobile:true});
-    await c.until('matchMedia("(max-width: 639px)").matches');
-    await c.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
-    await click('#video-grid input[type=checkbox]');
-    await click('#mobile-action-fab');
-    assert.equal(await c.evaluate('document.querySelectorAll("[data-mobile-group], [data-mobile-ancestor]").length'), 0);
-    assert.equal(await c.evaluate('document.querySelectorAll("#mobile-action-items button:not([hidden])").length'), 4);
-    await click('[data-mobile-source=queue-add-mobile]');
-    await c.until('!document.querySelector("#quick-modal").classList.contains("hidden")');
-    await c.evaluate('closeQuickDownloadModal()');
+    for (const [width, height] of [[390, 844], [320, 568]]) {
+      await resize(width, height);
+      const mobileBefore = await bookBounds();
+      await click('#video-grid input[type=checkbox]');
+      assert.deepEqual(await bookBounds(), mobileBefore);
+      await openMagic();
+      assert.equal(await c.evaluate('document.querySelectorAll("[data-mobile-group], [data-mobile-ancestor]").length'), 0);
+      assert.equal(await c.evaluate('document.querySelectorAll("#mobile-action-items button:not([hidden])").length'), 4);
+      assert.deepEqual(await bookBounds(), mobileBefore);
+      await pointerClick('[data-mobile-source=queue-add-mobile]');
+      await c.until('!document.querySelector("#quick-modal").classList.contains("hidden")');
+      await c.evaluate('closeQuickDownloadModal()');
+      await click('#video-grid input[type=checkbox]');
+      assert.deepEqual(await bookBounds(), mobileBefore);
+    }
     const writes = c.eventLog.filter(event => event.method === 'Network.requestWillBeSent')
       .map(event => event.params.request).filter(request => !['GET', 'HEAD', 'OPTIONS'].includes(request.method));
     assert.ok(writes.every(request => {
