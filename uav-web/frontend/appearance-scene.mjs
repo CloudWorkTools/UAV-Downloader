@@ -123,27 +123,33 @@ function paintBroadleaf(land, screen, x, z, size, color) {
   }
 }
 
-function paintBankDetail(land, screen, x, z, variation, bloom) {
-  const base = project(screen, x, 0, z);
-  const radius = Math.min(screen.width * 1.55, screen.height) * (.012 + .012 * variation) * 8 / (8 + z);
-  const px = base.x;
-  const py = base.y;
-  land.ellipse(px + radius * .1, py + radius * .09, radius, radius * .24).fill(0x142527);
-  const peak = {x: px - radius * .17, y: py - radius * .77};
-  const left = {x: px - radius, y: py};
-  const right = {x: px + radius * .87, y: py - radius * .08};
-  const front = {x: px + radius * .27, y: py + radius * .17};
-  triangle(land, left, peak, front, shade(0x52615e, .81 + variation * .19));
-  triangle(land, peak, right, front, 0x35494a);
+function paintBankCluster(land, screen, x, z, side, variation, bloom) {
+  const {x: px, y: py} = project(screen, x, 0, z);
+  const radius = Math.min(screen.width * 1.55, screen.height) * (.010 + .010 * variation) * 8 / (8 + z);
+  const point = (dx, dy) => ({x: px + side * radius * dx, y: py + radius * dy});
+  land.poly([point(-1.48, .18), point(-.71, -.31), point(.7, -.28),
+    point(1.72, .02), point(1.23, .31), point(-.58, .37)])
+    .fill({color: 0x172b2d, alpha: .6});
 
-  for (const lean of [-1, -.26, .54, 1]) {
-    const height = radius * (1.3 - .42 * Math.abs(lean));
-    const tipX = px + radius * (.82 + lean * .62);
-    const tipY = py - height;
-    land.moveTo(px + radius * .78, py).quadraticCurveTo(px + radius * .78, py - height * .47, tipX, tipY)
-      .stroke({width: Math.max(.7, radius * .07), color: 0x647053, alpha: .78});
-    if (bloom && lean !== -.26) {
-      land.circle(tipX, tipY, radius * .12).fill(lean < 0 ? 0xb79778 : 0xa8b5a2);
+  for (const [dx, dy, size] of [[-.69, -.08, .36], [0, .09, .92], [.79, .19, .51]]) {
+    const left = point(dx - size, dy);
+    const right = point(dx + size, dy - .05);
+    const ridge = point(dx + size * .12, dy - size * (.28 + variation * .28));
+    const base = point(dx + size * .23, dy + size * .15);
+    triangle(land, left, ridge, base, shade(0x445351, .82 + variation * .23));
+    triangle(land, ridge, right, base, 0x303f3e);
+    triangle(land, left, base, right, 0x293e3d);
+  }
+
+  for (const [root, lean] of [[.53, -.51], [.77, .13], [.92, .56], [1.24, .33]]) {
+    const height = (.62 + variation * .45) * (1 - Math.abs(lean) * .52);
+    const foot = point(root, .13);
+    const curve = point(root + lean * .29, -height * .34);
+    const tip = point(root + lean * .76, -height);
+    land.moveTo(foot.x, foot.y).quadraticCurveTo(curve.x, curve.y, tip.x, tip.y)
+      .stroke({width: Math.max(.65, radius * .08), color: 0x59674e, alpha: .84});
+    if (bloom && root >= .77 && root <= .92) {
+      land.circle(tip.x, tip.y, radius * .085).fill(0x879479);
     }
   }
 }
@@ -170,8 +176,15 @@ function paintLandscape(land, water, screen) {
     const leftNear = project(screen, near.x - near.half, 0, near.z);
     const rightNear = project(screen, near.x + near.half, 0, near.z);
     land.poly([leftFar, rightFar, rightNear, leftNear]).fill(i % 2 ? 0x213d47 : 0x223f48);
-    land.moveTo(leftFar.x, leftFar.y).lineTo(leftNear.x, leftNear.y)
-      .stroke({width: 1, color: 0x739e9c, alpha: .23});
+    for (const side of [-1, 1]) {
+      const edge = (bank, offset) => project(screen, bank.x + side * (bank.half + offset), 0, bank.z);
+      const bankWidth = bank => .037 + .019 * (1 + Math.sin(bank.z * .83 + side));
+      // The wet strip straddles the waterline so the terrain and shallows share one edge.
+      land.poly([edge(far, -.017), edge(near, -.023), edge(near, bankWidth(near)),
+        edge(far, bankWidth(far))]).fill(0x213432);
+      land.poly([edge(far, -.010), edge(near, -.014), edge(near, .018), edge(far, .014)])
+        .fill(0x293f3d);
+    }
 
     const trailFar = trailCenter(far);
     const trailNear = trailCenter(near);
@@ -205,16 +218,17 @@ function paintLandscape(land, water, screen) {
   for (let i = 2; i < river.length; i++) {
     const far = river[i - 1];
     const near = river[i];
-    const count = screen.width < 640 ? 4 : 7;
-    for (let detail = 1; detail <= count; detail++) {
-      const distance = detail / (count + 1);
-      const z = far.z + (near.z - far.z) * distance;
-      const x = far.x + (near.x - far.x) * distance;
-      const half = far.half + (near.half - far.half) * distance;
-      const variation = Math.sin(i * 22 + detail * 29) * .5 + .5;
-      for (const side of [-1, 1]) {
-        paintBankDetail(land, screen, x + side * (half + .011 + .019 * variation), z,
-          variation, i >= 4 && detail % 2 === 0);
+    const count = screen.width < 640 ? 3 : 5;
+    for (const side of [-1, 1]) {
+      for (let detail = 1; detail <= count; detail++) {
+        const variation = Math.sin(i * 22 + detail * 29 + side * 7) * .5 + .5;
+        if (variation < .24) continue;
+        const distance = (detail + variation * .64 - .32) / (count + 1);
+        const z = far.z + (near.z - far.z) * distance;
+        const x = far.x + (near.x - far.x) * distance;
+        const half = far.half + (near.half - far.half) * distance;
+        paintBankCluster(land, screen, x + side * (half + .015 + .017 * variation), z,
+          side, variation, i >= 4 && variation > .67);
       }
     }
   }
