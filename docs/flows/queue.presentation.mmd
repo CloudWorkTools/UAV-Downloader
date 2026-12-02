@@ -4,11 +4,13 @@ CAPACITY["本機暫存與 NAS 容量、等待及清理沿用現有查詢與操�
 WEB["WebSocket 更新文字及全量任務狀態；篩選只影響可見列與全選範圍"]
 APPEARANCE{"套用瀏覽器保存的外觀；新版且在下載佇列？"}
 CLASSIC["保留目前篩選並關閉圖表；可清除篩選"]
-SCENE["新版外觀載入山谷晨霧與風動植被；粒子繪製薄霧、落葉與礫石尾波；水紋沿河彎消散並帶動附近倒影；經典外觀釋放場景"]
+SCENE["新版載入山谷、風動植被與溪流水紋。經典外觀釋放場景"]
+SCENE_LIGHT["按瀏覽器當地時間調整日月、天空與樹影。日月各走半天，於 06:00 及 18:00 交替"]
+SCENE_SEASON["首頁可選春夏秋冬或跟隨日期。瀏覽器記住選擇，自動依本機月份換季"]
 SCENE_STATE["下載片段期間更新目前階段標籤，讓精靈沿溪岸走"]
 SCENE_OFFLINE["連線中斷時停止精靈與階段圖示的動畫；下一份任務快照恢復更新"]
-SCENE_PAUSE["暫停動畫、隱藏分頁或採用系統減少動態偏好時停止動畫"]
-SCENE_FALLBACK["資源載入失敗或 WebGL 中斷時保留文字階段"]
+SCENE_PAUSE["暫停、隱藏分頁或減少動態時停止動畫。恢復後直接對時，靜止期間仍可手動換季"]
+SCENE_FALLBACK["場景載入失敗或 WebGL 中斷時保留日夜底色與文字階段，收起季節選單"]
 PIX["在新版 2.5D 面板內以 PixiJS 顯示單列 2D 比例色帶"]
 THREE["使用者開啟 3D 時載入 Three.js"]
 FALLBACK["載入或繪圖失敗時顯示 2D 或文字筆數"]
@@ -20,6 +22,8 @@ WEB --> CAPACITY
 WEB --> APPEARANCE
 WEB --> SCENE_STATE
 APPEARANCE -->|任一分頁使用新版| SCENE
+SCENE --> SCENE_LIGHT
+SCENE --> SCENE_SEASON
 SCENE_STATE --> SCENE
 WEB -->|連線中斷| SCENE_OFFLINE
 SCENE --> SCENE_PAUSE

@@ -49,6 +49,7 @@
       "uav-web/frontend/queue-summary.js",
       "uav-web/src/ws.rs",
       "uav-web/frontend/appearance-motion.mjs",
+      "uav-web/frontend/appearance-daylight.mjs",
       "uav-web/frontend/appearance-scene.mjs",
       "uav-web/frontend/appearance-river.mjs",
       "uav-web/frontend/elf-courier.webp"
@@ -162,7 +163,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "604a46fa133599aa7ffa7033fa1b0a8f"
+      "md5": "cb973bd16d5603464ca95d5dda53723d"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -289,7 +290,7 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "7c58de66d10b6de355f4e16694096daf"
+      "md5": "447fde689b72048db63685abed745ce1"
     },
     {
       "path": "uav-web/frontend/appearance.js",
@@ -335,15 +336,22 @@
       "path": "uav-web/frontend/appearance-motion.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "8db1aede7df35cd489b800bd7eec5a65",
-      "semantic_hash": "0dbb2ac19ef549cca214bab376a92257e8d59c289ce205ce76084be18e0cd339"
+      "md5": "e0e73f40f1748895ecc35aac4821c400",
+      "semantic_hash": "6a643fcd3050560b772f99266fd43218ec4eb9c326ab33e8505469533e0e75e1"
+    },
+    {
+      "path": "uav-web/frontend/appearance-daylight.mjs",
+      "kind": "tree-sitter-module",
+      "language": "javascript",
+      "md5": "1e1ba376626d2d6da8a5b7086993b0de",
+      "semantic_hash": "553e1471f4cedab038d99097f7afe6b66d35e13d7240ceab339850697fac9b3a"
     },
     {
       "path": "uav-web/frontend/appearance-scene.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "c21b95d6acfac54a92301a0819ffaf3f",
-      "semantic_hash": "e668bb0cb825c20b4fd4d5b755288af037ded43072e4fe2fa47f424f661ec0b1"
+      "md5": "0bbdb16e5cc9b58609858da6442152ec",
+      "semantic_hash": "46cbd1a2f3cb23cc7c4d1b91b337b815c6f08476004cf4f58cef3f6189a2d15c"
     },
     {
       "path": "uav-web/frontend/appearance-river.mjs",
@@ -1192,6 +1200,42 @@
         {
           "node": "SCENE_OFFLINE",
           "path": "uav-web/frontend/appearance.css"
+        },
+        {
+          "node": "SCENE_LIGHT",
+          "path": "uav-web/frontend/appearance-motion.mjs"
+        },
+        {
+          "node": "SCENE_LIGHT",
+          "path": "uav-web/frontend/appearance-daylight.mjs"
+        },
+        {
+          "node": "SCENE_LIGHT",
+          "path": "uav-web/frontend/appearance-scene.mjs"
+        },
+        {
+          "node": "SCENE_LIGHT",
+          "path": "uav-web/frontend/appearance.css"
+        },
+        {
+          "node": "SCENE_SEASON",
+          "path": "uav-web/frontend/appearance-motion.mjs"
+        },
+        {
+          "node": "SCENE_SEASON",
+          "path": "uav-web/frontend/appearance-daylight.mjs"
+        },
+        {
+          "node": "SCENE_SEASON",
+          "path": "uav-web/frontend/appearance-scene.mjs"
+        },
+        {
+          "node": "SCENE_SEASON",
+          "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "SCENE_SEASON",
+          "path": "uav-web/frontend/appearance.css"
         }
       ],
       "policy_inputs": [
@@ -1202,7 +1246,8 @@
         "tools/uav-tui/package.json",
         "tools/uav-tui/package-lock.json",
         "tools/uav-tui/queue.test.js",
-        "tests/web_ui.cjs"
+        "tests/web_ui.cjs",
+        "tests/daylight.cjs"
       ]
     }
   ],
