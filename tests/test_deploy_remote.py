@@ -165,6 +165,23 @@ def test_deployment_promotes_tested_app_and_only_updates_services_explicitly(mon
     assert all('-p' not in args for args in ssh_calls)
 
 
+def test_deploy_passes_artifact_zip_to_image_verification(monkeypatch, tmp_path):
+    calls = []
+    zipped = tmp_path / 'artifact.zip'
+    monkeypatch.setattr(sys, 'argv', ['deploy_remote.py', '--ci-run', '123', '--artifact-zip', str(zipped)])
+    monkeypatch.setattr(deploy, 'load_config', lambda: dict(host='192.0.2.10', user='operator', port=8080, remote_dir='/service'))
+    monkeypatch.setattr(deploy.subprocess, 'check_output', lambda args, **kw: '' if 'status' in args else 'abc123')
+    monkeypatch.setattr(deploy, 'check_ci', lambda *args: '123')
+    monkeypatch.setattr(deploy, 'remote_preflight', lambda *args: '-')
+    def reject(commit, run_id, directory, *, artifact_zip):
+        calls.append((commit, run_id, artifact_zip))
+        raise ValueError('ZIP verification failed')
+    monkeypatch.setattr(deploy, 'load_ci_image', reject)
+    with pytest.raises(ValueError, match='ZIP verification failed'):
+        deploy.main()
+    assert calls == [('abc123', '123', zipped)]
+
+
 def test_invalid_ci_image_blocks_all_remote_operations(monkeypatch):
     from types import SimpleNamespace
     calls = []
@@ -959,3 +976,12 @@ def test_success_receipt_uses_verified_queue_and_probe(monkeypatch, tmp_path, ca
     assert receipt['revision'] == 'a' * 40 and receipt['storage'] == storage
     assert receipt['queue'] == {'identity_verified': True, 'counts_before_resume': {}, 'resume_requested': 0, 'recovery_pending': False}
     assert receipt['ci']['run_id'] == '123' and receipt['health'] == 'passed'
+
+
+@pytest.mark.parametrize('mode', ['--preflight', '--recover-queue'])
+def test_artifact_zip_rejected_for_non_deployment_modes(monkeypatch, mode, tmp_path):
+    monkeypatch.setattr(sys, 'argv', ['deploy_remote.py', mode, '--artifact-zip', str(tmp_path / 'artifact.zip')])
+    monkeypatch.setattr(deploy, 'load_config', lambda: {})
+    with pytest.raises(SystemExit) as exc:
+        deploy.main()
+    assert exc.value.code == 2

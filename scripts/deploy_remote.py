@@ -447,6 +447,7 @@ def main():
     parser.add_argument('--with-firecrawl', action='store_true', dest='update_services', help='Alias for --update-services')
     parser.add_argument('--without-firecrawl', action='store_false', dest='with_firecrawl', default=True, help='Explicitly update Speaches without installing Firecrawl')
     parser.add_argument('--ci-run', help='Successful web-check.yml run ID (default: newest run for HEAD)')
+    parser.add_argument('--artifact-zip', type=Path, help='Reuse the downloaded GitHub Actions artifact ZIP')
     parser.add_argument('--preflight', action='store_true', help='Observe remote deployment without changing it')
     parser.add_argument('--recover-queue', action='store_true', help='Resume only deployment-paused tasks from the remote journal')
     parser.add_argument('--allow-rollback', action='store_true', help='Allow an intentional deployment that does not contain the running revision')
@@ -454,6 +455,8 @@ def main():
     config = load_config()
     if options.preflight and options.recover_queue:
         parser.error('--preflight cannot be combined with --recover-queue')
+    if options.artifact_zip and (options.preflight or options.recover_queue):
+        parser.error('--artifact-zip requires a deployment')
     if options.preflight:
         ssh = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', config['user'] + '@' + config['host']]
         image = remote_preflight(ssh, config)
@@ -474,7 +477,10 @@ def main():
     check_deployment_revision(deployed_image, commit, allow_rollback=options.allow_rollback)
     run_id = check_ci(commit, options.ci_run)
     with tempfile.TemporaryDirectory(prefix='uav-deploy-') as temporary:
-        artifact = load_ci_image(commit, run_id, Path(temporary) / 'artifact')
+        if options.artifact_zip:
+            artifact = load_ci_image(commit, run_id, Path(temporary) / 'artifact', artifact_zip=options.artifact_zip)
+        else:
+            artifact = load_ci_image(commit, run_id, Path(temporary) / 'artifact')
         image = artifact['image']
         if deployed_image != '-':
             subprocess.run(['git', 'fetch', 'origin', 'master'], cwd=ROOT, check=True)

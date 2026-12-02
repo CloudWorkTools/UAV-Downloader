@@ -4,8 +4,15 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shutil
+import stat
 import subprocess
+import sys
 import tarfile
+import tempfile
+import threading
+import time
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = 'CloudWorkTools/UAV-Downloader'
@@ -116,7 +123,7 @@ def verify_archive(commit, run_id, attempt, directory):
     return metadata
 
 
-def load_ci_image(commit, run_id, directory):
+def load_ci_image(commit, run_id, directory, artifact_zip=None):
     if not str(run_id).isdecimal() or not re.fullmatch(r'[0-9a-f]{40}', commit):
         raise ValueError('Invalid CI deployment identity')
     workflow = json.loads(run('gh', 'api', f'repos/{REPOSITORY}/actions/runs/{run_id}'))
@@ -139,8 +146,45 @@ def load_ci_image(commit, run_id, directory):
     directory.mkdir(parents=True, exist_ok=True)
     if any(directory.iterdir()):
         raise ValueError('Artifact download directory must be empty')
-    run('gh', 'run', 'download', str(run_id), '-R', REPOSITORY, '--name',
-        f'deployment-image-{commit}-{attempt}', '--dir', str(directory))
+    name = f'deployment-image-{commit}-{attempt}'
+    if artifact_zip is not None:
+        pages = json.loads(run('gh', 'api', '--paginate', '--slurp',
+                               f'repos/{REPOSITORY}/actions/runs/{run_id}/artifacts?per_page=100'))
+        matches = [item for page in pages for item in page['artifacts']
+                   if item['name'] == name and item.get('expired') is False]
+        if len(matches) != 1 or not re.fullmatch(r'sha256:[0-9a-f]{64}', matches[0].get('digest') or ''):
+            raise ValueError('Expected one unexpired CI artifact with a SHA-256 digest')
+        with tempfile.TemporaryFile(dir=directory) as snapshot:
+            with Path(artifact_zip).open('rb') as source:
+                shutil.copyfileobj(source, snapshot, 1024 * 1024)
+            snapshot.seek(0)
+            expected = matches[0]['digest'].removeprefix('sha256:')
+            if stream_digest(snapshot) != expected:
+                raise ValueError('CI artifact ZIP checksum mismatch')
+            snapshot.seek(0)
+            with zipfile.ZipFile(snapshot) as archive:
+                entries = archive.infolist()
+                if (len(entries) != 2 or {item.filename for item in entries} != {'metadata.json', 'image.tar'}
+                        or any(item.is_dir() or stat.S_ISLNK(item.external_attr >> 16) for item in entries)):
+                    raise ValueError('CI artifact ZIP must contain only metadata.json and image.tar')
+                for item in entries:
+                    with archive.open(item) as content, (directory / item.filename).open('xb') as target:
+                        shutil.copyfileobj(content, target, 1024 * 1024)
+    else:
+        finished = threading.Event()
+        start = time.monotonic()
+        def progress():
+            while not finished.wait(10):
+                print(f'CI artifact download in progress: {int(time.monotonic() - start)} seconds',
+                      file=sys.stderr, flush=True)
+        print('Downloading CI artifact...', file=sys.stderr, flush=True)
+        reporter = threading.Thread(target=progress, daemon=True)
+        reporter.start()
+        try:
+            run('gh', 'run', 'download', str(run_id), '-R', REPOSITORY, '--name', name, '--dir', str(directory))
+        finally:
+            finished.set()
+            reporter.join()
     return verify_archive(commit, run_id, attempt, directory)
 
 
