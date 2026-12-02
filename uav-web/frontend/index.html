@@ -1391,10 +1391,12 @@
           book.removeAttribute('data-turn');
           void book.offsetWidth;
           book.setAttribute('data-turn', turn);
-          if (turn !== 'open' && browseFocusVersion === focusVersion && !document.getElementById('tab-browse').classList.contains('hidden')) {
-            const title = document.getElementById('browse-results-title');
-            title.focus({preventScroll: true});
-            title.scrollIntoView({block: 'start'});
+          const browseTab = document.getElementById('tab-browse');
+          if (turn !== 'open' && browseFocusVersion === focusVersion && !browseTab.classList.contains('hidden')) {
+            const compact = browseTab.classList.contains('browse-compact');
+            const target = document.getElementById(compact ? 'video-grid' : 'browse-results-title');
+            target.focus({preventScroll: true});
+            (compact ? book : target).scrollIntoView({block: 'start'});
           }
         }
         document.getElementById('search-warning').textContent = reachedEnd ? endWarning : res.warning || '';
