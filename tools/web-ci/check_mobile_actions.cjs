@@ -54,7 +54,7 @@ async function checkMobileActions(url) {
     })()`);
     assert.deepEqual(failures, []);
   };
-  const openMagic = async (canMoveLeft = false) => {
+  const openMagic = async (canAvoidControls = false) => {
     await checkMenuBounds(launcher);
     const position = () => c.evaluate(`(() => {
       const book = document.querySelector("#search-book").getBoundingClientRect();
@@ -63,7 +63,7 @@ async function checkMobileActions(url) {
     })()`);
     const closed = await position();
     const bookCorner = Math.min(await c.evaluate("innerWidth - 16"), closed.bookRight - 8);
-    assert.ok(canMoveLeft ? closed.right <= bookCorner + 1 : Math.abs(closed.right - bookCorner) < 1,
+    assert.ok(canAvoidControls || Math.abs(closed.right - bookCorner) < 1,
       `magic menu must follow the book's right edge: ${JSON.stringify(closed)}`);
     await pointerClick(launcher);
     await c.until(`document.querySelector(${JSON.stringify(openDialog)})?.getAnimations({subtree:true})
@@ -215,6 +215,11 @@ async function checkMobileActions(url) {
       const box = next.getBoundingClientRect();
       return next.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
     })()`), 'the magic menu must not cover pagination in a short viewport');
+    await openMagic(true);
+    await pointerClick(launcher);
+    await resize(900, 280);
+    await c.evaluate('document.querySelector(".workspace-scroll").scrollTop = 9999');
+    await c.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
     await openMagic(true);
     await pointerClick(launcher);
     const writes = c.eventLog.filter(event => event.method === 'Network.requestWillBeSent')

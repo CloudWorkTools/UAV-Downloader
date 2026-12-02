@@ -74,7 +74,14 @@ window.addEventListener('DOMContentLoaded', () => {
         .filter(top => top >= minTopForPetals && top <= maxTop &&
           obstacles.every(rect => top + size <= rect.top - 4 || top >= rect.bottom + 4))
         .sort((a, b) => Math.abs(a - preferredTop) - Math.abs(b - preferredTop))[0];
-      const right = clearTop === undefined ? Math.min(rightEdge, next.left - 4) : rightEdge;
+      let right = rightEdge;
+      if (clearTop === undefined) {
+        const besideNext = next.right + size + 4;
+        const beyondActivity = activity.right + size + (mobile.matches ? 220 : 140) + 4;
+        right = besideNext <= innerWidth - 16
+          ? Math.min(innerWidth - 16, Math.max(besideNext, beyondActivity))
+          : next.left - 4;
+      }
       document.body.style.setProperty('--magic-right', `${innerWidth - right}px`);
       document.body.style.setProperty('--magic-bottom', `${innerHeight - (clearTop ?? preferredTop) - size}px`);
     });
