@@ -341,8 +341,8 @@ html[data-ui="new"] body { isolation: isolate; }
 #browse-options #select-page-button { border: 1px solid var(--uav-line); }
 
 #tab-browse.browse-side-options .browse-layout {
-  grid-template-columns: minmax(0, 1fr) 228px;
-  grid-template-areas: "toolbar toolbar" "results options";
+  grid-template-columns: 228px minmax(0, 1fr);
+  grid-template-areas: "toolbar toolbar" "options results";
 }
 #tab-browse.browse-side-options #browse-options {
   grid-area: options; box-sizing: border-box; block-size: 0; min-block-size: 100%;

@@ -2027,7 +2027,7 @@
         if ((!compact || sideOptions) && 'popover' in HTMLElement.prototype && browseOptions.matches(':popover-open')) browseOptions.hidePopover();
         if (sideOptions) {
           browseOptions.removeAttribute('popover');
-          browseLayout.append(browseOptions);
+          browseLayout.querySelector('.browse-content').before(browseOptions);
         } else {
           panelSlot.after(browseOptions);
           browseOptions.setAttribute('popover', '');

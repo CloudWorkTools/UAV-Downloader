@@ -26,7 +26,10 @@ function run(supported) {
   }
   for (const id of ['tab-browse', 'browse-options', 'browse-options-trigger', 'browse-source-select', 'category-select', 'category-sidebar', 'uav-scene-season', 'search-hint', 'select-page-button']) element(id);
   for (const id of ['browse-source-select', 'category-select', 'uav-scene-season']) nodes.get(id).parentElement = element(id + '-label');
-  const layout = {append(item) { item.location = 'sidebar'; }};
+  const layout = {querySelector(selector) {
+    assert.equal(selector, '.browse-content');
+    return {before(item) { item.location = 'sidebar-before-results'; }};
+  }};
   nodes.get('tab-browse').querySelector = () => layout;
   nodes.get('browse-options').append = item => { item.location = 'popover'; popover.push(item); };
   const document = {documentElement: root, getElementById: id => nodes.get(id),
@@ -46,7 +49,7 @@ function run(supported) {
   media.matches = true;
   events.resize();
   assert.equal(nodes.get('tab-browse')['browse-side-options'], supported);
-  assert.equal(panel.location, supported ? 'sidebar' : 'original');
+  assert.equal(panel.location, supported ? 'sidebar-before-results' : 'original');
   assert.equal(panel.popover, !supported);
   assert.equal(panel.open, false);
   assert.equal(selected.value, 'selected');
