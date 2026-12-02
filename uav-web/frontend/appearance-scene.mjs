@@ -1,4 +1,5 @@
-import { Application, Assets, FillGradient, Graphics, Rectangle, Sprite, Texture } from './vendor/pixi.min.mjs';
+import { Application, Assets, Container, FillGradient, Graphics, Rectangle, Sprite, Texture } from './vendor/pixi.min.mjs';
+import { paintRiverSurface } from './appearance-river.mjs';
 
 const ridges = [
   {z: 19, rock: 0x283c4a, lit: 0x344c59,
@@ -184,9 +185,8 @@ function trailCenter(bank) {
   return shoreline(bank, 1) + .072 + .017 * Math.sin(bank.z * .81 + .4);
 }
 
-function paintLandscape(land, water, screen) {
+function paintLandscape(land, screen, riverGradient) {
   land.clear();
-  water.clear();
   const farBank = project(screen, 0, 0, river[0].z).y;
   land.rect(0, farBank, screen.width, screen.height - farBank).fill(0x14262b);
 
@@ -200,7 +200,7 @@ function paintLandscape(land, water, screen) {
     const edge = locate => samples.map(bank => project(screen, locate(bank), 0, bank.z));
     land.poly([...edge(first), ...edge(second).reverse()]).fill(color);
   };
-  ribbon(bank => shoreline(bank, -1), bank => shoreline(bank, 1), 0x213d47);
+  ribbon(bank => shoreline(bank, -1), bank => shoreline(bank, 1), riverGradient);
   for (const side of [-1, 1]) {
     const offset = (bank, distance) => shoreline(bank, side) + side * distance * Math.min(1, bank.half * 4);
     ribbon(bank => offset(bank, -.030), bank => offset(bank, .045 + .022 * Math.sin(bank.z * 1.20 + side)),
@@ -212,28 +212,6 @@ function paintLandscape(land, water, screen) {
   ribbon(bank => trailCenter(bank) - trailWidth(bank), bank => trailCenter(bank) + trailWidth(bank), 0x2a3b36);
 
   const detailDepths = [20, 15, 11, 7, 4, 1, -2];
-  for (let i = 1; i < detailDepths.length; i++) {
-    const far = detailDepths[i - 1];
-    const near = detailDepths[i];
-    for (let row = 1; row <= 6; row++) {
-      const depth = row / 7;
-      const z = far + (near - far) * depth;
-      const {x: center, half} = sampleRiver(z);
-      for (let col = -2; col <= 2; col++) {
-        const variation = Math.sin(row * 19 + col * 17 + i * 11);
-        const x = center + (col + variation * .25) * half * .30;
-        const a = project(screen, x - half * .10, 0, z);
-        const b = project(screen, x + half * (.08 + .08 * variation), 0, z);
-        const end = project(screen, x, 0, z - .16);
-        triangle(land, a, b, end, shade(0x2e4b55, .87 + variation * .13));
-        if ((row + col) % 3 === 0) {
-          water.moveTo(a.x, a.y).lineTo(b.x, b.y)
-            .stroke({width: i > 3 ? 1.2 : 1, color: 0x80a8b0, alpha: .34});
-        }
-      }
-    }
-  }
-
   for (let i = 2; i < detailDepths.length; i++) {
     const far = detailDepths[i - 1];
     const near = detailDepths[i];
@@ -258,6 +236,7 @@ function paintLandscape(land, water, screen) {
     }
   }
 
+  const trees = [];
   for (const z of detailDepths.slice(0, -1)) {
     const count = screen.width < 640 ? 8 : 14;
     const far = z > 11;
@@ -267,16 +246,20 @@ function paintLandscape(land, water, screen) {
         const distance = (side > 0 ? .14 : .055) + (i + variation) * .054;
         const treeZ = z - variation * 1.4;
         const treeX = shoreline(sampleRiver(treeZ), side) + side * distance;
-        if (!far && (i + (side < 0 ? 0 : 2)) % 4 === 1) {
-          const canopy = i % 3 === 1 ? 0x78634a : i % 3 === 2 ? 0x6e5149 : 0x4a6449;
-          paintBroadleaf(land, screen, treeX, treeZ, .14 + variation * .12, canopy);
+        const broadleaf = !far && (i + (side < 0 ? 0 : 2)) % 4 === 1;
+        const size = broadleaf ? .14 + variation * .12 : .11 + variation * .11;
+        const color = broadleaf ? (i % 3 === 1 ? 0x78634a : i % 3 === 2 ? 0x6e5149 : 0x4a6449)
+          : (far ? 0x244244 : 0x1a3836);
+        trees.push({x: treeX, z: treeZ, size, side, color, broadleaf});
+        if (broadleaf) {
+          paintBroadleaf(land, screen, treeX, treeZ, size, color);
         } else {
-          paintPine(land, screen, treeX, treeZ, .11 + variation * .11,
-            far ? 0x244244 : 0x1a3836, far ? 0x1d383a : 0x132c2c);
+          paintPine(land, screen, treeX, treeZ, size, color, far ? 0x1d383a : 0x132c2c);
         }
       }
     }
   }
+  return {samples, trees};
 }
 
 const carrierUrl = new URL('./elf-courier.webp', import.meta.url).href;
@@ -294,10 +277,22 @@ export async function createScene(onLost) {
     host.append(app.canvas);
     const land = new Graphics();
     const mist = new Graphics();
-    const water = new Graphics();
+    const water = new Container();
+    const waterMask = new Graphics();
+    const reflections = new Graphics();
+    const ripples = new Graphics();
+    water.addChild(reflections, ripples);
+    water.mask = waterMask;
     const leftPine = new Graphics();
     const rightPine = new Graphics();
-    app.stage.addChild(land, mist, water, leftPine, rightPine);
+    app.stage.addChild(land, waterMask, water, mist, leftPine, rightPine);
+    const riverGradient = new FillGradient({
+      colorStops: [
+        {offset: 0, color: 0x304950},
+        {offset: .55, color: 0x25434a},
+        {offset: 1, color: 0x1b343e},
+      ],
+    });
     const mistGradient = new FillGradient({
       type: 'radial',
       colorStops: [
@@ -327,8 +322,8 @@ export async function createScene(onLost) {
     const courier = new Sprite(frames[0] || Texture.EMPTY);
     courier.anchor.set(.48, .95);
     contactShadow.visible = courier.visible = false;
-    app.stage.addChildAt(contactShadow, 3);
-    app.stage.addChildAt(courier, 4);
+    app.stage.addChildAt(contactShadow, 4);
+    app.stage.addChildAt(courier, 5);
 
     let time = 0;
     let walkTime = 0;
@@ -351,8 +346,10 @@ export async function createScene(onLost) {
     function animate() {
       const width = app.screen.width;
       mist.x = width * .017 * Math.sin(time * .14);
-      water.x = width * .003 * Math.sin(time * .63);
-      water.alpha = .65 + .30 * Math.sin(time * .84);
+      reflections.x = width * .0016 * Math.sin(time * .63);
+      ripples.x = width * .0012 * Math.sin(time * .46 + .8);
+      ripples.y = app.screen.height * .0025 * Math.sin(time * .40);
+      ripples.alpha = .84 + .12 * Math.sin(time * .79);
       leftPine.rotation = Math.sin(time * .62) * .012;
       rightPine.rotation = Math.sin(time * .51 + 1.4) * .010;
       if (courier.visible) positionCourier();
@@ -361,7 +358,10 @@ export async function createScene(onLost) {
     function resize() {
       const screen = app.screen;
       const {width, height} = screen;
-      paintLandscape(land, water, screen);
+      const {samples, trees} = paintLandscape(land, screen, riverGradient);
+      const edge = side => samples.map(bank => project(screen, shoreline(bank, side) - side * bank.half * .08, 0, bank.z));
+      waterMask.clear().poly([...edge(-1), ...edge(1).reverse()]).fill(0xffffff);
+      paintRiverSurface({reflections, ripples, screen, sampleRiver, shoreline, project, trees});
       mist.clear().ellipse(width * .58, height * .49, width * .61, height * .095).fill(mistGradient);
       for (const [pine, x, z, size] of [[leftPine, -.36, .5, .34], [rightPine, .38, -.5, .46]]) {
         const base = project(screen, x, 0, z);
@@ -407,6 +407,7 @@ export async function createScene(onLost) {
         app.canvas.removeEventListener('webglcontextlost', lost);
         app.destroy({ removeView: true }, { children: true });
         mistGradient.destroy();
+        riverGradient.destroy();
         for (const frame of frames) frame.destroy();
         host.remove();
       },
