@@ -14,16 +14,23 @@ export function paintRiverSurface({reflections, ripples, screen, sampleRiver, sh
     const width = height * (tree.broadleaf ? .38 : .29);
     const bankX = project(screen, edge, 0, tree.z).x;
     const reflectedX = bankX - tree.side * Math.min(width, Math.abs(base.x - bankX) * .32);
-    const bands = 6;
+    const profile = t => {
+      const canopy = Math.max(0, (t - .18) / .82);
+      return tree.broadleaf ? Math.sin(canopy * Math.PI) ** .72 : (1 - canopy) * (t < .18 ? .08 : 1);
+    };
+    const bands = 8;
     for (let band = 0; band < bands; band++) {
-      const t = (band + .5) / bands;
-      const spread = width * (tree.broadleaf ? Math.sin(t * Math.PI) : t);
-      const drift = Math.sin(index * 7 + band * 2.3) * width * .16;
-      const x = reflectedX - tree.side * height * .28 * t + drift;
-      const y = base.y + height * t;
-      const thickness = Math.max(.7, height * .083);
-      reflections.ellipse(x, y, Math.max(.5, spread), thickness)
-        .fill({color: tree.color, alpha: .31 - .14 * t});
+      const start = band / bands;
+      const end = (band + (band % 3 === 1 ? .71 : .94)) / bands;
+      const top = start + (end - start) * .22;
+      const drift = t => reflectedX - tree.side * height * .28 * t + Math.sin(index * 7 + t * 19) * width * .17;
+      const point = (t, side, taper) => ({
+        x: drift(t) + side * Math.max(.5, width * profile(t)) * taper,
+        y: base.y + height * t,
+      });
+      reflections.poly([point(start, -1, .76), point(top, 1, 1.04),
+        point(end, 1, .82), point(end, -1, 1.11)])
+        .fill({color: tree.color, alpha: .25 - .12 * start});
     }
   }
 
