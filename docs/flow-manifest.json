@@ -2469,6 +2469,48 @@
       "reviewer": "Codex 獨立審查代理 retro_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/aebe4099ec4d5e8f90cab14025a29f42e9813923418ac6bd2fb8f7e71380ec12.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "6dfd73c3ce4238706cba9c5e9eef04389a9b8af0937ff821e9bb4abd9fdb9374",
+      "reviewer": "/root/delivery_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/6dfd73c3ce4238706cba9c5e9eef04389a9b8af0937ff821e9bb4abd9fdb9374.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "4172ff6df8fd80edf92b329dfc1d429f533e62db45ad819924f8a4f31be127cf",
+      "reviewer": "/root/delivery_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/4172ff6df8fd80edf92b329dfc1d429f533e62db45ad819924f8a4f31be127cf.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "12de27df6ccd9ad3570102017656961f21cec09e498439d5a8ce550dfec2edc3",
+      "reviewer": "/root/delivery_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/12de27df6ccd9ad3570102017656961f21cec09e498439d5a8ce550dfec2edc3.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "f0f086fbc233121d0387cb3769e5445d651610c07d1d836d100607fe40350ef3",
+      "reviewer": "/root/delivery_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/f0f086fbc233121d0387cb3769e5445d651610c07d1d836d100607fe40350ef3.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "a512ce81c0a4b15bf825a7a0e0644f6b62cadc21f4418d1791c352f568e372f5",
+      "reviewer": "/root/delivery_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/a512ce81c0a4b15bf825a7a0e0644f6b62cadc21f4418d1791c352f568e372f5.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "313a33cabacbcdf74ed0f8bc1a42dc89175f307c08e0e01ce5e0c583857f9d18",
+      "reviewer": "/root/delivery_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/313a33cabacbcdf74ed0f8bc1a42dc89175f307c08e0e01ce5e0c583857f9d18.json"
     }
   ],
   "policy_inputs": [
