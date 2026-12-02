@@ -42,6 +42,7 @@
       "tools/uav-tui/index.js",
       "tools/uav-tui/queue.js",
       "uav-web/frontend/appearance.css",
+      "uav-web/frontend/search-book.css",
       "uav-web/frontend/appearance.js",
       "uav-web/frontend/queue-chart-pixi.mjs",
       "uav-web/frontend/queue-chart-three.mjs",
@@ -163,7 +164,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "cb973bd16d5603464ca95d5dda53723d"
+      "md5": "fa6d8b52babcc9bf049eccfeb573a6ff"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -290,7 +291,7 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "447fde689b72048db63685abed745ce1"
+      "md5": "90dc744b33569c444537a5d014b806af"
     },
     {
       "path": "uav-web/frontend/appearance.js",
@@ -364,6 +365,11 @@
       "path": "uav-web/frontend/elf-courier.webp",
       "kind": "file",
       "md5": "36c6a2f0d7e766ea08e5abc73168fc2b"
+    },
+    {
+      "path": "uav-web/frontend/search-book.css",
+      "kind": "file",
+      "md5": "9efc8cda1386cced6946d09a1cfe3d74"
     }
   ],
   "features": [
@@ -538,6 +544,14 @@
         {
           "node": "UI",
           "path": "uav-web/frontend/appearance.css"
+        },
+        {
+          "node": "BOOK",
+          "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "BOOK",
+          "path": "uav-web/frontend/search-book.css"
         }
       ],
       "policy_inputs": [
