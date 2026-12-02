@@ -11,10 +11,14 @@ function run(supported) {
   const popover = [];
   const events = {};
   const root = {dataset: {ui: 'new'}};
+  const media = {matches: false, addEventListener(name, fn) { events.resize = fn; }};
   function element(id) {
     const item = {id, parentElement: null, hidden: false,
       before(slot) { slot.element = this; original.push(this); },
-      matches() { return false; },
+      matches() { return this.open || false; },
+      hidePopover() { this.open = false; },
+      setAttribute(name) { this[name] = true; },
+      removeAttribute(name) { this[name] = false; },
       classList: {toggle(name, enabled) { item[name] = enabled; }}
     };
     nodes.set(id, item);
@@ -22,21 +26,44 @@ function run(supported) {
   }
   for (const id of ['tab-browse', 'browse-options', 'browse-options-trigger', 'browse-source-select', 'category-select', 'category-sidebar', 'uav-scene-season', 'search-hint', 'select-page-button']) element(id);
   for (const id of ['browse-source-select', 'category-select', 'uav-scene-season']) nodes.get(id).parentElement = element(id + '-label');
+  const layout = {append(item) { item.location = 'sidebar'; }};
+  nodes.get('tab-browse').querySelector = () => layout;
   nodes.get('browse-options').append = item => { item.location = 'popover'; popover.push(item); };
   const document = {documentElement: root, getElementById: id => nodes.get(id),
     createComment: () => ({after(item) { item.location = 'original'; }}),
     addEventListener: (name, fn) => { events[name] = fn; }};
-  const window = {addEventListener: (name, fn) => { if (name === 'DOMContentLoaded') fn(); }};
+  const window = {matchMedia: () => media, addEventListener: (name, fn) => { if (name === 'DOMContentLoaded') fn(); }};
   function HTMLElement() {}
   if (supported) HTMLElement.prototype.popover = null;
   vm.runInNewContext(html.slice(start, end), {document, window, HTMLElement});
   assert.equal(nodes.get('tab-browse')['browse-compact'], supported);
   assert.equal(nodes.get('browse-options-trigger').hidden, !supported);
   assert.equal(popover.length, supported ? 6 : 0);
+  const panel = nodes.get('browse-options');
+  const selected = nodes.get('category-select');
+  selected.value = 'selected';
+  panel.open = supported;
+  media.matches = true;
+  events.resize();
+  assert.equal(nodes.get('tab-browse')['browse-side-options'], supported);
+  assert.equal(panel.location, supported ? 'sidebar' : 'original');
+  assert.equal(panel.popover, !supported);
+  assert.equal(panel.open, false);
+  assert.equal(selected.value, 'selected');
+  media.matches = false;
+  events.resize();
+  assert.equal(panel.location, 'original');
+  assert.equal(panel.popover, true);
+  assert.equal(nodes.get('browse-options-trigger').hidden, !supported);
+  media.matches = true;
+  events.resize();
   root.dataset.ui = 'classic';
   events['uav:appearance']();
   assert(original.every(item => item.location === 'original'));
   assert(nodes.get('browse-options-trigger').hidden);
+  assert.equal(panel.location, 'original');
+  assert.equal(panel.popover, true);
+  assert.equal(selected.value, 'selected');
   root.dataset.ui = 'new';
   events['uav:appearance']();
   assert.equal(nodes.get('tab-browse')['browse-compact'], supported);

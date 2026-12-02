@@ -2004,6 +2004,10 @@
       const browseTab = document.getElementById('tab-browse');
       const browseOptions = document.getElementById('browse-options');
       const browseOptionsTrigger = document.getElementById('browse-options-trigger');
+      const browseLayout = browseTab.querySelector('.browse-layout');
+      const panelSlot = document.createComment('browse options panel');
+      browseOptions.before(panelSlot);
+      const wideBrowse = window.matchMedia('(min-width: 1200px)');
       const optionElements = [
         document.getElementById('browse-source-select').parentElement,
         document.getElementById('category-select').parentElement,
@@ -2019,15 +2023,25 @@
       });
       function syncBrowseOptions() {
         const compact = document.documentElement.dataset.ui === 'new' && 'popover' in HTMLElement.prototype;
-        if (!compact && 'popover' in HTMLElement.prototype && browseOptions.matches(':popover-open')) browseOptions.hidePopover();
+        const sideOptions = compact && wideBrowse.matches;
+        if ((!compact || sideOptions) && 'popover' in HTMLElement.prototype && browseOptions.matches(':popover-open')) browseOptions.hidePopover();
+        if (sideOptions) {
+          browseOptions.removeAttribute('popover');
+          browseLayout.append(browseOptions);
+        } else {
+          panelSlot.after(browseOptions);
+          browseOptions.setAttribute('popover', '');
+        }
         optionElements.forEach((element, index) => {
           if (compact) browseOptions.append(element);
           else optionSlots[index].after(element);
         });
         browseTab.classList.toggle('browse-compact', compact);
-        browseOptionsTrigger.hidden = !compact;
+        browseTab.classList.toggle('browse-side-options', sideOptions);
+        browseOptionsTrigger.hidden = !compact || sideOptions;
       }
       document.addEventListener('uav:appearance', syncBrowseOptions);
+      wideBrowse.addEventListener('change', syncBrowseOptions);
       syncBrowseOptions();
     });
 
