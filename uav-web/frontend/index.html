@@ -1326,11 +1326,10 @@
       const book = document.getElementById('search-book');
       const focusVersion = browseFocusVersion;
       const requestId = ++browseRequestId;
-      const grid = document.getElementById('video-grid');
+      const previousGrid = document.getElementById('video-grid');
+      previousGrid.replaceWith(previousGrid.cloneNode(false));
       const loader = document.getElementById('browse-loading');
       let shownVideos = [];
-      grid.scrollTop = 0;
-      grid.innerHTML = '';
       selection.setVisible([]);
       browseLoading = true;
       if (currentSearchQuery) {
@@ -1369,9 +1368,8 @@
           }
           if (res.pending) {
             if (res.videos?.length) {
-              renderVideos(res.videos);
-              if (!shownVideos.length) grid.scrollTop = 0;
               shownVideos = res.videos;
+              renderVideos(shownVideos);
             }
             document.getElementById('search-warning').textContent = res.warning || '';
             document.getElementById('page-indicator').textContent = `第 ${currentPage} 頁`;
@@ -1387,7 +1385,6 @@
         document.getElementById('cancel-search-button').classList.add('hidden');
         loader.classList.add('hidden');
         renderVideos(res.videos || []);
-        if (!shownVideos.length) grid.scrollTop = 0;
         if (turn && !reachedEnd && document.documentElement.dataset.ui === 'new') {
           book.removeAttribute('data-turn');
           void book.offsetWidth;

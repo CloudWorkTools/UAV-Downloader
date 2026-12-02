@@ -5,7 +5,7 @@ const html = fs.readFileSync('uav-web/frontend/index.html', 'utf8');
 const elements = new Map();
 const cards = [];
 const element = id => {
-  if (!elements.has(id)) elements.set(id, {value: '', innerHTML: '', textContent: '', options: [], get selectedOptions() {return this.options.filter(option => option.value === this.value);}, attributes: {}, turns: [], classList: {add() {}, remove() {}, toggle() {}, contains() { return false; }}, setAttribute(name, value) { this.attributes[name] = value; if (name === 'data-turn') this.turns.push(value); }, removeAttribute(name) { delete this.attributes[name]; }, focus() {}, scrollIntoView() {}, appendChild(child) { if (id === 'video-grid') cards.push(child); if (id === 'category-select') this.options.push(child); }});
+  if (!elements.has(id)) elements.set(id, {value: '', innerHTML: '', textContent: '', options: [], get selectedOptions() {return this.options.filter(option => option.value === this.value);}, attributes: {}, turns: [], classList: {add() {}, remove() {}, toggle() {}, contains() { return false; }}, setAttribute(name, value) { this.attributes[name] = value; if (name === 'data-turn') this.turns.push(value); }, removeAttribute(name) { delete this.attributes[name]; }, cloneNode() { return this; }, replaceWith() {}, focus() {}, scrollIntoView() {}, appendChild(child) { if (id === 'video-grid') cards.push(child); if (id === 'category-select') this.options.push(child); }});
   return elements.get(id);
 };
 const pending = [];
