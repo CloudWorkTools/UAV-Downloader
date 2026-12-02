@@ -342,15 +342,15 @@
       "path": "uav-web/frontend/appearance-scene.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "1a64534f9b2b6d8189f3a17886e4acd5",
-      "semantic_hash": "6a3d8d2ab4d326d02b7d0ecebea0d2002db66a498e01e3d8c834f0435ec2b501"
+      "md5": "6d7e657fd3e1f84a51251dc7a5e6da25",
+      "semantic_hash": "fe06eb43a159cdbee152c8633910b4b452524c6064751952742d02bf6b87e2e6"
     },
     {
       "path": "uav-web/frontend/appearance-river.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "abbb62fde235159157fd00630264013f",
-      "semantic_hash": "ec036a32dddf6b0c84445b17e7e7d1b482b37a95ab4cb647318957f43be09d3d"
+      "md5": "da23aaf1394a5a6c015b57cd9a66007f",
+      "semantic_hash": "ac171fb14c84652ab6b53f5978e26f59e37871d5793866e972d8f0178207250e"
     },
     {
       "path": "uav-web/frontend/elf-courier.webp",
