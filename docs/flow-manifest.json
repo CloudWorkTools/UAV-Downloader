@@ -166,7 +166,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "9051d8cd1a5a7cbd64306356fbc07472"
+      "md5": "a7ba7537be576c609b32de0e7a7ab906"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -371,7 +371,7 @@
     {
       "path": "uav-web/frontend/search-book.css",
       "kind": "file",
-      "md5": "6f431eecedeb5f099fceb464b9e8d91d"
+      "md5": "1dc8387d7092af133dd1acd54d59f700"
     },
     {
       "path": "uav-web/frontend/book-paper.webp",

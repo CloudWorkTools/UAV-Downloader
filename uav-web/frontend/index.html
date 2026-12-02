@@ -1451,8 +1451,8 @@
             <div class="video-details mt-2 text-xs text-gray-400">
               <span>${escape(v.date || currentSite)}</span>
               <div class="video-actions flex flex-wrap gap-1.5">
-                ${pageUrl ? `<a href="${pageUrl}" target="_blank" rel="noopener noreferrer" title="在新分頁開啟原始影片頁面" class="px-2 bg-[#282832] hover:bg-brand-600 hover:text-white rounded-lg border border-[#3e3e4e] transition text-gray-200">開啟原頁 ↗</a>` : ''}
-                <button data-url="${url}" onclick="startSingleDownload(this.dataset.url)" class="px-2 bg-[#282832] hover:bg-brand-600 hover:text-white rounded-lg border border-[#3e3e4e] transition text-gray-200">立即下載</button>
+                ${pageUrl ? `<a href="${pageUrl}" target="_blank" rel="noopener noreferrer" title="在新分頁開啟原始影片頁面" aria-label="開啟原頁" class="px-2 bg-[#282832] hover:bg-brand-600 hover:text-white rounded-lg border border-[#3e3e4e] transition text-gray-200"><span class="video-action-label">開啟原頁 ↗</span><span class="video-action-short" aria-hidden="true">原頁 ↗</span></a>` : ''}
+                <button data-url="${url}" onclick="startSingleDownload(this.dataset.url)" aria-label="立即下載" class="px-2 bg-[#282832] hover:bg-brand-600 hover:text-white rounded-lg border border-[#3e3e4e] transition text-gray-200"><span class="video-action-label">立即下載</span><span class="video-action-short" aria-hidden="true">下載</span></button>
               </div>
             </div>
           </div>
