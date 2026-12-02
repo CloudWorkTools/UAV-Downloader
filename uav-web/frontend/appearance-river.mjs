@@ -6,7 +6,7 @@ export function paintRiverSurface({reflections, ripples, screen, sampleRiver, sh
   for (const [index, tree] of trees.entries()) {
     const bank = sampleRiver(tree.z);
     const edge = shoreline(bank, tree.side);
-    if (Math.abs(tree.x - edge) > .15 || (mobile && index % 2)) continue;
+    if (Math.abs(tree.x - edge) > (tree.broadleaf ? .21 : .15) || (mobile && index % 2)) continue;
     const base = project(screen, tree.x, 0, tree.z);
     const tip = project(screen, tree.x, tree.size, tree.z);
     const height = (base.y - tip.y) * .79;
@@ -34,12 +34,12 @@ export function paintRiverSurface({reflections, ripples, screen, sampleRiver, sh
     const offset = Math.sin(i * 12.7) * .65;
     const x = bank.x + bank.half * offset;
     const center = project(screen, x, 0, z);
-    const edge = project(screen, x + bank.half * (.12 + .08 * (i % 3)), 0, z);
+    const edge = project(screen, x + bank.half * (.08 + .068 * (i % 3)), 0, z);
     const width = Math.abs(edge.x - center.x);
     const rise = Math.max(.5, width * .09);
     ripples.moveTo(center.x - width, center.y)
       .quadraticCurveTo(center.x - width * .15, center.y - rise, center.x + width, center.y + rise * .2)
-      .stroke({width: Math.max(.65, width * .04), color: 0x8baeb0, alpha: .21, cap: 'round'});
+      .stroke({width: Math.max(.65, width * .029), color: 0x8baeb0, alpha: .19, cap: 'round'});
     if (i % 7 === 0) {
       ripples.moveTo(center.x - width * .55, center.y + rise * 1.4)
         .quadraticCurveTo(center.x, center.y + rise * 2.3, center.x + width * .45, center.y + rise * 1.5)
