@@ -1,0 +1,18 @@
+{
+  "candidate": "f8a005f469a3c40add13a6b888dbd8972714017d",
+  "base": "944df86f44ce316a7ed5943d23663cb960a28b19",
+  "reviewer": "\u7368\u7acb\u6d41\u7a0b\u8207\u5dee\u7570\u5be9\u67e5\u4ee3\u7406",
+  "feature": "download.execute",
+  "fingerprint": "0420e5940a3c209c91d9a4006d91101dc0afa4b24aab2caddc51d1a1e877cf98",
+  "verdict": "pass",
+  "findings": [],
+  "newly_read_paths": [],
+  "reused_evidence": [
+    "\u524d\u8f2a download.execute \u6d41\u7a0b\u8207\u539f\u6709\u4f47\u5217\u9078\u55ae\u5be9\u67e5",
+    "download.batch \u7684\u5171\u7528\u7a0b\u5f0f\u5dee\u7570\u3001\u5019\u9078\u78ba\u8a8d\u8207\u5b8c\u6574\u9a57\u6536"
+  ],
+  "additional_reads": [
+    "390\u00d7844 \u5be6\u6e2c\u5f9e\u5df2\u5c55\u958b\u7684\u65b0\u7248\u700f\u89bd\u9078\u55ae\u5207\u5230\u4e0b\u8f09\u4f47\u5217\u3002\u539f\u9078\u55ae\u95dc\u9589\uff0c\u4eba\u50cf\u5728\u53f3\u7de3 374px\u3001\u4e0b\u7de3 828px \u958b\u5408\uff0c\u7a7a\u4f47\u5217\u4ecd\u986f\u793a\u65b0\u589e\u7db2\u5740\u8207\u4f47\u5217\u6574\u7406\u3002Escape \u53ef\u95dc\u9589\u4e26\u56de\u7126\uff0c\u65b0\u589e\u7db2\u5740\u53ef\u958b\u555f\u5feb\u901f\u4e0b\u8f09\u5c0d\u8a71\u6846\u3002"
+  ],
+  "token_usage": "unavailable"
+}
