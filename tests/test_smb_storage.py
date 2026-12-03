@@ -713,7 +713,7 @@ def test_smb_remux_preserves_audio_packets_with_overlapping_timestamps(smb, samp
 
 
 @pytest.mark.parametrize('phase', ['packets', 'faststart'])
-def test_smb_remux_cancellation_preserves_segments(smb, monkeypatch, phase):
+def test_smb_remux_cancellation_can_resume_from_merged_source(smb, monkeypatch, phase):
     ffmpeg = shutil.which('ffmpeg')
     if not ffmpeg:
         pytest.skip('ffmpeg not installed')
@@ -758,8 +758,18 @@ def test_smb_remux_cancellation_preserves_segments(smb, monkeypatch, phase):
     assert job._cancel_job
     assert not reads_after_cancel
     assert not (smb.folder / 'cancelled.mp4').exists()
-    assert (smb.folder / 'segments' / '000000.mp4').read_bytes() == media
-    assert not list(smb.folder.glob('uav-remux-*'))
+    segments = smb.folder / 'segments'
+    assert [path.read_bytes() for path in segments.rglob('*') if path.is_file()] == [media]
+
+    monkeypatch.setattr(smb.backend, 'open', original_open)
+    monkeypatch.setattr(smb.backend, 'remux_to_mp4', original_remux)
+    job._cancel_job = False
+    job.download_cover = False
+    monkeypatch.setattr(job, '_create_m3u8', lambda: pytest.fail('重新封裝不需重抓清單'))
+    assert job.start_download()
+    assert not segments.exists()
+    subprocess.run([ffmpeg, '-v', 'error', '-i', str(smb.folder / 'cancelled.mp4'),
+                    '-f', 'null', '-'], check=True)
 
 
 def test_smb_remux_failure_includes_the_native_ffmpeg_reason(smb):

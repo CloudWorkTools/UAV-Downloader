@@ -1553,6 +1553,27 @@ def test_force_merge_restored_task_uses_only_saved_segments(manager, monkeypatch
     create_site.assert_not_called()
 
 
+def test_force_merge_restored_task_with_merged_source(manager, tmp_path, hls_segments):
+    manager._state_path = tmp_path / 'tasks.json'
+    task = manager.add_task('https://missav.ai/mimk-290')
+    task.files = tm.DownloadFiles(task.dest, task.task_id)
+    task.status, task.name = 'failed', 'MIMK-290'
+    task.downloaded_segments = task.total_segments = 1
+    merged = Path(task.files.workdir) / 'segments' / '.uav-remux' / 'merged.ts'
+    merged.parent.mkdir(parents=True)
+    merged.write_bytes(hls_segments[0])
+    manager._save_tasks()
+
+    restored = tm.TaskManager(state_path=manager._state_path)
+    assert restored.force_merge_tasks([task.task_id])['accepted'] == [task.task_id]
+    task = restored.get_task(task.task_id)
+    restored._run_task_with_retries(task)
+
+    assert task.status == 'completed', task.error
+    assert_partial_video(Path(task.dest) / task.force_merged_file, 10)
+    assert merged.read_bytes() == hls_segments[0]
+
+
 def test_force_merge_waits_for_inflight_segment_before_export(manager, monkeypatch, hls_segments):
     import threading
 
@@ -1978,11 +1999,40 @@ def test_staging_estimates_segments_even_when_cleanup_forbidden(manager, monkeyp
     else:
         task.force_merged_file = 'output.mp4'
     monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=20 * 1024**3, free=5_000_000_000))
-    monkeypatch.setattr(manager, '_workspace_bytes', lambda *args, **kwargs: 2_500_000_000)
+    monkeypatch.setattr(manager, '_workspace_bytes',
+                        lambda *args, **kwargs: 5_000_000_000 if kwargs.get("segments_only") else 0)
     assert not manager._staging_admit(task)
     with pytest.raises(ValueError):
         manager.clear_staging(task.task_id)
     assert fragment.read_bytes() == b'fragment'
+
+
+def test_staging_admits_merged_source_with_space_for_one_output(manager, monkeypatch, tmp_path):
+    staging = tmp_path / 'staging'
+    staging.mkdir()
+    task = manager.add_task('https://missav.ai/mimk-807', staging_dir=str(staging))
+    task.files = tm.DownloadFiles(task.dest, task.task_id, str(staging))
+    task.downloaded_segments = task.total_segments = 1
+    merged = Path(task.files.workdir) / 'segments' / '.uav-remux' / 'merged.ts'
+    merged.parent.mkdir(parents=True)
+    with merged.open('wb') as output:
+        output.truncate(1_000_000_000)
+    capacity = SimpleNamespace(total=4_000_000_000, free=1_500_000_000)
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: capacity)
+
+    assert manager._staging_complete(task)
+    assert manager._staging_admit(task)
+    with tm._StagingGuard(task.files.workdir).write(0):
+        pass
+
+    capacity.free = 500_000_000
+    assert not manager._staging_admit(task)
+    with (merged.parent / "out.mp4").open("wb") as output:
+        output.truncate(1_000_000_000)
+    assert manager._staging_admit(task)
+    with pytest.raises(tm._StagingCapacityError):
+        with tm._StagingGuard(task.files.workdir).write(0):
+            pass
 
 
 def test_staging_missing_directory_uses_existing_ancestor_without_creating_it(manager, monkeypatch, tmp_path):
@@ -2082,7 +2132,7 @@ def test_staging_guard_reserves_merge_space_and_preserves_existing_segments(monk
     segments.mkdir()
     first = segments / '000000.mp4'
     first.write_bytes(b'a' * 4)
-    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=20, free=14))
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=20, free=8))
     guard = tm._StagingGuard(str(tmp_path), margin=1)
     with guard.write(1):
         (segments / '000001.mp4').write_bytes(b'b')
@@ -2094,18 +2144,18 @@ def test_staging_guard_reserves_merge_space_and_preserves_existing_segments(monk
     assert (segments / '000001.mp4').read_bytes() == b'b'
 
 
-def test_staging_guard_four_gb_fits_and_unknown_large_stops(monkeypatch, tmp_path):
+def test_staging_guard_six_gb_fits_and_unknown_large_stops(monkeypatch, tmp_path):
     disk = SimpleNamespace(total=12_570_000_000, free=12_570_000_000)
     monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: disk)
     guard = tm._StagingGuard(str(tmp_path))
-    for _ in range(4):
+    for _ in range(6):
         with guard.write(1_000_000_000):
             disk.free -= 1_000_000_000
-    assert guard.segments == 4_000_000_000
+    assert guard.segments == 6_000_000_000
     with pytest.raises(tm.StorageWriteError) as error:
         with guard.write(1_000_000_000):
             pytest.fail('must preserve the completed fragments')
-    assert guard.segments == 4_000_000_000
+    assert guard.segments == 6_000_000_000
     assert '總容量不足' in error.value.cause.strerror
     assert 'GB' in error.value.cause.strerror
 
