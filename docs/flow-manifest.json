@@ -55,7 +55,8 @@
       "uav-web/frontend/appearance-river.mjs",
       "uav-web/frontend/elf-courier.webp",
       "uav-web/frontend/book-paper.webp",
-      "uav-web/frontend/book-cloth.webp"
+      "uav-web/frontend/book-cloth.webp",
+      "uav-web/frontend/book-turn.wav"
     ],
     "exclude": {}
   },
@@ -299,8 +300,8 @@
       "path": "uav-web/frontend/appearance.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "79b89db97a910cfe68a163a308389c85",
-      "semantic_hash": "3936f9ee7338c09fc36eed569e6e5f2bdb0e6ba8f555f2fb318fdecae4d9af3c"
+      "md5": "63569f6507797ef86d4c51c3a64b244c",
+      "semantic_hash": "fb01178040692149c9fb1208526e5da61b9ba231ed260a15a91fb3be6ddb007b"
     },
     {
       "path": "uav-web/frontend/queue-chart-pixi.mjs",
@@ -371,7 +372,7 @@
     {
       "path": "uav-web/frontend/search-book.css",
       "kind": "file",
-      "md5": "555373fd799fd2f2b65bceba1459e926"
+      "md5": "d598c98e766fbfcec0c238ad557cfc3c"
     },
     {
       "path": "uav-web/frontend/book-paper.webp",
@@ -382,6 +383,11 @@
       "path": "uav-web/frontend/book-cloth.webp",
       "kind": "file",
       "md5": "0a3a482f0e2c5c16df2456378c94d891"
+    },
+    {
+      "path": "uav-web/frontend/book-turn.wav",
+      "kind": "file",
+      "md5": "926c87aa957b2995e8c41c00baa3da4b"
     }
   ],
   "features": [
@@ -572,6 +578,10 @@
         {
           "node": "BOOK",
           "path": "uav-web/frontend/book-cloth.webp"
+        },
+        {
+          "node": "BOOK",
+          "path": "uav-web/frontend/book-turn.wav"
         }
       ],
       "policy_inputs": [

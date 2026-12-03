@@ -133,6 +133,7 @@ html[data-ui="new"] #search-book :is(.search-book-leaf, .search-book-shadow) {
   transform-origin: left center;
 }
 html[data-ui="new"] #search-book .search-book-leaf {
+  mask-image: linear-gradient(105deg, #000 6%, #000e 37%, #0009 73%, #0003 100%);
   border-radius: 2px 9% 15% 3px / 2px 4% 8% 3px;
   background:
     linear-gradient(90deg, #705039a0, #ead4aa24 25%, #b18b5d38 75%, #6b472b99),
@@ -177,12 +178,14 @@ html[data-ui="new"] #search-book .search-book-shadow {
 }
 @keyframes book-turn-left {
   0% { opacity: 0; transform: perspective(1400px) rotateY(0) skewY(0); }
-  14%, 74% { opacity: .95; }
-  100% { opacity: 0; transform: perspective(1400px) rotateY(88deg) skewY(-5deg); }
+  18% { opacity: .78; transform: perspective(1400px) rotateY(13deg) skewY(-8deg); }
+  46% { opacity: .9; transform: perspective(1400px) rotateY(45deg) skewY(-13deg); }
+  78% { opacity: .65; transform: perspective(1400px) rotateY(76deg) skewY(-3deg); }
+  100% { opacity: 0; transform: perspective(1400px) rotateY(88deg) skewY(0); }
 }
 @keyframes book-turn-shadow {
   0% { opacity: 0; transform: scaleX(1); }
-  35%, 70% { opacity: .75; }
+  35%, 70% { opacity: .42; }
   100% { opacity: 0; transform: scaleX(.02); }
 }
 
