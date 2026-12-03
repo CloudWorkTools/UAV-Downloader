@@ -439,8 +439,8 @@ class SiteSupJav(M3U8Crawler):
             print("檔案已存在!!", flush=True)
             return True
         out = self._get_video_savename()
-        part = out + '.part'
         resume = getattr(self, '_resume_direct_partial', False)
+        part = os.path.join(os.path.dirname(self._direct_resume_path()), 'video.part') if resume else out + '.part'
         if not resume or not storage_fs(part).isfile(self._direct_resume_path()):
             self._safe_remove(part)
         ref = self._direct_referer or self.direct_default_referer

@@ -43,6 +43,18 @@ class _StagingCapacityError(StorageWriteError):
         self.intrinsic = intrinsic
 
 
+@contextmanager
+def _staging_setup(directory):
+    try:
+        yield
+    except StorageWriteError:
+        raise
+    except OSError as exc:
+        if not directory or exc.errno != errno.ENOSPC:
+            raise
+        raise StorageWriteError(directory, exc) from exc
+
+
 class _StagingGuard:
     def __init__(self, workspace, margin=_STAGING_MERGE_MARGIN):
         self.workspace = workspace
@@ -1500,7 +1512,8 @@ class TaskManager:
             task.set_phase('測試實際下載目的地')
             probe_destination(task.dest)
             if task.staging_dir:
-                probe_destination(task.staging_dir)
+                with _staging_setup(task.staging_dir):
+                    probe_destination(task.staging_dir)
 
             if task.folder_policy != "overwrite" and not (task.files and task.files.published) and existing_video(task.dest, task.url):
                 task.error = "儲存目錄已有相同番號的影片，已略過"
@@ -1532,7 +1545,8 @@ class TaskManager:
                 if filesystem.islink(task.files.workdir):
                     raise ValueError('任務暫存目錄不可使用符號連結')
             if not task.files or not task.files.filesystem.isdir(task.files.workdir):
-                task.files = DownloadFiles(task.dest, task.task_id, task.staging_dir)
+                with _staging_setup(task.staging_dir):
+                    task.files = DownloadFiles(task.dest, task.task_id, task.staging_dir)
                 task.cleanup_unverified = False
                 task.progress = 0
                 task.downloaded_segments = 0

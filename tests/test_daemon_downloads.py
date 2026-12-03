@@ -2090,6 +2090,34 @@ def test_staging_fallback_waits_if_both_destinations_are_temporarily_full(manage
     assert not manager._staging_admit(task)
 
 
+def test_staging_fallback_when_staging_fills_before_the_workspace_exists(manager, monkeypatch, tmp_path):
+    import errno
+
+    staging = tmp_path / 'staging'
+    task = manager.add_task('https://missav.ai/mimk-806', staging_dir=str(staging))
+    probe = tm.probe_destination
+
+    def probe_staging(path):
+        if path == str(staging):
+            raise OSError(errno.ENOSPC, 'staging full')
+        return probe(path)
+
+    def download(job):
+        assert Path(job.dest_folder()).parent == Path(task.dest)
+        Path(job.dest_folder(), 'MIMK-290.mp4').write_bytes(b'finished')
+        return True
+
+    monkeypatch.setattr(tm, 'probe_destination', probe_staging)
+    monkeypatch.setattr(manager, '_destination_has_staging_space', lambda task, needed: True)
+    monkeypatch.setattr(tm.M3U8Sites, 'CreateSite', lambda url, savepath, **kw: job_at(savepath, download))
+    manager._run_task_with_retries(task)
+
+    assert task.status == 'completed'
+    assert task.staging_fallback
+    assert Path(task.dest, 'MIMK-290.mp4').read_bytes() == b'finished'
+    assert not staging.exists()
+
+
 def test_staging_fallback_resumes_supjav_direct_video_at_saved_byte(manager, monkeypatch, tmp_path):
     from contextlib import contextmanager
     from uav_downloader.sites import supjav
@@ -2115,7 +2143,7 @@ def test_staging_fallback_resumes_supjav_direct_video_at_saved_byte(manager, mon
         crawler = supjav.SiteSupJav.__new__(supjav.SiteSupJav)
         crawler._cancel_job = False
         crawler._dest_folder = savepath
-        crawler._targetName = 'direct-video'
+        crawler._targetName = 'direct' if Path(savepath).parent == staging else 'direct-video'
         crawler._m3u8url = None
         crawler._direct_url = 'https://media.example.com/download'
         crawler._direct_referer = None
@@ -2140,6 +2168,7 @@ def test_staging_fallback_resumes_supjav_direct_video_at_saved_byte(manager, mon
     assert task.status == 'completed'
     assert requests == [None, f'bytes={boundary}-']
     assert (Path(task.dest) / 'direct-video.mp4').read_bytes() == payload
+    assert [item.name for item in Path(task.dest).iterdir()] == ['direct-video.mp4']
     assert not list(staging.iterdir())
 
 
