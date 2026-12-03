@@ -3078,6 +3078,48 @@
       "reviewer": "Codex 獨立審查代理 release_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/8442498497660ace46c545b663d66df936bc930dce00b1e8c2f9e97551065289.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "5c469c5aa75ba5377375813d8fa627d40d595bf7b74ce599e9decba7fd9525a9",
+      "reviewer": "Codex 獨立審查代理 flow_verify（GPT-6.2 Sol medium）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/5c469c5aa75ba5377375813d8fa627d40d595bf7b74ce599e9decba7fd9525a9.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "8e583bf5b4f4d1bc57d6ac56216736e3029be57537f9241aebe3bb527b72bdb6",
+      "reviewer": "Codex 獨立審查代理 flow_verify（GPT-6.2 Sol medium）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/8e583bf5b4f4d1bc57d6ac56216736e3029be57537f9241aebe3bb527b72bdb6.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "05c42243ac0555d86feef95c97ef364b73ffdf4fed03106c3d37278479a8139a",
+      "reviewer": "Codex 獨立審查代理 flow_verify（GPT-6.2 Sol medium）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/05c42243ac0555d86feef95c97ef364b73ffdf4fed03106c3d37278479a8139a.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "d36d73de5ca1cea4303c63fbffe9711263f0980c18ffcb67975974dbdc20124e",
+      "reviewer": "Codex 獨立審查代理 flow_verify（GPT-6.2 Sol medium）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/d36d73de5ca1cea4303c63fbffe9711263f0980c18ffcb67975974dbdc20124e.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "122e8451a0ea9e3dfdfa57d523e25365532e1a6d29dfb958b8240b20276e6443",
+      "reviewer": "Codex 獨立審查代理 flow_verify（GPT-6.2 Sol medium）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/122e8451a0ea9e3dfdfa57d523e25365532e1a6d29dfb958b8240b20276e6443.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "80cf557b393e15c3fe7c8f3919aed267046e64bef512d25ec7738016b945b68c",
+      "reviewer": "Codex 獨立審查代理 flow_verify（GPT-6.2 Sol medium）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/80cf557b393e15c3fe7c8f3919aed267046e64bef512d25ec7738016b945b68c.json"
     }
   ],
   "policy_inputs": [
