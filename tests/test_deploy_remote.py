@@ -105,6 +105,7 @@ def test_remote_private_stack_keeps_its_own_secrets_and_network(monkeypatch, tmp
     assert Path(compose[compose.index('-f') + 1]).name == 'docker-compose.yml'
     assert sorted(p.name for p in secret.parent.iterdir()) == ['.env', 'docker-compose.yml']
     run = next(args for args in calls if args[:2] == ['docker', 'run'])
+    assert '--env-file' not in run
     assert run[run.index('--network') + 1] == 'uav-firecrawl'
     assert 'UAV_FIRECRAWL_URL=http://uav-firecrawl-api:3002' in run
     assert ('--mount' in run) is mount_staging
@@ -984,3 +985,68 @@ def test_artifact_zip_rejected_for_non_deployment_modes(monkeypatch, mode, tmp_p
     with pytest.raises(SystemExit) as exc:
         deploy.main()
     assert exc.value.code == 2
+
+
+def test_recycle_env_snapshot_is_used_without_exposing_token(monkeypatch, tmp_path, capsys):
+    import io
+    import os
+    from types import SimpleNamespace
+    import urllib.request
+
+    env = tmp_path / 'recycle-admin.env'
+    env.write_text('UAV_RECYCLE_ADMIN_TOKEN=test_private_token\n')
+    env.chmod(0o600)
+    calls = []
+    def run(args, **kwargs):
+        if args[:2] == ['docker', 'run']:
+            env.write_text('UAV_RECYCLE_ADMIN_TOKEN=replaced_after_validation\n')
+            descriptor = kwargs['pass_fds'][0]
+            assert args[args.index('--env-file') + 1] == f'/proc/self/fd/{descriptor}'
+            assert os.pread(descriptor, 4096, 0) == b'UAV_RECYCLE_ADMIN_TOKEN=test_private_token\n'
+        calls.append(args)
+        return SimpleNamespace(returncode=0, stdout='')
+    monkeypatch.setattr(deploy.subprocess, 'run', run)
+    monkeypatch.setattr(deploy.subprocess, 'check_output', lambda *a, **kw: '')
+    monkeypatch.setattr(urllib.request, 'build_opener', lambda *a: SimpleNamespace(
+        open=lambda *a, **kw: io.BytesIO(b'{"status":"ok"}')))
+    monkeypatch.setattr(sys, 'argv', ['installer', str(tmp_path), 'app:test', '192.0.2.10', '8080', ''])
+    exec(deploy.REMOTE_INSTALL, {})
+    assert any(args[:2] == ['docker', 'run'] for args in calls)
+    assert all('test_private_token' not in str(args) for args in calls)
+    assert 'test_private_token' not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize('kind', ['symlink', 'permissions', 'owner', 'directory', 'fifo', 'empty', 'extra', 'duplicate', 'invalid'])
+def test_recycle_env_invalid_stops_before_service_changes(monkeypatch, tmp_path, kind, capsys):
+    import os
+    from types import SimpleNamespace
+
+    env = tmp_path / 'recycle-admin.env'
+    if kind == 'directory':
+        env.mkdir()
+    elif kind == 'fifo':
+        os.mkfifo(env, 0o600)
+    elif kind == 'symlink':
+        target = tmp_path / 'target'
+        target.write_text('UAV_RECYCLE_ADMIN_TOKEN=test_private_token\n')
+        target.chmod(0o600)
+        env.symlink_to(target)
+    else:
+        values = {'permissions': 'UAV_RECYCLE_ADMIN_TOKEN=test_private_token\n',
+                  'owner': 'UAV_RECYCLE_ADMIN_TOKEN=test_private_token\n',
+                  'empty': 'UAV_RECYCLE_ADMIN_TOKEN=\n',
+                  'extra': 'UAV_RECYCLE_ADMIN_TOKEN=test_private_token\nEXTRA=value\n',
+                  'duplicate': 'UAV_RECYCLE_ADMIN_TOKEN=test_private_token\nUAV_RECYCLE_ADMIN_TOKEN=other\n',
+                  'invalid': 'UAV_RECYCLE_ADMIN_TOKEN=invalid value\n'}
+        env.write_text(values[kind])
+        env.chmod(0o644 if kind == 'permissions' else 0o600)
+    if kind == 'owner':
+        monkeypatch.setattr(os, 'geteuid', lambda: -1)
+    calls = []
+    monkeypatch.setattr(deploy.subprocess, 'run', lambda args, **kwargs: calls.append(args) or SimpleNamespace(returncode=0))
+    monkeypatch.setattr(deploy.subprocess, 'check_output', lambda *args, **kwargs: '')
+    monkeypatch.setattr(sys, 'argv', ['installer', str(tmp_path), 'app:test', '192.0.2.10', '8080', ''])
+    with pytest.raises((ValueError, OSError)):
+        exec(deploy.REMOTE_INSTALL, {})
+    assert not any(args[:2] in (['docker', 'run'], ['docker', 'stop'], ['docker', 'rename']) for args in calls)
+    assert 'test_private_token' not in capsys.readouterr().out

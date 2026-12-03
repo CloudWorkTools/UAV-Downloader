@@ -109,13 +109,30 @@ except Exception as exc:
 '''
 
 REMOTE_INSTALL = r'''
-import base64, json, pathlib, secrets, subprocess, sys, time, urllib.request
+import base64, json, os, pathlib, re, secrets, stat, subprocess, sys, tempfile, time, urllib.request
 root, image, host, port, bundle = sys.argv[1:6]
 assets = json.loads(sys.argv[8]) if len(sys.argv) > 8 else {}
 install_firecrawl = len(sys.argv) < 7 or sys.argv[6] == '1'
 staging_dir = sys.argv[7] if len(sys.argv) > 7 else ''
 root = pathlib.Path(root)
 name = 'uav-downloader'
+recycle_env = None
+try:
+    descriptor = os.open(root / 'recycle-admin.env', os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+except FileNotFoundError:
+    pass
+else:
+    with os.fdopen(descriptor, 'rb') as source:
+        info = os.fstat(source.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o077:
+            raise ValueError('Invalid recycle admin env file ownership or permissions')
+        content = source.read(4097)
+        if not re.fullmatch(rb'UAV_RECYCLE_ADMIN_TOKEN=[A-Za-z0-9_-]{1,512}\n?', content):
+            raise ValueError('Invalid recycle admin env file contents')
+        recycle_env = tempfile.TemporaryFile()
+        recycle_env.write(content)
+        recycle_env.flush()
+        recycle_env.seek(0)
 def docker(*args, **kwargs):
     return subprocess.run(['docker', *args], check=True, **kwargs)
 mount_args = []
@@ -163,7 +180,11 @@ try:
            '-p', f'{host}:{port}:8080', '-e', 'TZ=Asia/Taipei',
            '-e', 'APPDATA=/appdata',
            '-v', f'{root}/config:/config', '-v', f'{root}/downloads:/downloads',
-           '-v', f'{root}/appdata:/appdata', *mount_args, *network_args, image)
+           '-v', f'{root}/appdata:/appdata', *mount_args, *network_args,
+           *(['--env-file', f'/proc/self/fd/{recycle_env.fileno()}'] if recycle_env else []), image,
+           **({'pass_fds': (recycle_env.fileno(),)} if recycle_env else {}))
+    if recycle_env:
+        recycle_env.close()
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     for _ in range(60):
         try:
