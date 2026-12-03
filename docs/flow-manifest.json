@@ -300,8 +300,8 @@
       "path": "uav-web/frontend/appearance.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "63569f6507797ef86d4c51c3a64b244c",
-      "semantic_hash": "fb01178040692149c9fb1208526e5da61b9ba231ed260a15a91fb3be6ddb007b"
+      "md5": "dd5bd7cab1e8fee4603ee7f095d8f8e0",
+      "semantic_hash": "ee37bc4a7e7126fe0a0c3b6661cb098198de498dc2e5e1f237d88113c68231e5"
     },
     {
       "path": "uav-web/frontend/queue-chart-pixi.mjs",

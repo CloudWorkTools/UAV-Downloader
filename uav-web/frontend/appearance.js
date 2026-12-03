@@ -59,6 +59,15 @@
         playing = source;
       }).catch(() => {});
     }).observe(book, {attributeFilter: ['data-turn']});
+    const stopWhenInactive = () => {
+      if (isNewBrowse()) return;
+      prepared = undefined;
+      playing?.stop();
+      playing = undefined;
+    };
+    new MutationObserver(stopWhenInactive).observe(document.body, {attributeFilter: ['data-current-tab']});
+    document.addEventListener('uav:appearance', stopWhenInactive);
+    document.addEventListener('visibilitychange', stopWhenInactive);
   }
 
   document.addEventListener('DOMContentLoaded', () => {
