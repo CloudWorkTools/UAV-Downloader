@@ -86,6 +86,48 @@ def test_virtual_paths_never_fall_back_to_local_disk():
     assert not Path(path).exists()
 
 
+def test_staging_fallback_copies_to_nas_and_resumes_without_a_local_upload_copy(smb, monkeypatch, tmp_path):
+    from uav_downloader.core.history import DownloadHistoryManager
+    from uav_downloader.daemon import task_manager as tm
+
+    settings = dict(smb.settings, mode='upload')
+    monkeypatch.setattr(nas, 'load_settings', lambda **kwargs: settings)
+    history = DownloadHistoryManager(tmp_path / 'history.json')
+    monkeypatch.setattr(tm, 'get_history_manager', lambda: history)
+    manager = TaskManager(state_path=tmp_path / 'tasks.json')
+    staging = tmp_path / 'staging'
+    local = tmp_path / 'local'
+    task = manager.add_task('https://missav.ai/mimk-809', dest=str(local), staging_dir=str(staging))
+    task.files = tm.DownloadFiles(task.dest, task.task_id, task.staging_dir)
+    source = Path(task.files.workdir)
+    (source / 'segment').write_bytes(b'already downloaded')
+
+    def create_site(url, savepath, **kwargs):
+        def download():
+            if savepath == str(source):
+                raise StorageWriteError(savepath, OSError(errno.ENOSPC, 'full'))
+            assert not source.exists()
+            with storage_open(os.path.join(savepath, 'segment'), 'rb') as segment:
+                assert segment.read() == b'already downloaded'
+            with storage_open(os.path.join(savepath, 'MIMK-809.mp4'), 'xb') as video:
+                video.write(b'complete on NAS')
+            return True
+
+        return SimpleNamespace(start_download=download, dest_folder=lambda: savepath,
+                               target_name=lambda: 'MIMK-809', is_url_vaildate=lambda: True)
+
+    monkeypatch.setattr(tm.M3U8Sites, 'CreateSite', create_site)
+    manager._run_task_with_retries(task)
+    assert task.status == 'completed'
+    assert (smb.folder / 'MIMK-809.mp4').read_bytes() == b'complete on NAS'
+    assert not list(local.iterdir())
+    assert not list(staging.iterdir())
+    assert not list(smb.folder.glob('.uav-*'))
+    restored = TaskManager(state_path=manager._state_path).get_task(task.task_id)
+    manager._restore_task_password(restored.nas_settings)
+    assert restored.nas_settings['password'] == settings['password']
+
+
 def test_smb_scandir_normalizes_client_errors_without_exposing_details(smb, monkeypatch):
     import smbclient
 

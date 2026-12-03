@@ -138,8 +138,8 @@
     {
       "path": "src/uav_downloader/daemon/task_manager.py",
       "kind": "python-module",
-      "md5": "68f07ce540da2a302b2346a9b724f667",
-      "semantic_hash": "c4101db25ba9a105eb91fe0a1832edc41f933c8706f123a2c83f1b49c0382e30"
+      "md5": "106437d84f043e7b5b47dabf23ad3161",
+      "semantic_hash": "4e1e03beda4981fc03d5d203b94f61b4bf47e79b9e3a3671deb3a9d958ee2a44"
     },
     {
       "path": "src/uav_downloader/metadata.py",
@@ -167,7 +167,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "f6b71e557fa2c8aeb90853f487d70cce"
+      "md5": "75d50af209e79ba619c3ec999ebc31e3"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -916,6 +916,10 @@
           "path": "src/uav_downloader/daemon/task_manager.py"
         },
         {
+          "node": "TRANSFER",
+          "path": "src/uav_downloader/daemon/task_manager.py"
+        },
+        {
           "node": "ATTEMPT",
           "path": "src/uav_downloader/daemon/task_manager.py"
         },
@@ -1008,11 +1012,7 @@
           "path": "src/uav_downloader/daemon/task_manager.py"
         },
         {
-          "node": "DONEWARN",
-          "path": "src/uav_downloader/daemon/task_manager.py"
-        },
-        {
-          "node": "SKIPWARN",
+          "node": "ENDWARN",
           "path": "src/uav_downloader/daemon/task_manager.py"
         },
         {
