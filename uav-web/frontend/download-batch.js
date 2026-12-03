@@ -16,7 +16,7 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
     if (saved === 'settings' || saved === 'query') preferredStorage = saved;
   } catch {}
   let urls = [], resolve, preview, revision = 0, submitting = false, requestId, pendingRequest;
-  let duplicateReady = false, duplicateRevision = 0;
+  let duplicateReady = false, duplicateRevision = 0, playbackRevision = 0;
   async function checkDuplicates() {
     const version = ++duplicateRevision;
     const selected = [...urls];
@@ -29,32 +29,54 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
       if (version !== duplicateRevision || !dialog.open) return;
       target.replaceChildren();
       for (const url of selected) {
-        const result = data.matches[url];
-        if (!result?.matches?.length && !result?.history) continue;
+        const result = data.matches[url] || {matches:[], skip:false};
         const row = document.createElement('div');
         row.className = 'space-y-1 border-t border-[#3e3e4e] pt-2';
         const title = document.createElement('p');
         title.className = 'break-all';
-        title.textContent = `${url}：${result.skip ? '已有完整版本，預設略過' : result.matches?.length ? '疑似已有副本，請確認' : '曾下載，現有檔案待確認'}`;
+        title.textContent = `${url}：${result.skip ? '已有完整版本，預設略過' : result.matches?.length ? '疑似已有副本' : result.history ? '曾下載，現有檔案待確認' : '未找到已索引的副本'}`;
         row.append(title);
-        for (const match of result.matches) {
+        const label = document.createElement('label');
+        label.className = 'flex min-h-10 items-center gap-2';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = !result.skip;
+        checkbox.dataset.downloadUrl = url;
+        checkbox.dataset.duplicateSkip = String(!!result.skip);
+        label.append(checkbox, document.createTextNode(result.skip ? '仍要下載' : '下載這部'));
+        row.append(label);
+        for (const match of result.matches || []) {
           const path = document.createElement('p');
           path.className = 'break-all text-xs text-gray-400';
           path.textContent = `${window.formatStoragePath(match.path)}${match.confirmed ? '' : '（狀態待確認）'}`;
           row.append(path);
-        }
-        if (result.skip) {
-          const label = document.createElement('label');
-          label.className = 'flex min-h-10 items-center gap-2';
-          const checkbox = document.createElement('input');
-          checkbox.type = 'checkbox';
-          checkbox.dataset.forceUrl = url;
-          label.append(checkbox, document.createTextNode('仍要下載'));
-          row.append(label);
+          const copy = document.createElement('button');
+          copy.type = 'button'; copy.className = 'mr-2 min-h-10 rounded border border-[#3e3e4e] px-3';
+          copy.textContent = '複製路徑';
+          copy.onclick = () => navigator.clipboard.writeText(window.formatStoragePath(match.path)).catch(error => {field('player-status').textContent = error.message;});
+          row.append(copy);
+          if (match.confirmed) {
+            const play = document.createElement('button');
+            play.type = 'button'; play.className = 'min-h-10 rounded border border-[#3e3e4e] px-3'; play.textContent = '播放這份';
+            play.onclick = async () => {
+              const version = ++playbackRevision;
+              try {
+                const response = await fetch('/api/duplicates/play', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:match.id})});
+                const value = await response.json();
+                if (!response.ok) throw Error(value.error || '無法播放');
+                if (version !== playbackRevision || !dialog.open) return;
+                const player = field('player'); player.hidden = false;
+                player.src = '/api/subtitles/videos/' + encodeURIComponent(value.video_id) + '/media';
+                player.load();
+                field('player-status').textContent = '瀏覽器若無法播放，可複製路徑至慣用播放器。';
+                await player.play();
+              } catch (error) { if (version === playbackRevision && dialog.open) field('player-status').textContent = error.message; }
+            };
+            row.append(play);
+          }
         }
         target.append(row);
       }
-      if (!target.childNodes.length) target.textContent = '未找到已索引的副本。';
       duplicateReady = true;
       if (preview) field('submit').disabled = !preview.can_submit;
     } catch (error) {
@@ -113,6 +135,7 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
   }
   form.addEventListener('input', event => {
     if (submitting) return;
+    if (event.target.dataset.downloadUrl) return;
     if (event.target.name === 'batch-storage') {
       preferredStorage = storage();
       try { localStorage.setItem(preferenceKey, preferredStorage); } catch {}
@@ -124,17 +147,24 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (submitting || !preview || field('submit').disabled) return;
+    const choices = [...field('duplicates').querySelectorAll('input[data-download-url]:checked')];
+    if (!pendingRequest && !choices.length) {
+      field('status').textContent = '本批全部略過，沒有加入下載。';
+      return;
+    }
+    const selectedUrls = choices.map(input => input.dataset.downloadUrl);
+    const forceUrls = choices.filter(input => input.dataset.duplicateSkip === 'true').map(input => input.dataset.downloadUrl);
     submitting = true;
     field('submit').disabled = true;
     field('cancel').disabled = true;
     for (const control of form.querySelectorAll('input, select')) control.disabled = true;
     try {
       if(field('subtitles').checked&&!pendingRequest){
-        try{const subtitle_request=getSubtitleRequest?.();if(!subtitle_request)throw Error('請先選擇字幕階段');pendingRequest={action:'submit',...values(),expected_destination:preview.destination,urls,request_id:requestId,subtitle_request};}
+        try{const subtitle_request=getSubtitleRequest?.();if(!subtitle_request)throw Error('請先選擇字幕階段');pendingRequest={action:'submit',...values(),expected_destination:preview.destination,urls:selectedUrls,request_id:requestId,subtitle_request};}
         catch(error){field('status').textContent=error.message;submitting=false;field('submit').disabled=false;field('cancel').disabled=false;return;}
       }
-      pendingRequest ||= {action:'submit', ...values(), expected_destination:preview.destination, urls, request_id:requestId};
-      pendingRequest.force_urls ||= [...field('duplicates').querySelectorAll('input:checked')].map(input => input.dataset.forceUrl);
+      pendingRequest ||= {action:'submit', ...values(), expected_destination:preview.destination, urls:selectedUrls, request_id:requestId};
+      pendingRequest.force_urls ||= forceUrls;
       const data = await request(pendingRequest);
       pendingRequest = null;
       onTasks(data.tasks);
@@ -161,7 +191,7 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
     event.preventDefault();
     if (!submitting) {dialog.close(); settle(false);}
   });
-  dialog.addEventListener('close', () => { if (!dialog.open) settle(dialog.returnValue === 'submitted'); });
+  dialog.addEventListener('close', () => { ++playbackRevision; field('player').pause(); field('player').removeAttribute('src'); field('player').hidden = true; if (!dialog.open) settle(dialog.returnValue === 'submitted'); });
   return {open(selected) {
     if (dialog.open || !selected.length) return Promise.resolve(false);
     urls = [...selected];

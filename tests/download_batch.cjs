@@ -46,6 +46,18 @@ try {
       check(await forceResult === true, 'Force download did not complete');
       check(requests.at(-1).force_urls[0] === 'https://example.com/force', 'Force choice missing from submission');
       requests.length = 0;
+      const skippedResult = batch.open(['https://example.com/force']); await tick();
+      field('submit').click(); await tick();
+      check(dialog.open && field('status').textContent.includes('全部略過'), 'All skipped needs an explanation');
+      check(!requests.some(body => body.action === 'submit'), 'All skipped must not submit');
+      field('cancel').click(); await skippedResult;
+      requests.length = 0;
+      const partialResult = batch.open(['https://example.com/a','https://example.com/b']); await tick();
+      field('duplicates').querySelector('input').click();
+      field('submit').click(); await tick(); await tick();
+      check(await partialResult === true, 'Partial selection did not submit');
+      check(JSON.stringify(requests.at(-1).urls) === JSON.stringify(['https://example.com/b']), 'Skipped item was submitted');
+      requests.length = 0;
       let result = batch.open(['https://example.com/a','https://example.com/b']);
       await tick();
       check(field('name').value === '台北空拍', 'Query was not prefilled');

@@ -162,13 +162,13 @@
       "path": "uav-web/frontend/download-batch.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "8f265aefb060bdae6f2900ca5234d79c",
-      "semantic_hash": "32b96c242e7d4f081daa02b7c6f5425d086b0d2f987dbeabb2af62fdd232bb9e"
+      "md5": "757227a1d4fc76a3ddc0813578645fca",
+      "semantic_hash": "911d0a11ef5ea5a978104030b0bbceece5a406b09851362301c45ea65f5c6a76"
     },
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "42880360b6850ec50f48eeb2b62fbd68"
+      "md5": "599b17d6f02943291a7e55153f2e23eb"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -417,8 +417,8 @@
     {
       "path": "uav-web/frontend/duplicates.js",
       "kind": "tree-sitter-module",
-      "md5": "7cb38933e720cb60e3ca539164332950",
-      "semantic_hash": "c86ed0c818dcd451f87ad7c79968d0a1582f43d70a4f3b89c3cb50072a71ecb2",
+      "md5": "a53b0982c5201c95b72912202ec324f2",
+      "semantic_hash": "22f6213047944e2b4eb051b8b2be8224968139e2a6c881e39e48f4c402b5ec75",
       "language": "javascript"
     }
   ],

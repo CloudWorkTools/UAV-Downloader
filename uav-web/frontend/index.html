@@ -917,6 +917,7 @@
         </fieldset>
         <p class="text-sm storage-path">本次儲存位置：<output id="batch-destination"></output></p>
         <section id="batch-duplicates" class="space-y-2 rounded border border-[#3e3e4e] p-3 text-sm" aria-label="下載前查重"><p>正在檢查已有影片…</p></section>
+        <video id="batch-player" controls playsinline preload="metadata" class="max-h-72 w-full rounded bg-black" hidden></video><p id="batch-player-status" role="status" class="text-sm text-amber-300"></p>
         <fieldset id="batch-conflict" hidden class="space-y-3 border border-[#3e3e4e] rounded p-3">
           <legend>同名資料夾已存在</legend>
           <label class="block">處理方式<select id="batch-policy" class="block w-full bg-[#282832] rounded p-2 mt-1"><option value="new">建立新資料夾（建議）</option><option value="merge">存入既有資料夾，略過已有影片</option><option value="overwrite">覆寫同名檔案，保留其他檔案</option></select></label>

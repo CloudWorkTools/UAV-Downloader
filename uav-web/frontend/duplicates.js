@@ -1,6 +1,6 @@
 window.duplicates = (() => {
   const el = id => document.getElementById('duplicate-' + id);
-  let timer;
+  let timer, playbackRevision = 0;
   function confirmOperation(title, detail, action, supported = true) {
     const dialog = el('confirm'), form = dialog.querySelector('form'), token = el('admin-token');
     el('confirm-title').textContent = title;
@@ -42,12 +42,12 @@ window.duplicates = (() => {
     });
     return item;
   }
-  async function groups() {
+  async function groups(state) {
     const data = await request('groups');
     const target = el('groups');
     target.replaceChildren();
     if (!data.groups.length) {
-      target.textContent = '目前沒有找到重複影片。';
+      target.textContent = state === 'idle' ? '尚未掃描，請選擇範圍。' : '目前沒有找到重複影片。';
       target.className = 'space-y-2 text-sm text-gray-400';
       return;
     }
@@ -71,7 +71,9 @@ window.duplicates = (() => {
           const info = await request('probe', {id: file.id});
           size.textContent = `${(file.size / 1024 / 1024).toFixed(1)} MB；片長：${info.duration_seconds == null ? '無法取得' : Math.round(info.duration_seconds) + ' 秒'}；解析度：${info.width && info.height ? info.width + ' × ' + info.height : '無法取得'}`;
         }), button('播放這份', async () => {
+          const version = ++playbackRevision;
           const result = await request('play', {id: file.id});
+          if (version !== playbackRevision) return;
           const player = el('player');
           player.hidden = false;
           player.src = '/api/subtitles/videos/' + encodeURIComponent(result.video_id) + '/media';
@@ -103,12 +105,13 @@ window.duplicates = (() => {
     const running = data.state === 'running';
     el('scan').disabled = running;
     el('cancel').hidden = !running;
+    el('status').className = 'break-words text-sm ' + (data.state === 'failed' ? 'text-amber-300' : 'text-gray-300');
     el('status').textContent = running ? `處理中，已檢查 ${data.count} 部影片` :
-      data.state === 'failed' ? `掃描失敗：${data.error}` :
-      data.state === 'cancelled' ? '已取消，保留先前結果。' :
+      data.state === 'failed' ? `掃描失敗：${data.error}。下方為最近已索引資料，掃描期間可能已有部分更新。` :
+      data.state === 'cancelled' ? '已取消。下方為最近已索引資料，掃描期間可能已有部分更新。' :
       data.state === 'completed' ? `處理完成，已檢查 ${data.count} 部影片。${data.error || ''}` : '選擇範圍後開始掃描。';
     if (running) timer = setTimeout(() => status().catch(error => { el('status').textContent = error.message; }), 1000);
-    else await groups();
+    else await groups(data.state);
   }
   async function bind() {
     try {
