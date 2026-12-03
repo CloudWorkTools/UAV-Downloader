@@ -1,0 +1,250 @@
+import os
+import threading
+
+import pytest
+
+from uav_downloader.daemon.duplicate_index import DuplicateIndex
+from uav_downloader.daemon import duplicate_recycle as recycle
+
+
+def test_recycle_rejects_replacement_and_restores_without_overwriting(tmp_path):
+    root = tmp_path / 'videos'
+    root.mkdir()
+    path = root / 'ABP-123.mp4'
+    path.write_bytes(b'original')
+    index = DuplicateIndex(tmp_path / 'index.sqlite')
+    index.record(str(path), str(root))
+    row = index.lookup('ABP-123')[0]
+    view = recycle.preview(index, row['id'], str(root))
+    path.unlink()
+    path.write_bytes(b'replaced')
+    with pytest.raises(ValueError, match='變更'):
+        recycle.recycle(index, row['id'], view['token'], str(root))
+    index.record(str(path), str(root))
+    view = recycle.preview(index, row['id'], str(root))
+    with pytest.raises(ValueError, match='本機儲存'):
+        recycle.recycle(index, row['id'], view['token'], str(root))
+    assert path.read_bytes() == b'replaced'
+
+
+def test_running_media_work_blocks_recycling(tmp_path):
+    root = tmp_path / 'videos'
+    root.mkdir()
+    path = root / 'ABP-123.mp4'
+    path.write_bytes(b'video')
+    index = DuplicateIndex(tmp_path / 'index.sqlite')
+    index.record(str(path), str(root))
+    row = index.lookup('ABP-123')[0]
+    view = recycle.preview(index, row['id'], str(root))
+    entered, leave = threading.Event(), threading.Event()
+
+    @recycle.media_use
+    def work():
+        entered.set()
+        leave.wait()
+
+    worker = threading.Thread(target=work)
+    worker.start()
+    try:
+        assert entered.wait(2)
+        with pytest.raises(ValueError, match='使用中'):
+            recycle.recycle(index, row['id'], view['token'], str(root))
+        assert path.exists()
+    finally:
+        leave.set()
+        worker.join()
+
+
+def test_smb_recycle_reconnect_restore_and_busy_handle(tmp_path):
+    host = os.environ.get('UAV_TEST_SMB_HOST')
+    if not host:
+        pytest.skip('requires disposable SMB test server')
+    from uav_downloader.daemon import nas
+    settings = {'host': host, 'share': 'check', 'directory': '',
+                'username': 'smbtest', 'password': 'smb-ci-only'}
+    index = DuplicateIndex(tmp_path / 'index.sqlite')
+    location = 'smb://test/check'
+    root = nas.smb_destination()
+    with nas.open_smb_storage(settings, root) as fs:
+        path = os.path.join(root, 'ABP-321.mp4')
+        with fs.open(path, 'wb') as output:
+            output.write(b'disposable video')
+        with fs.open(os.path.join(root, 'ABP-321.zh-TW.srt'), 'wb') as output:
+            output.write(b'subtitles')
+        index.record(path, root, location=location)
+        row = index.lookup('ABP-321')[0]
+        view = recycle.preview(index, row['id'], root, location=location)
+        with fs.open(path, 'rb', share_access='r'):
+            with pytest.raises(OSError):
+                recycle.recycle(index, row['id'], view['token'], root, location=location)
+        result = recycle.recycle(index, row['id'], view['token'], root, location=location)
+        assert not fs.exists(path)
+        assert not fs.exists(os.path.join(root, 'ABP-321.zh-TW.srt'))
+    root = nas.smb_destination()
+    with nas.open_smb_storage(settings, root) as fs:
+        assert recycle.recovery_records(root, location=location)
+        path = os.path.join(root, 'ABP-321.mp4')
+        with fs.open(path, 'wb') as output:
+            output.write(b'new file')
+        restored = recycle.restore(index, result['operation_id'], root, location=location)
+        with fs.open(path, 'rb') as source:
+            assert source.read() == b'new file'
+        with fs.open(restored['path'], 'rb') as source:
+            assert source.read() == b'disposable video'
+        with fs.open(os.path.join(root, 'ABP-321 (1).zh-TW.srt'), 'rb') as source:
+            assert source.read() == b'subtitles'
+
+
+def test_smb_rechecks_same_handle_after_replacement(tmp_path, monkeypatch):
+    host = os.environ.get('UAV_TEST_SMB_HOST')
+    if not host:
+        pytest.skip('requires disposable SMB test server')
+    from uav_downloader.daemon import nas
+    settings = {'host': host, 'share': 'check', 'directory': '',
+                'username': 'smbtest', 'password': 'smb-ci-only'}
+    root = nas.smb_destination()
+    with nas.open_smb_storage(settings, root) as fs:
+        path = os.path.join(root, 'ABP-322.mp4')
+        with fs.open(path, 'wb') as output:
+            output.write(b'original')
+        index = DuplicateIndex(tmp_path / 'index.sqlite')
+        index.record(path, root, location='test')
+        row = index.lookup('ABP-322')[0]
+        view = recycle.preview(index, row['id'], root, location='test')
+        checked = fs.rename_checked
+
+        def replace_before_handle(source, target, identity):
+            fs.publish(source, source + '.old')
+            with fs.open(source, 'wb') as output:
+                output.write(b'replaced')
+            return checked(source, target, identity)
+
+        monkeypatch.setattr(fs, 'rename_checked', replace_before_handle)
+        with pytest.raises(ValueError, match='變更'):
+            recycle.recycle(index, row['id'], view['token'], root, location='test')
+        with fs.open(path, 'rb') as source:
+            assert source.read() == b'replaced'
+
+
+def test_smb_partial_recycle_is_recoverable(tmp_path):
+    host = os.environ.get('UAV_TEST_SMB_HOST')
+    if not host:
+        pytest.skip('requires disposable SMB test server')
+    from uav_downloader.daemon import nas
+    settings = {'host': host, 'share': 'check', 'directory': '',
+                'username': 'smbtest', 'password': 'smb-ci-only'}
+    root = nas.smb_destination()
+    with nas.open_smb_storage(settings, root) as fs:
+        path = os.path.join(root, 'ABP-323.mp4')
+        subtitle = os.path.join(root, 'ABP-323.zh-TW.srt')
+        for item, value in ((path, b'video'), (subtitle, b'subtitle')):
+            with fs.open(item, 'wb') as output:
+                output.write(value)
+        index = DuplicateIndex(tmp_path / 'index.sqlite')
+        index.record(path, root, location='test')
+        row = index.lookup('ABP-323')[0]
+        view = recycle.preview(index, row['id'], root, location='test')
+        with fs.open(subtitle, 'rb', share_access='r'):
+            with pytest.raises(ValueError, match='附檔回收未完成'):
+                recycle.recycle(index, row['id'], view['token'], root, location='test')
+        record = next(item for item in recycle.recovery_records(root, location='test')
+                      if item['relative_path'] == 'ABP-323.mp4')
+        recycle.restore(index, record['operation_id'], root, location='test')
+        with fs.open(path, 'rb') as stream:
+            assert stream.read() == b'video'
+        with fs.open(subtitle, 'rb') as stream:
+            assert stream.read() == b'subtitle'
+
+
+def test_smb_rejects_unsafe_recovery_record_before_writes(tmp_path):
+    host = os.environ.get('UAV_TEST_SMB_HOST')
+    if not host:
+        pytest.skip('requires disposable SMB test server')
+    import json
+    from uav_downloader.daemon import nas
+    settings = {'host': host, 'share': 'check', 'directory': '',
+                'username': 'smbtest', 'password': 'smb-ci-only'}
+    root = nas.smb_destination()
+    with nas.open_smb_storage(settings, root) as fs:
+        folder = os.path.join(root, '.uav-trash', 'b' * 32)
+        fs.makedirs(folder, exist_ok=True)
+        record = {'location': 'test', 'relative_path': 'safe.mp4', 'identity': ['1', '1', '1', '1'],
+                  'sidecars': [['safe.srt\\escape', ['1', '1', '1', '1']]]}
+        with fs.open(os.path.join(folder, 'record.json'), 'w', encoding='utf-8') as output:
+            json.dump(record, output)
+        index = DuplicateIndex(tmp_path / 'index.sqlite')
+        with pytest.raises(ValueError):
+            recycle.restore(index, 'b' * 32, root, location='test')
+        assert fs.listdir(folder) == ['record.json']
+
+
+def test_sidecars_only_match_unambiguous_names(tmp_path):
+    from uav_downloader.core.storage import storage_fs
+    video = tmp_path / 'X.mp4'
+    for name in ('X.mp4', 'X.1080p.mp4', 'X.1080p.zh.srt', 'X.zh.srt', 'X.jpg'):
+        (tmp_path / name).write_bytes(b'x')
+    assert recycle._sidecars(storage_fs(video), str(video)) == ['X.zh.srt']
+
+
+def test_preview_counts_only_confirmed_matching_copies(tmp_path):
+    root = tmp_path / 'videos'
+    root.mkdir()
+    (root / 'one').mkdir()
+    (root / 'two').mkdir()
+    first = root / 'one' / 'ABP-123.mp4'
+    second = root / 'two' / 'ABP-123.mp4'
+    for path in (first, second):
+        path.write_bytes(b'video')
+    index = DuplicateIndex(tmp_path / 'index.sqlite')
+    for path in (first, second):
+        index.record(str(path), str(root))
+    row = next(item for item in index.lookup('ABP-123') if item['relative_path'] == 'one/ABP-123.mp4')
+    assert recycle.preview(index, row['id'], str(root))['other_copies'] == 1
+    second.unlink()
+    assert recycle.preview(index, row['id'], str(root))['other_copies'] is None
+
+
+def test_preview_counts_identical_hash_without_code(tmp_path):
+    root = tmp_path / 'videos'
+    root.mkdir()
+    paths = [root / 'clip-one.mp4', root / 'clip-two.mp4']
+    index = DuplicateIndex(tmp_path / 'index.sqlite')
+    for path in paths:
+        path.write_bytes(b'same video')
+        index.record(str(path), str(root))
+    rows = index._rows('SELECT * FROM copies')
+    index.hash_group([row['id'] for row in rows], str(root))
+    assert recycle.preview(index, rows[0]['id'], str(root))['other_copies'] == 1
+
+
+def test_smb_restore_retries_when_reserved_name_is_taken(tmp_path, monkeypatch):
+    host = os.environ.get('UAV_TEST_SMB_HOST')
+    if not host:
+        pytest.skip('requires disposable SMB test server')
+    from uav_downloader.daemon import nas
+    settings = {'host': host, 'share': 'check', 'directory': '',
+                'username': 'smbtest', 'password': 'smb-ci-only'}
+    root = nas.smb_destination()
+    with nas.open_smb_storage(settings, root) as fs:
+        path = os.path.join(root, 'ABP-324.mp4')
+        with fs.open(path, 'wb') as output:
+            output.write(b'original')
+        index = DuplicateIndex(tmp_path / 'index.sqlite')
+        index.record(path, root, location='test')
+        row = index.lookup('ABP-324')[0]
+        view = recycle.preview(index, row['id'], root, location='test')
+        result = recycle.recycle(index, row['id'], view['token'], root, location='test')
+        rename = fs.rename_checked
+        def collision(source, target, identity):
+            with fs.open(target, 'wb') as output:
+                output.write(b'new')
+            return rename(source, target, identity)
+        monkeypatch.setattr(fs, 'rename_checked', collision)
+        with pytest.raises(OSError):
+            recycle.restore(index, result['operation_id'], root, location='test')
+        monkeypatch.setattr(fs, 'rename_checked', rename)
+        restored = recycle.restore(index, result['operation_id'], root, location='test')
+        with fs.open(path, 'rb') as stream:
+            assert stream.read() == b'new'
+        with fs.open(restored['path'], 'rb') as stream:
+            assert stream.read() == b'original'

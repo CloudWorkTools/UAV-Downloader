@@ -143,6 +143,60 @@ class SmbStorage:
     def replace(self, source, destination):
         return self._call(self.client.replace, source, destination)
 
+    def rename_checked(self, source, destination, expected):
+        """Verify and rename the same exclusively writable SMB handle."""
+        from smbclient._io import SMBRawIO, SMBFileTransaction
+        from smbclient._os import query_info, set_info
+        from smbprotocol.file_info import (FileAttributeTagInformation, FileBasicInformation,
+                                           FileFsVolumeInformation, FileInternalInformation,
+                                           FileRenameInformation, FileStandardInformation)
+        from smbprotocol.open import CreateOptions, FilePipePrinterAccessMask as Access
+        from smbprotocol.structure import DateTimeField
+
+        src = SMBRawIO(self._path(source), mode='r', share_access='r',
+                       desired_access=Access.DELETE | Access.FILE_READ_ATTRIBUTES,
+                       create_options=CreateOptions.FILE_OPEN_REPARSE_POINT, **self.options)
+        dst = SMBRawIO(self._path(destination), mode='r', share_access='rwd',
+                       desired_access=Access.FILE_READ_ATTRIBUTES,
+                       create_options=CreateOptions.FILE_OPEN_REPARSE_POINT, **self.options)
+        try:
+            with src:
+                with SMBFileTransaction(src) as tx:
+                    query_info(tx, FileBasicInformation)
+                    query_info(tx, FileFsVolumeInformation, output_buffer_length=88)
+                    query_info(tx, FileInternalInformation)
+                    query_info(tx, FileStandardInformation)
+                    query_info(tx, FileAttributeTagInformation)
+                basic, volume, internal, standard, tag = tx.results
+                identity = [volume['volume_serial_number'].get_value(),
+                            internal['index_number'].get_value(),
+                            standard['end_of_file'].get_value(),
+                            (basic['last_write_time'].get_value() - DateTimeField.EPOCH_FILETIME) * 100]
+                if not identity[1] or [str(value) for value in identity] != expected or tag['reparse_tag'].get_value() or standard['directory'].get_value():
+                    raise ValueError('NAS 影片已變更或無法確認身分')
+                try:
+                    SMBFileTransaction(dst).commit()
+                except OSError as exc:
+                    if exc.errno != errno.ENOENT:
+                        raise
+                if (src.fd.connection.server_guid != dst.fd.connection.server_guid or
+                        ntpath.normcase(src.fd.tree_connect.share_name) != ntpath.normcase(dst.fd.tree_connect.share_name)):
+                    raise ValueError('回收位置不在相同 NAS 分享區')
+                name = dst.fd.file_name
+                if dst.fd.tree_connect.is_dfs_share and name.startswith(dst.fd.tree_connect.share_name[2:]):
+                    name = name[len(dst.fd.tree_connect.share_name) - 1:]
+                with SMBFileTransaction(src) as tx:
+                    info = FileRenameInformation()
+                    info['replace_if_exists'] = False
+                    info['file_name'] = name
+                    set_info(tx, info)
+        except ValueError:
+            raise
+        except OSError:
+            raise
+        except Exception:
+            raise OSError(errno.EIO, 'NAS 檔案鎖定或重新命名失敗') from None
+
     def publish(self, source, destination):
         return self._call(self.client.rename, source, destination)
 

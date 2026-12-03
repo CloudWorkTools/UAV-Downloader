@@ -2,6 +2,22 @@ const assert = require('node:assert/strict');
 const {spawn} = require('node:child_process');
 const {Cdp} = require('../../tests/subtitle_cdp.cjs');
 
+function isReadOnlyPreview(request, origin) {
+  try {
+    const url = new URL(request.url);
+    const body = JSON.parse(request.postData);
+    if (request.method !== 'POST' || url.origin !== origin || url.search || url.hash) return false;
+    if (url.pathname === '/api/duplicates/lookup') {
+      return Object.keys(body).length === 1 && Array.isArray(body.urls)
+        && body.urls.length === 1 && body.urls[0] === 'https://example.invalid/mobile-check';
+    }
+    return (url.pathname === '/api/download/batch' && body.action === 'preview')
+      || (url.pathname === '/api/download/action' && ['nas_space', 'staging_status'].includes(body.action));
+  } catch {
+    return false;
+  }
+}
+
 // Exercise the shipped application; only the in-memory browse results are seeded.
 async function checkMobileActions(url) {
   assert.ok(url, 'a running ephemeral application URL is required');
@@ -224,14 +240,10 @@ async function checkMobileActions(url) {
     await pointerClick(launcher);
     const writes = c.eventLog.filter(event => event.method === 'Network.requestWillBeSent')
       .map(event => event.params.request).filter(request => !['GET', 'HEAD', 'OPTIONS'].includes(request.method));
-    assert.ok(writes.every(request => {
-      const path = new URL(request.url).pathname;
-      const action = JSON.parse(request.postData).action;
-      return (path === '/api/download/batch' && action === 'preview')
-        || (path === '/api/download/action' && ['nas_space', 'staging_status'].includes(action));
-    }), 'acceptance must only preview/read space; never submit or mutate tasks/settings');
+    assert.ok(writes.every(request => isReadOnlyPreview(request, new URL(url).origin)),
+      'acceptance must only preview/read space; never submit or mutate tasks/settings');
     console.log('Full application mobile actions, selection, dialogs and desktop magic menu: PASS');
   } finally { c.close(); chrome.kill(); }
 }
-module.exports = {checkMobileActions};
+module.exports = {checkMobileActions, isReadOnlyPreview};
 if (require.main === module) checkMobileActions(process.argv[2]).catch(error => {console.error(error); process.exitCode = 1;});

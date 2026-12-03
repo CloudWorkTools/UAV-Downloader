@@ -22,6 +22,7 @@ from uav_downloader import sites as M3U8Sites
 from uav_downloader.core import config
 from uav_downloader.daemon import nas
 from uav_downloader.daemon.download_files import DownloadFiles, existing_video, video_key
+from uav_downloader.daemon.duplicate_recycle import media_use
 from uav_downloader.core.history import get_history_manager
 from uav_downloader.core.media_errors import MediaRemuxError, safe_media_message
 from uav_downloader.core.storage import SMB_PATH_ROOT, StorageWriteError, storage_fs, probe_destination
@@ -190,6 +191,8 @@ class TaskManager:
     def __init__(self, max_concurrent: int = 2, state_path=None, subtitle_task_manager=None):
         self._lock = threading.RLock()
         self._state_path = Path(state_path) if state_path is not None else None
+        from uav_downloader.daemon.duplicate_index import DuplicateIndex
+        self.duplicate_index = DuplicateIndex(self._state_path.parent / 'video-copies.sqlite3') if self._state_path else None
         self._last_snapshot = None
         self._persistence_stopped = False
         self.max_concurrent = max_concurrent
@@ -331,6 +334,7 @@ class TaskManager:
         folder_policy="",
         defer_start=False,
         subtitle_request=None,
+        duplicate_skip_reason='',
     ) -> DownloadTask:
         subtitle_mode = config.get_subtitle_pref() if subtitle_mode is None else subtitle_mode
         if subtitle_mode not in config.VALID_SUBTITLE_PREFS:
@@ -418,7 +422,7 @@ class TaskManager:
 
         with self._lock:
             self._tasks[task_id] = task
-            reason = self._duplicate_reason(task)
+            reason = self._duplicate_reason(task) or duplicate_skip_reason
             if reason:
                 task.status, task.error = "skipped", reason
             else:
@@ -1460,6 +1464,7 @@ class TaskManager:
                     task._publication_retries_exhausted = True
                     raise
 
+    @media_use
     def _run_task(self, task: DownloadTask, *, retain_active=False) -> None:
         with self._lock:
             self._active[task.task_id] = task
@@ -1679,6 +1684,34 @@ class TaskManager:
                 return
 
             self._submit_subtitle_request(task)
+
+            if self.duplicate_index:
+                try:
+                    settings = task.nas_settings
+                    remote = settings.get('enabled') and settings.get('mode') in ('smb', 'upload')
+                    if remote:
+                        relative = settings.get('_subtitle_relative_path', '')
+                        base_settings = dict(settings)
+                        base_settings['directory'] = settings.get('_subtitle_base_directory', settings.get('directory', ''))
+                        location = nas.public_destination(base_settings)
+                        if direct_smb:
+                            self.duplicate_index.record(os.path.join(task.dest, task.name + '.mp4'), task.dest,
+                                                        task.url, location=location, relative_prefix=relative, resolution=task.resolution)
+                        else:
+                            remote_root = nas.smb_destination()
+                            with nas.open_smb_storage(settings, remote_root, create_directory=False):
+                                self.duplicate_index.record(os.path.join(remote_root, task.name + '.mp4'), remote_root,
+                                                            task.url, location=location, relative_prefix=relative, resolution=task.resolution)
+                    else:
+                        current = nas.load_settings()
+                        root = (nas.direct_destination(current) if current.get('enabled') and current.get('mode') == 'direct'
+                                else os.path.abspath(config._load_prefs().get('download_dir') or os.environ.get('DOWNLOAD_DIR') or 'download'))
+                        path = os.path.join(task.dest, task.name + '.mp4')
+                        if os.path.commonpath((os.path.abspath(root), os.path.abspath(path))) != os.path.abspath(root):
+                            root = task.dest
+                        self.duplicate_index.record(path, root, task.url, resolution=task.resolution)
+                except Exception:
+                    logging.exception('無法登記已完成影片；可稍後重新掃描')
 
             # Record to history manager
             try:

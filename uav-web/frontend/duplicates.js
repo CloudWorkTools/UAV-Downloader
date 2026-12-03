@@ -1,0 +1,167 @@
+window.duplicates = (() => {
+  const el = id => document.getElementById('duplicate-' + id);
+  let timer, playbackRevision = 0;
+  function confirmOperation(title, detail, action, supported = true) {
+    const dialog = el('confirm'), form = dialog.querySelector('form'), token = el('admin-token');
+    el('confirm-title').textContent = title;
+    el('confirm-submit').textContent = title === '確認回收' ? '回收' : '還原';
+    el('confirm-detail').textContent = detail;
+    el('confirm-error').textContent = supported ? '' : '此儲存位置目前不支援安全回收。';
+    el('confirm-submit').disabled = !supported;
+    token.disabled = !supported;
+    token.value = '';
+    dialog.showModal();
+    form.onsubmit = async event => {
+      event.preventDefault();
+      el('confirm-submit').disabled = true;
+      try {
+        await action(token.value);
+        token.value = '';
+        dialog.close();
+        await groups();
+      } catch (error) { el('confirm-error').textContent = error.message; }
+      finally { el('confirm-submit').disabled = false; }
+    };
+    el('confirm-cancel').onclick = () => { token.value = ''; dialog.close(); };
+    dialog.onclose = () => { token.value = ''; };
+  }
+  async function request(path, body) {
+    const response = await fetch('/api/duplicates/' + path, body === undefined ? {} : {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+    });
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error || '查重服務無法使用');
+    return data;
+  }
+  function button(label, action) {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'mr-2 mb-2 min-h-10 rounded border border-[#3e3e4e] px-3 text-sm';
+    if (label === '回收這份') item.classList.add('text-amber-300');
+    item.textContent = label;
+    item.addEventListener('click', async () => {
+      try { await action(); } catch (error) { el('status').textContent = error.message; }
+    });
+    return item;
+  }
+  async function groups(state) {
+    const data = await request('groups');
+    const target = el('groups');
+    target.replaceChildren();
+    if (!data.groups.length) {
+      target.textContent = state === 'idle' ? '尚未掃描，請選擇範圍。' : '目前沒有找到重複影片。';
+      target.className = 'space-y-2 text-sm text-gray-400';
+      return;
+    }
+    for (const group of data.groups) {
+      const section = document.createElement('details');
+      section.className = 'rounded border border-[#3e3e4e] p-3 text-sm';
+      const summary = document.createElement('summary');
+      summary.className = 'cursor-pointer break-words font-medium';
+      summary.textContent = `${{code:'同番號', sample:'抽樣相符，待確認', sha256:'內容一致'}[group.kind]}${group.kind === 'code' ? '：' + group.key : ''}（${group.files.length} 份）`;
+      section.append(summary);
+      for (const file of group.files) {
+        const sizeText = file.size < 1024 * 1024 ? `${file.size.toLocaleString()} 位元組` : `${(file.size / 1024 / 1024).toFixed(1)} MB`;
+        const row = document.createElement('div');
+        row.className = 'mt-3 space-y-2 border-t border-[#3e3e4e] pt-3';
+        const path = document.createElement('p');
+        path.className = 'break-all text-gray-300';
+        path.textContent = window.formatStoragePath(file.path);
+        const size = document.createElement('p');
+        size.className = 'text-xs text-gray-400';
+        size.textContent = `${sizeText}${file.duration_seconds == null ? '' : `；片長：${Math.round(file.duration_seconds)} 秒`}${file.width && file.height ? `；解析度：${file.width} × ${file.height}` : ''}`;
+        row.append(path, size, button('查看影片資訊', async () => {
+          const info = await request('probe', {id: file.id});
+          size.textContent = `${sizeText}；片長：${info.duration_seconds == null ? '無法取得' : Math.round(info.duration_seconds) + ' 秒'}；解析度：${info.width && info.height ? info.width + ' × ' + info.height : '無法取得'}`;
+        }), button('播放這份', async () => {
+          const version = ++playbackRevision;
+          const result = await request('play', {id: file.id});
+          if (version !== playbackRevision) return;
+          const player = el('player');
+          player.hidden = false;
+          player.src = '/api/subtitles/videos/' + encodeURIComponent(result.video_id) + '/media';
+          player.load();
+          el('player-status').textContent = '瀏覽器若無法播放，可複製路徑至慣用播放器。';
+          await player.play();
+        }), button('複製路徑', () => navigator.clipboard.writeText(window.formatStoragePath(file.path))), button('回收這份', async () => {
+          const preview = await request('recycle/preview', {id: file.id});
+          const warning = preview.other_copies == null ? '其他副本數無法確認。' : preview.other_copies ? `至少 ${preview.other_copies} 份其他副本已確認。` : '未確認到其他副本，這可能是最後一份。';
+          const sidecars = preview.sidecars.length ? `專屬附檔：${preview.sidecars.join('、')}。` : '沒有找到專屬附檔。';
+          confirmOperation('確認回收', `${window.formatStoragePath(preview.path)}\n${warning}\n${sidecars}`, async admin_token => {
+            await request('recycle', {id: file.id, token: preview.token, admin_token});
+          }, preview.recycle_supported);
+        }));
+        section.append(row);
+      }
+      if (group.kind === 'sample') {
+        section.append(button('完整比對這些副本', async () => {
+          await request('hash', {root: el('root').value, ids: group.files.map(file => file.id)});
+          await status();
+        }));
+      }
+      target.append(section);
+    }
+  }
+  async function status() {
+    clearTimeout(timer);
+    const data = await request('status');
+    const running = data.state === 'running';
+    el('scan').disabled = running;
+    el('cancel').hidden = !running;
+    el('status').className = 'break-words text-sm ' + (data.state === 'failed' ? 'text-amber-300' : 'text-gray-300');
+    el('status').textContent = running ? `處理中，已檢查 ${data.count} 部影片` :
+      data.state === 'failed' ? `掃描失敗：${data.error}。下方為最近已索引資料，掃描期間可能已有部分更新。` :
+      data.state === 'cancelled' ? '已取消。下方為最近已索引資料，掃描期間可能已有部分更新。' :
+      data.state === 'completed' ? `處理完成，已檢查 ${data.count} 部影片。${data.error || ''}` : '選擇範圍後開始掃描。';
+    if (running) timer = setTimeout(() => status().catch(error => { el('status').textContent = error.message; }), 1000);
+    else await groups(data.state);
+  }
+  async function bind() {
+    try {
+      const data = await request('roots');
+      for (const root of data.roots) {
+        const option = document.createElement('option');
+        option.value = root.id;
+        option.textContent = window.formatStoragePath(root.label);
+        el('root').append(option);
+      }
+      const showRoot = () => { el('root-path').textContent = el('root').selectedOptions[0]?.textContent || ''; };
+      el('root').addEventListener('change', showRoot);
+      showRoot();
+      el('scan').addEventListener('click', async () => {
+        try {
+          const scopes = el('scope').value.split('\n').map(value => value.trim()).filter(Boolean);
+          await request('scan', {root: el('root').value, scopes: scopes.length ? scopes : ['']});
+          await status();
+        }
+        catch (error) { el('status').textContent = error.message; }
+      });
+      el('cancel').addEventListener('click', async () => {
+        try { await request('cancel', {}); await status(); }
+        catch (error) { el('status').textContent = error.message; }
+      });
+      el('recovery').addEventListener('click', async () => {
+        try {
+          const root = el('root').value;
+          const data = await request('recovery', {root});
+          const list = el('recovery-list');
+          list.replaceChildren();
+          if (!data.records.length) list.textContent = '沒有可還原的紀錄。';
+          for (const record of data.records) {
+            const row = document.createElement('div');
+            row.className = 'flex flex-wrap items-center gap-2 break-all text-sm';
+            const name = document.createElement('span');
+            name.textContent = record.relative_path;
+            row.append(name, button('還原', () => confirmOperation('確認還原', record.relative_path, async admin_token => {
+              await request('restore', {root, operation_id: record.operation_id, admin_token});
+              row.remove();
+            })));
+            list.append(row);
+          }
+        } catch (error) { el('status').textContent = error.message; }
+      });
+      await status();
+    } catch (error) { el('status').textContent = error.message; }
+  }
+  return {bind};
+})();
