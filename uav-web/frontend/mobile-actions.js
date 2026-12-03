@@ -66,8 +66,9 @@ window.addEventListener('DOMContentLoaded', () => {
       const minTopForPetals = Math.min(160, maxTop);
       const rightEdge = Math.min(innerWidth - 16, bookRect.right - 8);
       const preferredTop = Math.max(minTopForPetals, Math.min(maxTop, bookRect.bottom - 12));
+      const petalReach = mobile.matches ? 220 : 140;
       const obstacles = [next, activity]
-        .filter(rect => rect.left < rightEdge && rect.right > rightEdge - size)
+        .filter(rect => rect.left < rightEdge && rect.right > rightEdge - size - (rect === activity ? petalReach : 0))
         .map(rect => ({top: Math.max(rect.top, viewport.top), bottom: Math.min(rect.bottom, viewport.bottom)}))
         .filter(rect => rect.top < rect.bottom);
       const clearTop = [preferredTop, ...obstacles.flatMap(({top, bottom}) => [top - size - 4, bottom + 4])]
@@ -76,11 +77,11 @@ window.addEventListener('DOMContentLoaded', () => {
         .sort((a, b) => Math.abs(a - preferredTop) - Math.abs(b - preferredTop))[0];
       let right = rightEdge;
       if (clearTop === undefined) {
-        const besideNext = next.right + size + 4;
-        const beyondActivity = activity.right + size + (mobile.matches ? 220 : 140) + 4;
-        right = besideNext <= innerWidth - 16
-          ? Math.min(innerWidth - 16, Math.max(besideNext, beyondActivity))
-          : next.left - 4;
+        const activityTop = Math.max(activity.top, viewport.top);
+        const activityBottom = Math.min(activity.bottom, viewport.bottom);
+        const besideActivity = activity.right + size + petalReach + 4;
+        right = activityTop < activityBottom && preferredTop + size > activityTop && preferredTop < activityBottom &&
+          besideActivity <= innerWidth - 16 ? besideActivity : Math.min(rightEdge, next.left - 4);
       }
       document.body.style.setProperty('--magic-right', `${innerWidth - right}px`);
       document.body.style.setProperty('--magic-bottom', `${innerHeight - (clearTop ?? preferredTop) - size}px`);

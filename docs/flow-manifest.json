@@ -193,8 +193,8 @@
       "path": "uav-web/frontend/mobile-actions.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "bf82422b958e01865f8462b637134c89",
-      "semantic_hash": "9ccfb834443fcc57cf47f6d77df5656570ccb5989bf90b19c372b5fe2d2275cb"
+      "md5": "76321c4932add4face5a8668a85fbc7a",
+      "semantic_hash": "1b022b4b8d241a4d3c661e7101542567c5106dd89df5761907722b79c8653fcd"
     },
     {
       "path": "uav-web/frontend/mobile-actions.css",
@@ -371,7 +371,7 @@
     {
       "path": "uav-web/frontend/search-book.css",
       "kind": "file",
-      "md5": "16476d6db8e18cbd16649ce0db9eb91f"
+      "md5": "555373fd799fd2f2b65bceba1459e926"
     },
     {
       "path": "uav-web/frontend/book-paper.webp",
