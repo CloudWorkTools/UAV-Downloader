@@ -267,8 +267,8 @@
     {
       "path": "src/uav_downloader/sites/supjav.py",
       "kind": "python-module",
-      "md5": "2b57dddc95ef0e35dfa42f1213fac2be",
-      "semantic_hash": "07a2d7f5b652fa052c69cc429be9458b631cfc168b7de0390f6fd66bbc4079f4"
+      "md5": "8955ae67aa1aa908b4db81366999c277",
+      "semantic_hash": "61849255af095b4c83e6bd6284947de7c2fb12a328140e5a33afa7a26305f53a"
     },
     {
       "path": "uav-web/frontend/task-selection.js",

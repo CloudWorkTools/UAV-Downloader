@@ -694,7 +694,10 @@ class SiteSupJav(M3U8Crawler):
                     etag = headers.get('etag', '')
                     identity = {'total': total, 'url': url_hash,
                                 'validator': etag if etag.startswith('"') else headers.get('last-modified', '')}
-                    filesystem.makedirs(os.path.dirname(resume_path), exist_ok=True)
+                    try:
+                        filesystem.makedirs(os.path.dirname(resume_path), exist_ok=True)
+                    except OSError as exc:
+                        raise StorageWriteError(resume_path, exc) from exc
                     with storage_open(resume_path, 'w', encoding='utf-8') as metadata:
                         metadata.write(json.dumps(identity))
 

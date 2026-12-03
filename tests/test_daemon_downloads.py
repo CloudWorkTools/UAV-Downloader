@@ -2118,25 +2118,32 @@ def test_staging_fallback_when_staging_fills_before_the_workspace_exists(manager
     assert not staging.exists()
 
 
-def test_staging_fallback_resumes_supjav_direct_video_at_saved_byte(manager, monkeypatch, tmp_path):
+@pytest.mark.parametrize('during_write', [False, True])
+def test_staging_fallback_resumes_supjav_direct_video(manager, monkeypatch, tmp_path, during_write):
     from contextlib import contextmanager
+    from uav_downloader.core.storage import LocalStorage
     from uav_downloader.sites import supjav
 
+    staging = tmp_path / 'staging'
     payload = b'first-second-third'
     boundary = len(b'first-')
     requests = []
+    headers = {'etag': '"same-video"'}
+    if during_write:
+        headers['content-length'] = str(len(payload))
 
-    def get(url, *, headers, **kwargs):
-        requested = headers.get('Range')
+    def get(url, **kwargs):
+        request_headers = kwargs['headers']
+        requested = request_headers.get('Range')
         requests.append(requested)
         if requested:
             assert requested == f'bytes={boundary}-'
-            assert headers['If-Range'] == '"same-video"'
+            assert request_headers['If-Range'] == '"same-video"'
             return SimpleNamespace(status_code=206,
                                    headers={'content-range': f'bytes {boundary}-{len(payload) - 1}/{len(payload)}'},
                                    iter_content=lambda **kwargs: iter([payload[boundary:]]))
         return SimpleNamespace(status_code=200,
-                               headers={'content-length': str(len(payload)), 'etag': '"same-video"'},
+                               headers=headers,
                                iter_content=lambda **kwargs: iter([payload[:boundary], payload[boundary:]]))
 
     def create_site(url, savepath, **kwargs):
@@ -2155,18 +2162,27 @@ def test_staging_fallback_resumes_supjav_direct_video_at_saved_byte(manager, mon
             raise tm._StagingCapacityError(guard.workspace, '空間用盡', incoming, True)
         yield
 
-    staging = tmp_path / 'staging'
     task = manager.add_task('https://supjav.com/12345.html', staging_dir=str(staging),
                             download_cover=False)
     monkeypatch.setattr(supjav, '_get_session', lambda: SimpleNamespace(get=get))
     monkeypatch.setattr(supjav.speed_limiter, 'acquire', lambda size: None)
     monkeypatch.setattr(tm.M3U8Sites, 'CreateSite', create_site)
-    monkeypatch.setattr(tm._StagingGuard, 'write', staging_write)
+    if during_write:
+        monkeypatch.setattr(tm._StagingGuard, 'write', staging_write)
+    else:
+        makedirs = LocalStorage.makedirs
+
+        def mkdir_resume(storage, path, **kwargs):
+            if Path(path).name == '.direct-resume' and Path(path).is_relative_to(staging):
+                raise OSError(tm.errno.ENOSPC, 'staging full')
+            return makedirs(storage, path, **kwargs)
+
+        monkeypatch.setattr(LocalStorage, 'makedirs', mkdir_resume)
     monkeypatch.setattr(manager, '_destination_has_staging_space', lambda task, needed: True)
     manager._run_task_with_retries(task)
 
     assert task.status == 'completed'
-    assert requests == [None, f'bytes={boundary}-']
+    assert requests == [None, f'bytes={boundary}-' if during_write else None]
     assert (Path(task.dest) / 'direct-video.mp4').read_bytes() == payload
     assert [item.name for item in Path(task.dest).iterdir()] == ['direct-video.mp4']
     assert not list(staging.iterdir())
