@@ -49,6 +49,44 @@ window.addEventListener('DOMContentLoaded', () => {
   let stack = [];
   let page;
   let rootGroup;
+  const book = byId('search-book');
+  const workspace = book.closest('.workspace-scroll');
+  let positionFrame;
+  function positionMagic() {
+    if (!fab.hasAttribute('data-magic') || positionFrame) return;
+    positionFrame = requestAnimationFrame(() => {
+      positionFrame = undefined;
+      if (!fab.hasAttribute('data-magic')) return;
+      const bookRect = book.getBoundingClientRect();
+      const next = byId('btn-next-page').getBoundingClientRect();
+      const activity = byId('backend-activity-panel').getBoundingClientRect();
+      const viewport = workspace.getBoundingClientRect();
+      const size = fab.offsetWidth;
+      const maxTop = innerHeight - size - 16;
+      const minTopForPetals = Math.min(160, maxTop);
+      const rightEdge = Math.min(innerWidth - 16, bookRect.right - 8);
+      const preferredTop = Math.max(minTopForPetals, Math.min(maxTop, bookRect.bottom - 12));
+      const petalReach = mobile.matches ? 220 : 140;
+      const obstacles = [next, activity]
+        .filter(rect => rect.left < rightEdge && rect.right > rightEdge - size - (rect === activity ? petalReach : 0))
+        .map(rect => ({top: Math.max(rect.top, viewport.top), bottom: Math.min(rect.bottom, viewport.bottom)}))
+        .filter(rect => rect.top < rect.bottom);
+      const clearTop = [preferredTop, ...obstacles.flatMap(({top, bottom}) => [top - size - 4, bottom + 4])]
+        .filter(top => top >= minTopForPetals && top <= maxTop &&
+          obstacles.every(rect => top + size <= rect.top - 4 || top >= rect.bottom + 4))
+        .sort((a, b) => Math.abs(a - preferredTop) - Math.abs(b - preferredTop))[0];
+      let right = rightEdge;
+      if (clearTop === undefined) {
+        const activityTop = Math.max(activity.top, viewport.top);
+        const activityBottom = Math.min(activity.bottom, viewport.bottom);
+        const besideActivity = activity.right + size + petalReach + 4;
+        right = activityTop < activityBottom && preferredTop + size > activityTop && preferredTop < activityBottom &&
+          besideActivity <= innerWidth - 16 ? besideActivity : Math.min(rightEdge, next.left - 4);
+      }
+      document.body.style.setProperty('--magic-right', `${innerWidth - right}px`);
+      document.body.style.setProperty('--magic-bottom', `${innerHeight - (clearTop ?? preferredTop) - size}px`);
+    });
+  }
   function close() {
     if (dialog.hidden) return;
     dialog.close();
@@ -160,6 +198,7 @@ window.addEventListener('DOMContentLoaded', () => {
     fab.toggleAttribute('data-magic', magic);
     dialog.toggleAttribute('data-magic', magic);
     fab.hidden = !group;
+    positionMagic();
     syncRows();
   }
   const tabObserver = new MutationObserver(syncPage);
@@ -170,6 +209,13 @@ window.addEventListener('DOMContentLoaded', () => {
     stateObserver.observe(byId(id), {attributes:true, attributeFilter:['disabled','hidden'],childList:true,subtree:true,characterData:true});
   });
   stateObserver.observe(byId('selected-count'), {childList:true, subtree:true, characterData:true});
+  const positionObserver = new ResizeObserver(positionMagic);
+  positionObserver.observe(book);
+  positionObserver.observe(workspace);
+  positionObserver.observe(byId('pagination-bar'));
+  positionObserver.observe(byId('backend-activity-panel'));
+  workspace.addEventListener('scroll', positionMagic, {passive: true});
+  window.addEventListener('resize', positionMagic);
   mobile.addEventListener('change', syncPage);
   document.addEventListener('uav:appearance', syncPage);
   syncPage();

@@ -1,0 +1,24 @@
+{
+  "candidate": "a92cd3c4c49de14ea30f314c55a5dfa899c6dfea",
+  "base": "944df86f44ce316a7ed5943d23663cb960a28b19",
+  "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\u4ee3\u7406 /root/page_lift_scope",
+  "feature": "queue.enqueue",
+  "fingerprint": "5b829bf0516bcbcfb2513b8d3ed43b07f927ee02ca592ea7eba95437d7fe11d2",
+  "verdict": "pass",
+  "findings": [],
+  "newly_read_paths": [
+    "docs/agents/review-efficiency.md",
+    "docs/agents/flow-docs-sync.md",
+    "docs/flow-manifest.json",
+    "tools/flow-docs/flow_checker.py"
+  ],
+  "reused_evidence": [
+    "docs/flow-evidence/reviews/queue.enqueue/abf8b39f4f5be192a5be04944a1a88fb7922d6fbc75f1e9ecd9acfefe7818252.json",
+    "docs/flow-evidence/reviews/storage.destination/5c10e78eeffce9e1476174e05a3ec38728e264c37f73731fb609f5995c94e57b.json"
+  ],
+  "additional_reads": [
+    "\u4ee5 Git \u6bd4\u5c0d\u6b64\u8f2a\u8207\u6574\u4efd PR\uff0c\u78ba\u8a8d\u4f47\u5217\u7a0b\u5f0f\u3001\u6d41\u7a0b\u3001\u6620\u5c04\u8207\u552f\u4e00\u4f9d\u8cf4 storage.destination \u7684\u8f38\u5165\u90fd\u76f8\u540c\u3002",
+    "\u524d\u8f2a\u5728\u8a18\u61b6\u9ad4\u79fb\u9664 scope.include \u7684 WAV \u9805\u76ee\u5f8c\uff0c\u5169\u500b\u6bd4\u8f03\u57fa\u6e96\u90fd\u9084\u539f\u81f3\u5404\u81ea\u7684\u57fa\u6e96\u6307\u7d0b\u3002\u672c\u8f2a\u91cd\u7b97\u7d50\u679c\u8207\u4ea4\u4ed8 impact \u76f8\u540c\uff0c\u4e09\u9805\u6307\u7d0b\u548c\u524d\u8f2a\u7121\u7570\u3002\u672a\u91cd\u8dd1\u670d\u52d9\u884c\u70ba\u6e2c\u8a66\u3002"
+  ],
+  "token_usage": "unavailable"
+}

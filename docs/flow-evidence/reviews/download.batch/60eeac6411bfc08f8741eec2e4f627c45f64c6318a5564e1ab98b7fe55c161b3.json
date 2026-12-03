@@ -1,0 +1,25 @@
+{
+  "candidate": "f8a005f469a3c40add13a6b888dbd8972714017d",
+  "base": "944df86f44ce316a7ed5943d23663cb960a28b19",
+  "reviewer": "\u7368\u7acb\u6d41\u7a0b\u8207\u5dee\u7570\u5be9\u67e5\u4ee3\u7406",
+  "feature": "download.batch",
+  "fingerprint": "60eeac6411bfc08f8741eec2e4f627c45f64c6318a5564e1ab98b7fe55c161b3",
+  "verdict": "pass",
+  "findings": [],
+  "newly_read_paths": [
+    "uav-web/frontend/mobile-actions.js",
+    "uav-web/frontend/search-book.css",
+    "docs/flow-manifest.json"
+  ],
+  "reused_evidence": [
+    "\u524d\u8f2a\u6d41\u7a0b\u3001\u9078\u55ae\u6a23\u5f0f\u8207\u56de\u6b78\u6e2c\u8a66\u5be9\u67e5",
+    "book-menu-delivery/impact.json",
+    "book-menu-delivery/doctor.json",
+    "book-menu-delivery/acceptance.log"
+  ],
+  "additional_reads": [
+    "\u7368\u7acb Chrome \u56de\u6b78\u3002800\u00d7300 \u5728\u6372\u52d5 140\u2013180px\u3001240\u2013280px \u53ca\u6372\u5230\u5e95 292px \u7684\u53d6\u6a23\u4e2d\uff0c\u53ef\u898b\u7684\u4e0b\u4e00\u9801\u6309\u9215\u4e2d\u5fc3\u5747\u53ef\u9ede\u3002900\u00d7280 \u53d6\u6a23 180\u3001240\u3001280 \u53ca\u5e95\u90e8 312px\uff0c\u66f8\u518a\u4e0b\u7de3\u8207\u5f8c\u7aef\u5de5\u4f5c\u52d5\u614b\u4e0a\u7de3\u7dad\u6301 60px \u9593\u8ddd\uff0c\u53ef\u898b\u6458\u8981\u5747\u53ef\u9ede\u3002",
+    "\u5728\u5169\u500b\u77ee\u8996\u7a97\u7684\u6e2c\u8a66\u4f4d\u7f6e\u958b\u5408\u9078\u55ae\uff0c\u661f\u5370\u5ea7\u6a19\u4e00\u81f4\uff0c\u4e09\u500b\u82b1\u74e3\u53ef\u9ede\uff0c\u661f\u5370\u548c\u82b1\u74e3\u5747\u907f\u958b\u53ef\u898b\u7684\u5f8c\u7aef\u52d5\u614b\uff0cEscape \u95dc\u9589\u4e26\u56de\u7126\u3002\u5b8c\u6574 check_mobile_actions.cjs \u91cd\u8dd1\u901a\u904e\u3002\u756b\u9762\u7531\u53e6\u4e00\u4f4d\u5be9\u67e5\u8005\u9a57\u6536\u3002"
+  ],
+  "token_usage": "unavailable"
+}
