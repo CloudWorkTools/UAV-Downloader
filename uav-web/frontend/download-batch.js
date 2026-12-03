@@ -16,6 +16,52 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
     if (saved === 'settings' || saved === 'query') preferredStorage = saved;
   } catch {}
   let urls = [], resolve, preview, revision = 0, submitting = false, requestId, pendingRequest;
+  let duplicateReady = false, duplicateRevision = 0;
+  async function checkDuplicates() {
+    const version = ++duplicateRevision;
+    const selected = [...urls];
+    const target = field('duplicates');
+    target.textContent = '正在檢查已有影片…';
+    try {
+      const response = await fetch('/api/duplicates/lookup', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({urls:selected})});
+      const data = await response.json();
+      if (!response.ok) throw Error(data.error || '查重失敗');
+      if (version !== duplicateRevision || !dialog.open) return;
+      target.replaceChildren();
+      for (const url of selected) {
+        const result = data.matches[url];
+        if (!result?.matches?.length && !result?.history) continue;
+        const row = document.createElement('div');
+        row.className = 'space-y-1 border-t border-[#3e3e4e] pt-2';
+        const title = document.createElement('p');
+        title.className = 'break-all';
+        title.textContent = `${url}：${result.skip ? '已有完整版本，預設略過' : result.matches?.length ? '疑似已有副本，請確認' : '曾下載，現有檔案待確認'}`;
+        row.append(title);
+        for (const match of result.matches) {
+          const path = document.createElement('p');
+          path.className = 'break-all text-xs text-gray-400';
+          path.textContent = `${window.formatStoragePath(match.path)}${match.confirmed ? '' : '（狀態待確認）'}`;
+          row.append(path);
+        }
+        if (result.skip) {
+          const label = document.createElement('label');
+          label.className = 'flex min-h-10 items-center gap-2';
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.dataset.forceUrl = url;
+          label.append(checkbox, document.createTextNode('仍要下載'));
+          row.append(label);
+        }
+        target.append(row);
+      }
+      if (!target.childNodes.length) target.textContent = '未找到已索引的副本。';
+      duplicateReady = true;
+      if (preview) field('submit').disabled = !preview.can_submit;
+    } catch (error) {
+      if (version !== duplicateRevision || !dialog.open) return;
+      target.textContent = `無法檢查已有影片：${error.message}。請重新開啟確認視窗。`;
+    }
+  }
   const settle = success => { ++revision; const done = resolve; resolve = null; if (done) done(success); };
   const storage = () => form.querySelector('input[name="batch-storage"]:checked').value;
   const values = () => ({storage: storage(), name: field('name').value,
@@ -60,7 +106,7 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
         options.policy === 'overwrite' ? `資料夾目前有 ${data.file_count} 個檔案。只覆寫本次產生的同名檔案，其餘保留；實際同名檔案於解析影片後確認，已覆寫的檔案不會因取消而還原。` :
         data.exists ? '已找到同名資料夾，請確認處理方式與儲存位置。' : '確認後才會建立資料夾。';
       field('submit').textContent = options.policy === 'overwrite' ? '覆寫並下載' : '開始下載';
-      field('submit').disabled = !data.can_submit;
+      field('submit').disabled = !data.can_submit || !duplicateReady;
     } catch (error) {
       if (version === revision) field('status').textContent = error.message;
     }
@@ -88,6 +134,7 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
         catch(error){field('status').textContent=error.message;submitting=false;field('submit').disabled=false;field('cancel').disabled=false;return;}
       }
       pendingRequest ||= {action:'submit', ...values(), expected_destination:preview.destination, urls, request_id:requestId};
+      pendingRequest.force_urls ||= [...field('duplicates').querySelectorAll('input:checked')].map(input => input.dataset.forceUrl);
       const data = await request(pendingRequest);
       pendingRequest = null;
       onTasks(data.tasks);
@@ -118,6 +165,7 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
   return {open(selected) {
     if (dialog.open || !selected.length) return Promise.resolve(false);
     urls = [...selected];
+    duplicateReady = false;
     pendingRequest = null;
     for (const control of form.querySelectorAll('input, select')) control.disabled = false;
     requestId = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
@@ -133,6 +181,7 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
     dialog.returnValue = '';
     dialog.showModal();
     refresh();
+    checkDuplicates();
     return new Promise(done => { resolve = done; });
   }};
 };

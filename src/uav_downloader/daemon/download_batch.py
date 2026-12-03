@@ -2,7 +2,7 @@
 import os
 import re
 import uuid
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from datetime import datetime
 
 from uav_downloader.core import config
@@ -110,6 +110,9 @@ def submit(manager, body):
     urls = body.get('urls')
     if not isinstance(urls, list) or not urls or len(urls) > 500 or any(not isinstance(url, str) or not url.startswith(('http://', 'https://')) or len(url) > 4096 for url in urls):
         raise ValueError('請提供 1 至 500 個有效影片網址')
+    force_urls = body.get('force_urls', [])
+    if (not isinstance(force_urls, list) or len(force_urls) > 500 or any(not isinstance(url, str) or url not in urls for url in force_urls)):
+        raise ValueError('仍要下載的影片清單無效')
     request_id = body.get('request_id')
     if not isinstance(request_id, str) or not request_id or len(request_id) > 100:
         raise ValueError('批次識別碼無效，請重新開啟下載視窗')
@@ -120,6 +123,23 @@ def submit(manager, body):
             subtitle_request = prepare_download_request(body['subtitle_request'])
         except Exception as exc:
             raise ValueError(str(getattr(exc, 'message', '字幕工作要求格式無效'))) from None
+    duplicate_reasons = {}
+    if getattr(manager, 'duplicate_index', None):
+        from uav_downloader.daemon.duplicate_http import DuplicateService
+        service = DuplicateService(manager.duplicate_index, None)
+
+        @contextmanager
+        def open_location(location):
+            root_id = next((root['id'] for root in service.roots() if root['label'] == location), None)
+            if root_id is None:
+                raise ValueError('儲存位置已變更')
+            with service.root(root_id) as (root, _location):
+                yield root
+
+        for url in dict.fromkeys(urls):
+            if url not in force_urls and manager.duplicate_index.classify(url, config.get_resolution_pref(), open_location)['skip']:
+                duplicate_reasons[url] = '相同來源及畫質偏好已有可用的完整影片，已略過'
+
     with manager._lock:
         if not hasattr(manager, '_batch_results'):
             manager._batch_results = {}
@@ -133,7 +153,7 @@ def submit(manager, body):
         try:
             tasks = [manager.add_task(url, batch_destination=(dest, settings),
                                       folder_policy=body.get('policy', 'new'), defer_start=True,
-                                      subtitle_request=subtitle_request)
+                                      subtitle_request=subtitle_request, duplicate_skip_reason=duplicate_reasons.get(url, ''))
                      for url in dict.fromkeys(urls)]
             manager._save_tasks()
         except Exception:

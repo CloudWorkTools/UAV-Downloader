@@ -2691,3 +2691,46 @@ def test_restored_waiter_decrypts_custom_smb_password(manager, monkeypatch, tmp_
     monkeypatch.setattr(tm.nas, 'open_smb_storage', connect)
     restored._run_task(task)
     assert seen == ['test-password']
+
+
+def test_batch_index_skip_override_and_quality(manager, tmp_path, monkeypatch):
+    from uav_downloader.daemon import download_batch
+    from uav_downloader.daemon.duplicate_index import DuplicateIndex
+    root = tmp_path / 'videos'
+    root.mkdir()
+    path = root / 'MIMK-290.mp4'
+    path.write_bytes(b'complete')
+    url = 'https://missav.ai/mimk-290'
+    manager.duplicate_index = DuplicateIndex(tmp_path / 'copies.sqlite')
+    manager.duplicate_index.record(path, root, url, resolution='1080')
+    with manager.duplicate_index._connect() as db:
+        db.execute('UPDATE copies SET height=1080')
+    monkeypatch.setattr(tm.config, '_load_prefs', lambda: {'download_dir': str(root)})
+    monkeypatch.setattr(tm.config, 'get_resolution_pref', lambda: '1080')
+    body = batch_payload(manager, 'indexed', [url])
+    assert download_batch.submit(manager, body)['tasks'][0]['status'] == 'skipped'
+    forced = batch_payload(manager, 'forced', [url], force_urls=[url])
+    assert download_batch.submit(manager, forced)['tasks'][0]['status'] == 'pending'
+    manager._tasks.clear()
+    manager._queue.clear()
+    monkeypatch.setattr(tm.config, 'get_resolution_pref', lambda: '720')
+    different = batch_payload(manager, 'quality', [url])
+    assert download_batch.submit(manager, different)['tasks'][0]['status'] == 'pending'
+
+
+def test_completed_download_records_copy_in_index(manager, tmp_path, monkeypatch):
+    from uav_downloader.daemon.duplicate_index import DuplicateIndex
+    root = tmp_path / 'videos'
+    manager.duplicate_index = DuplicateIndex(tmp_path / 'copies.sqlite')
+    monkeypatch.setattr(tm.config, '_load_prefs', lambda: {'download_dir': str(root)})
+    task = manager.add_task('https://missav.ai/mimk-290', resolution='1080')
+
+    def download(job):
+        Path(job.dest_folder(), 'MIMK-290.mp4').write_bytes(b'complete')
+        return True
+
+    monkeypatch.setattr(tm.M3U8Sites, 'CreateSite', lambda url, savepath, **kw: job_at(savepath, download))
+    manager._run_task(task)
+    assert task.status == 'completed'
+    row = manager.duplicate_index.lookup('MIMK-290')[0]
+    assert row['source'] == task.url and row['resolution'] == '1080'

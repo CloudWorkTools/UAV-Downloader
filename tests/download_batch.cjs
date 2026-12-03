@@ -21,6 +21,10 @@ try {
     const requests = [];
     let fail = false, lost = false, busy = false, overwriteBusy = false, conflictOnSubmit = false, slow, query = '台北空拍', received;
     window.fetch = async (url, options) => {
+      if (url === '/api/duplicates/lookup') {
+        const urls = JSON.parse(options.body).urls;
+        return {ok:true,json:async()=>({matches:Object.fromEntries(urls.map(value => [value, value.endsWith('/force') ? {skip:true,matches:[{path:'/videos/ABP-123.mp4'}]} : {skip:false,matches:[]}]))})};
+      }
       check(url === '/api/download/batch', 'Wrong endpoint');
       const body = JSON.parse(options.body);
       requests.push(body);
@@ -34,6 +38,14 @@ try {
     };
     const batch = createDownloadBatch({getQuery:()=>query,onTasks:tasks=>{received=tasks;}});
     (async () => {
+      let forceResult = batch.open(['https://example.com/force']); await tick();
+      check(field('duplicates').textContent.includes('預設略過'), 'Duplicate warning missing');
+      field('duplicates').querySelector('input').click();
+      await tick();
+      field('submit').click(); await tick(); await tick();
+      check(await forceResult === true, 'Force download did not complete');
+      check(requests.at(-1).force_urls[0] === 'https://example.com/force', 'Force choice missing from submission');
+      requests.length = 0;
       let result = batch.open(['https://example.com/a','https://example.com/b']);
       await tick();
       check(field('name').value === '台北空拍', 'Query was not prefilled');

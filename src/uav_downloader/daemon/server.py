@@ -130,6 +130,8 @@ class DaemonRequestHandler(BaseHTTPRequestHandler):
         path = parsed.path.rstrip("/") or "/"
         query = parse_qs(parsed.query)
 
+        if path.startswith('/api/duplicates/'):
+            return self._dispatch_duplicate_api('GET', path, None)
         if path.startswith('/api/subtitles'):
             return self._dispatch_subtitle_api('GET', path, None)
 
@@ -239,6 +241,12 @@ class DaemonRequestHandler(BaseHTTPRequestHandler):
         parsed = urlsplit(self.path)
         path = parsed.path.rstrip("/") or "/"
 
+        if path.startswith('/api/duplicates/'):
+            try:
+                body = self._read_subtitle_json_body()
+            except SubtitleHttpError as exc:
+                return self._send_error(exc.message, exc.status)
+            return self._dispatch_duplicate_api('POST', path, body)
         if path.startswith('/api/subtitles'):
             try:
                 body = self._read_subtitle_json_body()
@@ -490,6 +498,16 @@ class DaemonRequestHandler(BaseHTTPRequestHandler):
             return self._send_error(exc.message, exc.status)
         return self._dispatch_subtitle_api('PUT', path, body)
 
+    def _dispatch_duplicate_api(self, method, path, body):
+        try:
+            return self._send_json(self.server.duplicate_service.route(method, path, body))
+        except PermissionError as exc:
+            return self._send_error(str(exc), 403)
+        except ValueError as exc:
+            return self._send_error(str(exc), 400)
+        except OSError:
+            return self._send_error('儲存位置離線或無讀取權限', 503)
+
     def _dispatch_subtitle_api(self, method, path, body):
         from uav_downloader.daemon import subtitle_http
         try:
@@ -536,6 +554,8 @@ class DaemonServer:
 
     def start(self) -> None:
         self.server = ThreadingHTTPServer((self.host, self.port), DaemonRequestHandler)
+        from uav_downloader.daemon.duplicate_http import DuplicateService
+        self.server.duplicate_service = DuplicateService(self.task_manager.duplicate_index, self.subtitle_file_manager)
         self.server.subtitle_file_manager = self.subtitle_file_manager
         self.server.subtitle_task_manager = self.subtitle_task_manager
         self.task_manager.start_dispatcher()

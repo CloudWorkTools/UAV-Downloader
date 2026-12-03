@@ -17,6 +17,7 @@ from types import SimpleNamespace
 from urllib.parse import urlsplit
 import uuid
 
+from uav_downloader.daemon.duplicate_recycle import media_use
 from uav_downloader.subtitles import asr, engine, results
 from uav_downloader.subtitles.models import SubtitleSegment
 from uav_downloader.subtitles.profiles import ProfileSnapshot
@@ -809,6 +810,7 @@ class SubtitleTaskManager:
                 self._queue.remove(task_id)
             self._save_locked()
 
+    @media_use
     def _run_task(self, task_id):
         with self._lock:
             task = self._tasks.get(task_id)
@@ -1047,6 +1049,7 @@ class SubtitleTaskManager:
                     task['updated_at'] = time.time()
                     self._save_locked()
 
+    @media_use
     def retry_publish(self, task_id, language):
         """Retry storage only for a completed model result; never call a model stage."""
         if language not in ('ja', 'en', 'zh-TW'):
@@ -1081,6 +1084,7 @@ class SubtitleTaskManager:
                 self._save_locked()
         return self.get_task(task_id)
 
+    @media_use
     def restore_previous(self, video_id, stage, language=None, *, output_language=None,
                          replace_existing=False):
         """Adopt a prior success; publish text only when an output is requested."""
@@ -1144,6 +1148,7 @@ class SubtitleTaskManager:
             self._save_locked()
         return status
 
+    @media_use
     def publish_result(self, video_id, result_id, language, *, replace_existing):
         """Persist and publish one selected stored text result without model work."""
         from uav_downloader.subtitles import results
@@ -1174,6 +1179,7 @@ class SubtitleTaskManager:
                 'restore_status': 'not_requested', 'publish_status': status['publish_status'],
                 'path': status.get('path'), 'error': status.get('error')}
 
+    @media_use
     def retry_restored_publish(self, publication_id):
         """Retry only storage for a restored result recorded in the task store."""
         if not isinstance(publication_id, str) or not re.fullmatch(r'subtitle_pub_[0-9a-f]{32}', publication_id):

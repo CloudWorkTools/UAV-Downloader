@@ -80,6 +80,7 @@ pub fn create_router(state: AppState) -> Router {
         .route("/api/settings", get(get_settings_handler).post(update_settings_handler))
         .route("/api/subtitles", any(subtitles_handler))
         .route("/api/subtitles/*path", any(subtitles_handler))
+        .route("/api/duplicates/*path", any(subtitles_handler))
         .fallback(static_handler)
         .with_state(state)
 }
@@ -249,11 +250,23 @@ async fn subtitles_handler(
     headers: HeaderMap,
     body: Body,
 ) -> Response {
-    let Some(method_allowed) = subtitle_method_allowed(uri.path(), &method) else {
+    let allowed = if uri.path().starts_with("/api/duplicates/") {
+        duplicate_method_allowed(uri.path(), &method)
+    } else {
+        subtitle_method_allowed(uri.path(), &method)
+    };
+    let Some(method_allowed) = allowed else {
         return StatusCode::NOT_FOUND.into_response();
     };
     if !method_allowed {
         return StatusCode::METHOD_NOT_ALLOWED.into_response();
+    }
+    if method == Method::POST && matches!(uri.path(), "/api/duplicates/recycle" | "/api/duplicates/restore") {
+        let origin = headers.get(header::ORIGIN).and_then(|value| value.to_str().ok());
+        let host = headers.get(header::HOST).and_then(|value| value.to_str().ok());
+        if !origin.zip(host).is_some_and(|(origin, host)| origin == format!("http://{host}") || origin == format!("https://{host}")) {
+            return StatusCode::FORBIDDEN.into_response();
+        }
     }
     let media = uri.path().starts_with("/api/subtitles/videos/") && uri.path().ends_with("/media");
     let content_type = headers.get(header::CONTENT_TYPE);
@@ -314,6 +327,18 @@ async fn subtitles_handler(
         result = result.header(header::X_CONTENT_TYPE_OPTIONS, options);
     }
     result.body(Body::from(body)).unwrap_or_else(|_| subtitle_gateway_error())
+}
+
+fn duplicate_method_allowed(path: &str, method: &Method) -> Option<bool> {
+    let allowed = match path {
+        "/api/duplicates/roots" | "/api/duplicates/status" | "/api/duplicates/groups" => &Method::GET,
+        "/api/duplicates/scan" | "/api/duplicates/cancel" | "/api/duplicates/hash"
+        | "/api/duplicates/lookup" | "/api/duplicates/play"
+        | "/api/duplicates/recycle/preview" | "/api/duplicates/recycle"
+        | "/api/duplicates/restore" | "/api/duplicates/recovery" | "/api/duplicates/probe" => &Method::POST,
+        _ => return None,
+    };
+    Some(method == allowed)
 }
 
 fn subtitle_gateway_error() -> Response {
