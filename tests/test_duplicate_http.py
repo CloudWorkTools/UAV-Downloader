@@ -70,3 +70,25 @@ def test_play_registers_existing_preview_source(tmp_path, monkeypatch):
         assert path == str(video)
         stream.seek(0)
         assert stream.read() == b'video data'
+
+
+def test_lookup_keeps_existing_index_and_history_unchanged(tmp_path, monkeypatch):
+    from uav_downloader.core.history import DownloadHistoryManager
+
+    root = tmp_path / 'videos'
+    root.mkdir()
+    video = root / 'ABP-123.mp4'
+    video.write_bytes(b'video data')
+    index = DuplicateIndex(tmp_path / 'db.sqlite')
+    index.record(str(video), str(root))
+    history_path = tmp_path / 'history.json'
+    history_path.write_text('{"entries": {}}')
+    history = DownloadHistoryManager(history_path)
+    service = DuplicateService(index, None)
+    monkeypatch.setattr(service, 'roots', lambda: [{'id': 'download', 'label': str(root)}])
+    monkeypatch.setattr('uav_downloader.daemon.duplicate_http.get_history_manager', lambda: history)
+    before = (video.read_bytes(), (tmp_path / 'db.sqlite').read_bytes(), history_path.read_bytes())
+    url = 'https://example.invalid/ABP-123'
+    result = service.route('POST', '/api/duplicates/lookup', {'urls': [url]})
+    assert result['matches'][url]['matches'][0]['confirmed']
+    assert (video.read_bytes(), (tmp_path / 'db.sqlite').read_bytes(), history_path.read_bytes()) == before
