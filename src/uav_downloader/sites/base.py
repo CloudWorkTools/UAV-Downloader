@@ -875,6 +875,11 @@ class M3U8Crawler:
     def _merged_source(self):
         return os.path.join(self._temp_folder, HLS_MERGED_SOURCE)
 
+    def _has_merged_source(self):
+        merged = self._merged_source()
+        filesystem = storage_fs(merged)
+        return filesystem.isfile(merged) and filesystem.getsize(merged) > 0
+
     def _cancellable_move(self, src, dst):
         """Move src->dst honoring cancel. Fast same-volume rename, else chunked copy."""
         try:
@@ -904,9 +909,6 @@ class M3U8Crawler:
 
     def _mergeMp4Chunks(self):
         guard = getattr(self, '_staging_guard', None)
-        if guard:
-            with guard.write(0, rescan=True):
-                pass
         start_time = time.time()
         saveName = self._get_video_savename()
         part = saveName + '.part'
@@ -932,7 +934,10 @@ class M3U8Crawler:
                 for path in (merging, out_mp4, log_path):
                     try: filesystem.remove(path)
                     except FileNotFoundError: pass
-                if not filesystem.isfile(merged):
+                if not self._has_merged_source():
+                    if guard:
+                        with guard.write(0, rescan=True):
+                            pass
                     n = len(self._tsList)
                     stage('合併影片片段', 0, n)
                     print(f'開始合成影片...共有 {n} 個片段', flush=True)
@@ -953,6 +958,8 @@ class M3U8Crawler:
                             os.fsync(out.fileno())
                     print()
                     if self._cancel_job:
+                        return 0
+                    if filesystem.getsize(merging) == 0:
                         return 0
                     filesystem.replace(merging, merged)
                 if not filesystem.remote and os.name != 'nt':
@@ -979,6 +986,9 @@ class M3U8Crawler:
             if self._cancel_job:
                 return 0
 
+            if guard:
+                with guard.write(0, rescan=True):
+                    pass
             stage(_REMUX_PHASE)
             ok = self._remux_to_mp4(merged, out_mp4, workdir)
             if self._cancel_job:
@@ -1204,9 +1214,8 @@ class M3U8Crawler:
             self.download_image()
         if not self.is_target_video_exist():
             self._create_temp_folder()
-            merged = self._merged_source()
             self._pending_set = set()
-            if not storage_fs(merged).isfile(merged):
+            if not self._has_merged_source():
                 self._create_m3u8()
                 if not self._cancel_job:
                     self._prepareCrawl()

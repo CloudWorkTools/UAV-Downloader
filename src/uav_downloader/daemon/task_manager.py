@@ -50,14 +50,14 @@ class _StagingGuard:
         self.merged = 0
 
     @contextmanager
-    def write(self, incoming, *, rescan=False):
+    def write(self, incoming, *, rescan=False, keep_segments=False):
         with self.lock:
             if self.segments is None or rescan:
                 self.segments = TaskManager._workspace_bytes(self.workspace, segments_only=True)
                 self.merged = TaskManager._workspace_bytes(self.workspace, merged_only=True)
             usage = shutil.disk_usage(self.workspace)
             projected = self.segments + incoming
-            remux_space = self.merged if self.merged else 2 * projected
+            remux_space = self.merged or (2 if keep_segments else 1) * projected
             needed = incoming + remux_space + self.margin
             if usage.free < needed:
                 intrinsic = usage.total < needed + self.merged + self.segments
@@ -584,7 +584,7 @@ class TaskManager:
         return path
 
     @staticmethod
-    def _workspace_bytes(path, segments_only=False, *, merged_only=False):
+    def _workspace_bytes(path, segments_only=False, *, merged_only=False, remux_leftovers=False, output_part=None):
         total = 0
         device = os.stat(path, follow_symlinks=False).st_dev
         for root, dirs, files in os.walk(path, followlinks=False):
@@ -593,7 +593,12 @@ class TaskManager:
                    for name in dirs + files):
                 raise ValueError('暫存目錄包含符號連結或其他磁碟，無法安全處理')
             for name in files:
-                if merged_only:
+                if remux_leftovers:
+                    in_remux = (os.path.basename(root) == os.path.dirname(HLS_MERGED_SOURCE)
+                                and name in ('merged.ts.part', 'out.mp4', 'ffmpeg.log'))
+                    if not in_remux and not (root == path and name == output_part):
+                        continue
+                elif merged_only:
                     if os.path.join(os.path.basename(root), name) != HLS_MERGED_SOURCE:
                         continue
                 elif segments_only and not re.fullmatch(r'[0-9]{6,}\.mp4', name):
@@ -615,16 +620,15 @@ class TaskManager:
                 path = parent
 
     def _staging_complete(self, task):
-        if (task.progress_unit != 'segments' or not task.total_segments
-                or task.downloaded_segments < task.total_segments):
-            return False
         try:
             workspace = self._staging_workspace_identity(task)
             if not workspace:
                 return False
             if self._workspace_bytes(workspace, merged_only=True):
                 return True
-            self._workspace_bytes(workspace, segments_only=True)
+            if (task.progress_unit != 'segments' or not task.total_segments
+                    or task.downloaded_segments < task.total_segments):
+                return False
             segments = {int(name[:-4]) for root, _, files in os.walk(workspace)
                         for name in files if re.fullmatch(r'[0-9]{6,}\.mp4', name)}
             return len(segments) == task.total_segments and min(segments) == 0 and max(segments) == task.total_segments - 1
@@ -645,8 +649,15 @@ class TaskManager:
                 if not workspace:
                     continue
                 merged = self._workspace_bytes(workspace, merged_only=True)
-                needed = _STAGING_MERGE_MARGIN + (merged or 2 * self._workspace_bytes(workspace, segments_only=True))
-                if os.stat(path).st_dev == device and shutil.disk_usage(path).free >= needed:
+                copies = 2 if other._force_merge_requested else 1
+                needed = _STAGING_MERGE_MARGIN + (merged or copies * self._workspace_bytes(workspace, segments_only=True))
+                free = shutil.disk_usage(path).free
+                if not other._force_merge_requested:
+                    free += self._workspace_bytes(
+                        workspace, remux_leftovers=True, output_part=f"{other.name}.mp4.part")
+                    if merged:
+                        free += self._workspace_bytes(workspace, segments_only=True)
+                if os.stat(path).st_dev == device and free >= needed:
                     return True
         except (OSError, ValueError):
             return False
@@ -663,17 +674,25 @@ class TaskManager:
             workspace = self._staging_workspace_identity(task)
             segments = self._workspace_bytes(workspace, segments_only=True) if workspace else 0
             merged = self._workspace_bytes(workspace, merged_only=True) if workspace else 0
+            copies = 2 if task._force_merge_requested else 1
+            merge_space = _STAGING_MERGE_MARGIN + (merged or copies * segments)
             if merged:
-                needed = _STAGING_MERGE_MARGIN + merged
+                needed = merge_space
             elif segments:
-                merge_space = _STAGING_MERGE_MARGIN + 2 * segments
                 if task._force_merge_requested or self._staging_complete(task):
                     needed = merge_space
                 else:
                     needed = max(needed, merge_space)
             if task._staging_needed and not merged:
-                needed = max(_STAGING_MERGE_MARGIN + 2 * segments, task._staging_needed)
+                needed = max(merge_space, task._staging_needed)
             occupied = segments + merged
+            available = usage.free
+            if workspace and not task._force_merge_requested:
+                available += self._workspace_bytes(
+                    workspace, remux_leftovers=True, output_part=f"{task.name}.mp4.part")
+                if merged:
+                    available += segments
+                    occupied = merged
             active = 0
             for other in self._active.values():
                 if other.staging_dir and not other.subtitles_only:
@@ -681,14 +700,14 @@ class TaskManager:
                         active += os.stat(self._staging_existing_path(other.staging_dir)).st_dev == device
                     except OSError:
                         continue
-            if usage.free >= needed and active == 0:
+            if available >= needed and active == 0:
                 task._staging_needed = 0
                 task.error = None
                 return True
-            if not active and usage.free < needed and (occupied or usage.total < needed):
+            if not active and available < needed and (occupied or usage.total < needed):
                 reason = '暫存磁碟總容量不足' if usage.total < needed + occupied else '暫存可用空間不足'
-                task.error = (f'{reason}：{task.staging_dir}，可用 {usage.free / 1e9:.2f} GB，'
-                              f'需要 {needed / 1e9:.2f} GB，尚缺 {(needed - usage.free) / 1e9:.2f} GB；'
+                task.error = (f'{reason}：{task.staging_dir}，可用 {available / 1e9:.2f} GB，'
+                              f'需要 {needed / 1e9:.2f} GB，尚缺 {(needed - available) / 1e9:.2f} GB；'
                               + ('已保留暫存檔，請更換磁碟後重試' if usage.total < needed + occupied
                                  else '已保留暫存檔，空間足夠時會自動繼續；可清理不需要的暫存'))
                 if usage.total < needed + occupied:
@@ -1182,7 +1201,7 @@ class TaskManager:
                     elif mode == 'direct':
                         nas.direct_destination(task.nas_settings)
                 if task.staging_dir:
-                    with _StagingGuard(task.files.workdir).write(0):
+                    with _StagingGuard(task.files.workdir).write(0, keep_segments=True):
                         pass
                 task.files.export_partial(
                     destination, task.name, task.cancelled_event, task.paused_event, task.set_phase, commit)
