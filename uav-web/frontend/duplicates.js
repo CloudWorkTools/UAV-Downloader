@@ -4,6 +4,7 @@ window.duplicates = (() => {
   function confirmOperation(title, detail, action, supported = true) {
     const dialog = el('confirm'), form = dialog.querySelector('form'), token = el('admin-token');
     el('confirm-title').textContent = title;
+    el('confirm-submit').textContent = title === '確認回收' ? '回收' : '還原';
     el('confirm-detail').textContent = detail;
     el('confirm-error').textContent = supported ? '' : '此儲存位置目前不支援安全回收。';
     el('confirm-submit').disabled = !supported;
@@ -36,6 +37,7 @@ window.duplicates = (() => {
     const item = document.createElement('button');
     item.type = 'button';
     item.className = 'mr-2 mb-2 min-h-10 rounded border border-[#3e3e4e] px-3 text-sm';
+    if (label === '回收這份') item.classList.add('text-amber-300');
     item.textContent = label;
     item.addEventListener('click', async () => {
       try { await action(); } catch (error) { el('status').textContent = error.message; }
@@ -59,6 +61,7 @@ window.duplicates = (() => {
       summary.textContent = `${{code:'同番號', sample:'抽樣相符，待確認', sha256:'內容一致'}[group.kind]}${group.kind === 'code' ? '：' + group.key : ''}（${group.files.length} 份）`;
       section.append(summary);
       for (const file of group.files) {
+        const sizeText = file.size < 1024 * 1024 ? `${file.size.toLocaleString()} 位元組` : `${(file.size / 1024 / 1024).toFixed(1)} MB`;
         const row = document.createElement('div');
         row.className = 'mt-3 space-y-2 border-t border-[#3e3e4e] pt-3';
         const path = document.createElement('p');
@@ -66,10 +69,10 @@ window.duplicates = (() => {
         path.textContent = window.formatStoragePath(file.path);
         const size = document.createElement('p');
         size.className = 'text-xs text-gray-400';
-        size.textContent = `${(file.size / 1024 / 1024).toFixed(1)} MB${file.duration_seconds == null ? '' : `；片長：${Math.round(file.duration_seconds)} 秒`}${file.width && file.height ? `；解析度：${file.width} × ${file.height}` : ''}`;
+        size.textContent = `${sizeText}${file.duration_seconds == null ? '' : `；片長：${Math.round(file.duration_seconds)} 秒`}${file.width && file.height ? `；解析度：${file.width} × ${file.height}` : ''}`;
         row.append(path, size, button('查看影片資訊', async () => {
           const info = await request('probe', {id: file.id});
-          size.textContent = `${(file.size / 1024 / 1024).toFixed(1)} MB；片長：${info.duration_seconds == null ? '無法取得' : Math.round(info.duration_seconds) + ' 秒'}；解析度：${info.width && info.height ? info.width + ' × ' + info.height : '無法取得'}`;
+          size.textContent = `${sizeText}；片長：${info.duration_seconds == null ? '無法取得' : Math.round(info.duration_seconds) + ' 秒'}；解析度：${info.width && info.height ? info.width + ' × ' + info.height : '無法取得'}`;
         }), button('播放這份', async () => {
           const version = ++playbackRevision;
           const result = await request('play', {id: file.id});
@@ -122,6 +125,9 @@ window.duplicates = (() => {
         option.textContent = window.formatStoragePath(root.label);
         el('root').append(option);
       }
+      const showRoot = () => { el('root-path').textContent = el('root').selectedOptions[0]?.textContent || ''; };
+      el('root').addEventListener('change', showRoot);
+      showRoot();
       el('scan').addEventListener('click', async () => {
         try {
           const scopes = el('scope').value.split('\n').map(value => value.trim()).filter(Boolean);

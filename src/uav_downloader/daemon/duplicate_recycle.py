@@ -235,7 +235,14 @@ def restore(index, operation_id, root, *, location=None):
         original_name = os.path.basename(relative)
         original_stem, video_ext = os.path.splitext(original_name)
         restore_stem = record.get('restore_stem')
-        if restore_stem is None:
+        pending_names = ([restore_stem + video_ext] +
+                         [restore_stem + name[len(original_stem):]
+                          for i, (name, _identity_value) in enumerate(sidecars)
+                          if fs.exists(os.path.join(folder, f'sidecar-{i}'))]) if restore_stem else []
+        retry_name = (fs.exists(os.path.join(folder, 'video')) and
+                      any(fs.exists(os.path.join(directory, name)) for name in pending_names))
+        if restore_stem is None or retry_name:
+            restore_stem = None
             for number in range(10000):
                 candidate = original_stem if not number else f'{original_stem} ({number})'
                 names = [candidate + video_ext] + [candidate + name[len(original_stem):]

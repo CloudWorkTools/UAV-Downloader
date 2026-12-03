@@ -422,16 +422,6 @@
               <div id="subtitle-videos" data-testid="subtitle-videos" class="max-h-[34rem] min-h-56 space-y-3 overflow-auto rounded-xl border border-[#3e3e4e] p-3"><p class="text-sm text-gray-400">讀取影片清單中…</p></div>
             </div>
           </div>
-          <section class="space-y-3 rounded-xl border border-[#3e3e4e] p-3" aria-labelledby="duplicate-title">
-            <h4 id="duplicate-title" class="scroll-mt-48 font-semibold text-white sm:scroll-mt-24">掃描重複影片</h4>
-            <div class="flex flex-wrap items-end gap-2"><label class="min-w-0 flex-1 text-sm">掃描範圍<select id="duplicate-root" class="mt-1 min-h-10 w-full rounded bg-[#282832] p-2"></select></label><button id="duplicate-scan" type="button" class="min-h-10 rounded border border-[#3e3e4e] px-3 text-sm">開始掃描</button><button id="duplicate-cancel" type="button" class="min-h-10 rounded border border-[#3e3e4e] px-3 text-sm" hidden>取消掃描</button></div>
-            <label class="block text-sm">子資料夾（每行一個；留空掃描整個範圍）<textarea id="duplicate-scope" rows="2" class="mt-1 w-full rounded bg-[#282832] p-3" placeholder="例如：影片/收藏"></textarea></label>
-            <p id="duplicate-status" role="status" class="break-words text-sm text-gray-300"></p>
-            <button id="duplicate-recovery" type="button" class="min-h-10 rounded border border-[#3e3e4e] px-3 text-sm">查看回收紀錄</button><div id="duplicate-recovery-list" class="space-y-2"></div>
-            <video id="duplicate-player" controls playsinline preload="metadata" class="max-h-96 w-full rounded bg-black" hidden></video>
-            <p id="duplicate-player-status" role="status" class="text-sm text-amber-300"></p>
-            <div id="duplicate-groups" class="space-y-2"></div>
-          </section>
           <section id="subtitle-library-player" hidden class="space-y-2 rounded border border-[#3e3e4e] p-3" aria-labelledby="subtitle-library-title">
             <div class="flex items-center gap-2">
               <h4 id="subtitle-library-title" tabindex="-1" class="min-w-0 flex-1 break-words font-medium">影片預覽</h4>
@@ -451,6 +441,17 @@
             </div>
           </section>
           <button id="subtitle-submit" data-testid="subtitle-submit" type="button" class="h-11 w-full rounded bg-brand-600 px-4 font-semibold text-white">檢視摘要並提交</button>
+          <section class="space-y-3 rounded-xl border border-[#3e3e4e] p-3" aria-labelledby="duplicate-title">
+            <h4 id="duplicate-title" class="scroll-mt-48 font-semibold text-white sm:scroll-mt-24">掃描重複影片</h4>
+            <div class="flex flex-wrap items-end gap-2"><label class="min-w-0 flex-1 text-sm">掃描範圍<select id="duplicate-root" class="mt-1 min-h-10 w-full rounded bg-[#282832] p-2"></select></label><button id="duplicate-scan" type="button" class="min-h-10 rounded border border-[#3e3e4e] px-3 text-sm">開始掃描</button><button id="duplicate-cancel" type="button" class="min-h-10 rounded border border-[#3e3e4e] px-3 text-sm" hidden>取消掃描</button></div>
+            <p id="duplicate-root-path" class="break-all text-xs text-gray-400"></p>
+            <label class="block text-sm">子資料夾（每行一個；留空掃描整個範圍）<textarea id="duplicate-scope" rows="2" class="mt-1 w-full rounded bg-[#282832] p-3" placeholder="例如：影片/收藏"></textarea></label>
+            <p id="duplicate-status" role="status" class="break-words text-sm text-gray-300"></p>
+            <button id="duplicate-recovery" type="button" class="min-h-10 rounded border border-[#3e3e4e] px-3 text-sm">查看回收紀錄</button><div id="duplicate-recovery-list" class="space-y-2"></div>
+            <video id="duplicate-player" controls playsinline preload="metadata" class="max-h-96 w-full rounded bg-black" hidden></video>
+            <p id="duplicate-player-status" role="status" class="text-sm text-amber-300"></p>
+            <div id="duplicate-groups" class="space-y-2"></div>
+          </section>
         </section>
       </div>
       <section class="space-y-3 rounded-xl border border-[#2e2e3a] bg-[#1a1a22] p-4"><h3 class="font-semibold text-white">字幕佇列</h3><div id="subtitle-task-list" data-testid="subtitle-task-list" class="space-y-2"><p class="text-sm text-gray-400">尚無字幕任務。</p></div></section>

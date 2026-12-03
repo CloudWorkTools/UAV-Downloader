@@ -215,3 +215,36 @@ def test_preview_counts_identical_hash_without_code(tmp_path):
     rows = index._rows('SELECT * FROM copies')
     index.hash_group([row['id'] for row in rows], str(root))
     assert recycle.preview(index, rows[0]['id'], str(root))['other_copies'] == 1
+
+
+def test_smb_restore_retries_when_reserved_name_is_taken(tmp_path, monkeypatch):
+    host = os.environ.get('UAV_TEST_SMB_HOST')
+    if not host:
+        pytest.skip('requires disposable SMB test server')
+    from uav_downloader.daemon import nas
+    settings = {'host': host, 'share': 'check', 'directory': '',
+                'username': 'smbtest', 'password': 'smb-ci-only'}
+    root = nas.smb_destination()
+    with nas.open_smb_storage(settings, root) as fs:
+        path = os.path.join(root, 'ABP-324.mp4')
+        with fs.open(path, 'wb') as output:
+            output.write(b'original')
+        index = DuplicateIndex(tmp_path / 'index.sqlite')
+        index.record(path, root, location='test')
+        row = index.lookup('ABP-324')[0]
+        view = recycle.preview(index, row['id'], root, location='test')
+        result = recycle.recycle(index, row['id'], view['token'], root, location='test')
+        rename = fs.rename_checked
+        def collision(source, target, identity):
+            with fs.open(target, 'wb') as output:
+                output.write(b'new')
+            return rename(source, target, identity)
+        monkeypatch.setattr(fs, 'rename_checked', collision)
+        with pytest.raises(OSError):
+            recycle.restore(index, result['operation_id'], root, location='test')
+        monkeypatch.setattr(fs, 'rename_checked', rename)
+        restored = recycle.restore(index, result['operation_id'], root, location='test')
+        with fs.open(path, 'rb') as stream:
+            assert stream.read() == b'new'
+        with fs.open(restored['path'], 'rb') as stream:
+            assert stream.read() == b'original'

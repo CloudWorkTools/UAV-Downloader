@@ -162,13 +162,13 @@
       "path": "uav-web/frontend/download-batch.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "757227a1d4fc76a3ddc0813578645fca",
-      "semantic_hash": "911d0a11ef5ea5a978104030b0bbceece5a406b09851362301c45ea65f5c6a76"
+      "md5": "da7a93e9affaa6f802f241f82729fb14",
+      "semantic_hash": "2aaab7a49b3035c8241caad1145dcbc29b9bc13c9b70e6969c0b10f9d1564dd0"
     },
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "599b17d6f02943291a7e55153f2e23eb"
+      "md5": "91a8ddc139f6588462489415d130f079"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -411,14 +411,14 @@
     {
       "path": "src/uav_downloader/daemon/duplicate_recycle.py",
       "kind": "python-module",
-      "md5": "38c759015b1797d742d3c98dbaf755f9",
-      "semantic_hash": "058eed11e5b8cdedb941fa63b17b9392c4319c9fa36cc424d00b3883f39cb4c9"
+      "md5": "8bf4acf2c8bd0d91f42178932a3c5c66",
+      "semantic_hash": "870235f90909e5bb1259db58c13b609518d207161a339cf42f6ea54a75888dd4"
     },
     {
       "path": "uav-web/frontend/duplicates.js",
       "kind": "tree-sitter-module",
-      "md5": "a53b0982c5201c95b72912202ec324f2",
-      "semantic_hash": "22f6213047944e2b4eb051b8b2be8224968139e2a6c881e39e48f4c402b5ec75",
+      "md5": "145cb3febd5993c4bb9f7cdab94caf5e",
+      "semantic_hash": "a3e28628fb396ab14dd962be93efc6c6be3de7bb12cb62ad68aea1df8664257c",
       "language": "javascript"
     }
   ],

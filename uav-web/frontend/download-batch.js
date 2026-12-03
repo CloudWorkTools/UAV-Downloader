@@ -40,6 +40,7 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
         label.className = 'flex min-h-10 items-center gap-2';
         const checkbox = document.createElement('input');
         checkbox.type = 'checkbox';
+        checkbox.className = 'h-5 w-5 accent-brand-600';
         checkbox.checked = !result.skip;
         checkbox.dataset.downloadUrl = url;
         checkbox.dataset.duplicateSkip = String(!!result.skip);
