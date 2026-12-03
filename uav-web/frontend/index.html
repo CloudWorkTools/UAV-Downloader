@@ -1331,6 +1331,7 @@
       currentSearchQuery = '';
       browseLoading = false;
       document.getElementById('browse-loading').classList.add('hidden');
+      setBrowseLoadingOverlay(document.getElementById('search-book'), document.getElementById('video-grid'), false);
       document.getElementById('cancel-search-button').classList.add('hidden');
       document.getElementById('btn-next-page').disabled = true;
       document.getElementById('btn-prev-page').disabled = true;

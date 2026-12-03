@@ -195,9 +195,16 @@ async function run() {
   assert.match(cards.at(-1).innerHTML, /keep-confirmed/, 'A later source failure must preserve already confirmed results');
   assert.match(element('search-warning').textContent, /保留.*來源暫時無法使用/);
   const cancelIndex = pending.length;
-  const cancelled = context.fetchBrowse();
+  context.document.documentElement.dataset.ui = 'classic';
+  element('video-grid').querySelector = selector => selector === 'article' ? {} : null;
+  const cancelled = context.fetchBrowse('next');
+  assert.equal(element('search-book').attributes['data-loading'], 'true');
+  assert.ok('inert' in element('video-grid').attributes);
   const jobId = JSON.parse(pending[cancelIndex].options.body).request_id;
   await context.cancelSearch();
+  assert.equal(element('search-book').attributes['data-loading'], undefined);
+  assert.equal(element('video-grid').attributes.inert, undefined);
+  assert.equal(element('video-grid').attributes['aria-busy'], undefined);
   assert.equal(cancellations.at(-1).request_id, jobId, 'Cancel must reach the backend before the first search response');
   assert.match(element('search-warning').textContent, /後端工作已移除/);
   respond(pending[cancelIndex], {videos:[{url:'stale-after-cancel'}],pending:true,search_id:'123'});
