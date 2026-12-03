@@ -2009,7 +2009,15 @@ def test_staging_fallback_reuses_segments_and_releases_space_before_resuming(
         return True
 
     monkeypatch.setattr(tm.M3U8Sites, 'CreateSite', lambda url, savepath, **kw: job_at(savepath, download))
-    if not during_download:
+    if during_download:
+        transfer = manager._transfer_staging
+
+        def transfer_with_duplicate(task, needed):
+            assert manager.add_task(task.url, staging_dir='').status == 'skipped'
+            return transfer(task, needed)
+
+        monkeypatch.setattr(manager, '_transfer_staging', transfer_with_duplicate)
+    else:
         monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=1, free=0))
         assert manager._staging_admit(task)
     manager._run_task_with_retries(task)
@@ -2048,7 +2056,7 @@ def test_staging_fallback_keeps_a_recoverable_copy(manager, monkeypatch, tmp_pat
     else:
         monkeypatch.setattr(manager, '_copy_staging', stop_copy)
 
-    task._transfer_needed = 10
+    task._transfer_needed = 10, False
     manager._run_task_with_retries(task)
 
     assert (old_workspace / 'fragment').read_bytes() == b'downloaded'
@@ -2064,6 +2072,75 @@ def test_staging_fallback_keeps_a_recoverable_copy(manager, monkeypatch, tmp_pat
         assert restored_task.status == ('paused' if interruption == 'pause' else 'failed')
         assert restored_task.files.workdir == str(old_workspace)
     assert not list(Path(task.dest).glob('.uav-*'))
+
+
+def test_staging_fallback_waits_if_both_destinations_are_temporarily_full(manager, monkeypatch, tmp_path):
+    task = manager.add_task('https://missav.ai/mimk-806', staging_dir=str(tmp_path))
+    task.nas_settings = {'enabled': True, 'mode': 'smb', 'share': 'share'}
+    monkeypatch.setattr(tm.shutil, 'disk_usage', lambda path: SimpleNamespace(total=10_000_000_000, free=1))
+    monkeypatch.setattr(manager, '_transfer_staging', lambda task, needed: False)
+    assert manager._staging_admit(task)
+    manager._queue.remove(task.task_id)
+
+    manager._run_task_with_retries(task)
+
+    assert task.status == 'pending'
+    assert task.phase == '等待暫存空間'
+    assert task.task_id in manager._queue
+    assert not manager._staging_admit(task)
+
+
+def test_staging_fallback_resumes_supjav_direct_video_at_saved_byte(manager, monkeypatch, tmp_path):
+    from contextlib import contextmanager
+    from uav_downloader.sites import supjav
+
+    payload = b'first-second-third'
+    boundary = len(b'first-')
+    requests = []
+
+    def get(url, *, headers, **kwargs):
+        requested = headers.get('Range')
+        requests.append(requested)
+        if requested:
+            assert requested == f'bytes={boundary}-'
+            assert headers['If-Range'] == '"same-video"'
+            return SimpleNamespace(status_code=206,
+                                   headers={'content-range': f'bytes {boundary}-{len(payload) - 1}/{len(payload)}'},
+                                   iter_content=lambda **kwargs: iter([payload[boundary:]]))
+        return SimpleNamespace(status_code=200,
+                               headers={'content-length': str(len(payload)), 'etag': '"same-video"'},
+                               iter_content=lambda **kwargs: iter([payload[:boundary], payload[boundary:]]))
+
+    def create_site(url, savepath, **kwargs):
+        crawler = supjav.SiteSupJav.__new__(supjav.SiteSupJav)
+        crawler._cancel_job = False
+        crawler._dest_folder = savepath
+        crawler._targetName = 'direct-video'
+        crawler._m3u8url = None
+        crawler._direct_url = 'https://media.example.com/download'
+        crawler._direct_referer = None
+        return crawler
+
+    @contextmanager
+    def staging_write(guard, incoming, *, rescan=False, **kwargs):
+        if not rescan and incoming != boundary:
+            raise tm._StagingCapacityError(guard.workspace, '空間用盡', incoming, True)
+        yield
+
+    staging = tmp_path / 'staging'
+    task = manager.add_task('https://supjav.com/12345.html', staging_dir=str(staging),
+                            download_cover=False)
+    monkeypatch.setattr(supjav, '_get_session', lambda: SimpleNamespace(get=get))
+    monkeypatch.setattr(supjav.speed_limiter, 'acquire', lambda size: None)
+    monkeypatch.setattr(tm.M3U8Sites, 'CreateSite', create_site)
+    monkeypatch.setattr(tm._StagingGuard, 'write', staging_write)
+    monkeypatch.setattr(manager, '_destination_has_staging_space', lambda task, needed: True)
+    manager._run_task_with_retries(task)
+
+    assert task.status == 'completed'
+    assert requests == [None, f'bytes={boundary}-']
+    assert (Path(task.dest) / 'direct-video.mp4').read_bytes() == payload
+    assert not list(staging.iterdir())
 
 
 @pytest.mark.parametrize('restriction', ['upload', 'overwrite', 'published', 'force_merged'])

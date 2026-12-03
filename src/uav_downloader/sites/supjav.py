@@ -3,6 +3,7 @@
 
 import re
 import html
+import hashlib
 import os
 import time
 import concurrent.futures
@@ -17,6 +18,7 @@ try:
 except ImportError:
     _use_cffi = False
 import threading as _threading
+from contextlib import nullcontext
 from urllib.parse import quote, urlsplit, urljoin, parse_qsl, urlencode
 from uav_downloader.sites.base import *
 from uav_downloader.sites.base import _get_session
@@ -392,6 +394,9 @@ class SiteSupJav(M3U8Crawler):
         return bool(self._m3u8url or getattr(self, '_direct_url', None))
 
     def start_download(self):
+        if (getattr(self, '_resume_direct_partial', False) and getattr(self, '_direct_url', None)
+                and storage_fs(self._dest_folder).isfile(self._direct_resume_path())):
+            return self._download_direct()
         sources = getattr(self, '_hls_sources', None) or (
             [('HLS', self._m3u8url, getattr(self, '_extra_headers', {}))] if self._m3u8url else [])
         last_error = None
@@ -435,12 +440,14 @@ class SiteSupJav(M3U8Crawler):
             return True
         out = self._get_video_savename()
         part = out + '.part'
-        self._safe_remove(part)
+        resume = getattr(self, '_resume_direct_partial', False)
+        if not resume or not storage_fs(part).isfile(self._direct_resume_path()):
+            self._safe_remove(part)
         ref = self._direct_referer or self.direct_default_referer
         start = time.time()
         try:
             try:
-                ranged = self._download_direct_ranges(part, ref, start)
+                ranged = None if resume else self._download_direct_ranges(part, ref, start)
             except StorageWriteError:
                 raise
             except Exception:
@@ -461,10 +468,12 @@ class SiteSupJav(M3U8Crawler):
             # subjected to a source fallback or another write attempt.
             raise
         except Exception:
-            self._safe_remove(part)
+            if not resume:
+                self._safe_remove(part)
             raise
         if self._cancel_job:
-            self._safe_remove(part)
+            if not resume:
+                self._safe_remove(part)
             return False
         if total > 0 and done < int(total * 0.98):
             self._safe_remove(part)
@@ -479,6 +488,9 @@ class SiteSupJav(M3U8Crawler):
             raise
         print(f"\n下載完成: {os.path.basename(out)}", flush=True)
         return True
+
+    def _direct_resume_path(self):
+        return os.path.join(self._dest_folder, '.direct-resume', 'source.json')
 
     def _download_direct_ranges(self, part, ref, start_time):
         """Use up to four HTTP Range connections when the host supports ranges.
@@ -618,14 +630,26 @@ class SiteSupJav(M3U8Crawler):
         return done, total
 
     def _download_direct_serial(self, part, ref, start_time):
-        done = storage_fs(part).getsize(part) if storage_fs(part).exists(part) else 0
+        filesystem = storage_fs(part)
+        done = filesystem.getsize(part) if filesystem.exists(part) else 0
+        resume_path = self._direct_resume_path() if getattr(self, '_resume_direct_partial', False) else None
+        guard = getattr(self, '_staging_guard', None)
+        identity = None
+        url_hash = hashlib.sha256(self._direct_url.encode()).hexdigest() if resume_path else None
+        if done and resume_path:
+            with filesystem.open(resume_path, 'r', encoding='utf-8') as metadata:
+                identity = json.load(metadata)
+            if done == identity['total']:
+                return done, done
         total = 0
         retries = 0
         session = _get_session()
         while not self._cancel_job:
-            request_headers = {'Referer': ref}
+            request_headers = {'Referer': ref, 'Accept-Encoding': 'identity'}
             if done:
                 request_headers['Range'] = f'bytes={done}-'
+                if identity and identity['validator']:
+                    request_headers['If-Range'] = identity['validator']
             resp = None
             try:
                 resp = session.get(
@@ -637,12 +661,22 @@ class SiteSupJav(M3U8Crawler):
                     **config.proxy_request_kwargs(),
                 )
                 status = getattr(resp, 'status_code', 0)
+                headers = getattr(resp, 'headers', {})
                 response_range = _content_range(
-                    getattr(resp, 'headers', {}).get('content-range'))
+                    headers.get('content-range'))
+                if resume_path and headers.get('content-encoding', 'identity').lower() != 'identity':
+                    raise OSError('下載來源未回傳可續傳的原始位元組')
                 if done:
                     if status != 206 or not response_range or response_range[0] != done:
                         raise Exception(f"直接續傳失敗 (HTTP {status})")
                     total = response_range[2]
+                    if identity:
+                        validator = identity['validator']
+                        current = headers.get('etag' if validator.startswith('"') else 'last-modified')
+                        if (identity['total'] not in (0, total)
+                                or (validator and current and validator != current)
+                                or (identity['url'] != url_hash and (not validator or validator != current))):
+                            raise OSError('無法確認續傳來源與原檔一致，已保留下載進度')
                 elif status == 206 and response_range:
                     total = response_range[2]
                 elif status == 200:
@@ -653,6 +687,17 @@ class SiteSupJav(M3U8Crawler):
                 else:
                     raise Exception(f"直接下載失敗 (HTTP {status})")
 
+                if guard and total > done:
+                    with guard.write(total - done, rescan=True, reserve_remux=False):
+                        pass
+                if resume_path and not done:
+                    etag = headers.get('etag', '')
+                    identity = {'total': total, 'url': url_hash,
+                                'validator': etag if etag.startswith('"') else headers.get('last-modified', '')}
+                    filesystem.makedirs(os.path.dirname(resume_path), exist_ok=True)
+                    with storage_open(resume_path, 'w', encoding='utf-8') as metadata:
+                        metadata.write(json.dumps(identity))
+
                 received = 0
                 with storage_open(part, 'ab' if done else 'wb') as target:
                     for chunk in resp.iter_content(chunk_size=262144):
@@ -661,7 +706,11 @@ class SiteSupJav(M3U8Crawler):
                         if not chunk:
                             continue
                         speed_limiter.acquire(len(chunk))
-                        target.write(chunk)
+                        check = guard.write(len(chunk), reserve_remux=False) if guard else nullcontext()
+                        with check:
+                            if total and done + len(chunk) > total:
+                                raise OSError('直接下載回傳的資料超出影片大小')
+                            target.write(chunk)
                         done += len(chunk)
                         received += len(chunk)
                         elapsed = time.time() - start_time
