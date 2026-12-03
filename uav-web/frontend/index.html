@@ -330,7 +330,17 @@
         <span id="page-indicator" class="text-sm text-gray-400 font-medium" aria-live="polite">第 1 頁</span>
         <button onclick="changePage(1)" id="btn-next-page" class="px-4 py-2 bg-[#282832] hover:bg-[#343442] border border-[#3e3e4e] text-sm rounded-lg">下一頁</button>
       </div>
-      <div class="search-book-motion" aria-hidden="true"><div class="search-book-shadow"></div><div class="search-book-leaf"></div></div>
+      <div class="search-book-motion" aria-hidden="true">
+        <div class="search-book-underlay"></div>
+        <div class="search-book-shadow"></div>
+        <div class="search-book-leaf">
+          <div class="search-book-leaf-front">
+            <div class="search-book-leaf-snapshot"></div>
+            <div class="search-book-leaf-curl"></div>
+          </div>
+          <div class="search-book-leaf-back"></div>
+        </div>
+      </div>
       </div>
         </div>
       </div>
@@ -1324,12 +1334,65 @@
       }
     }
 
+    let bookTurnCleanupTimer = 0;
+
+    function clearBookTurnLayers(book) {
+      if (bookTurnCleanupTimer) {
+        clearTimeout(bookTurnCleanupTimer);
+        bookTurnCleanupTimer = 0;
+      }
+      const motion = book?.querySelector?.('.search-book-motion');
+      if (!motion) return;
+      motion.querySelector('.search-book-underlay')?.replaceChildren();
+      motion.querySelector('.search-book-leaf-snapshot')?.replaceChildren();
+    }
+
+    function captureBookGridSnapshot(grid) {
+      if (!grid?.querySelector?.('article')) return null;
+      const clone = grid.cloneNode(true);
+      clone.removeAttribute('id');
+      clone.removeAttribute('role');
+      clone.removeAttribute('aria-label');
+      clone.removeAttribute('tabindex');
+      clone.setAttribute('aria-hidden', 'true');
+      clone.setAttribute('inert', '');
+      clone.classList.add('search-book-snapshot-grid');
+      const scrollTop = grid.scrollTop || 0;
+      if (scrollTop > 0) clone.style.transform = `translateY(-${scrollTop}px)`;
+      clone.querySelectorAll('[id], [name], [popover], [popovertarget], [tabindex]').forEach(el => {
+        el.removeAttribute('id');
+        el.removeAttribute('name');
+        el.removeAttribute('popover');
+        el.removeAttribute('popovertarget');
+        el.removeAttribute('tabindex');
+      });
+      return clone;
+    }
+
+    function shouldAnimateBookTurn(turn) {
+      return Boolean(turn)
+        && document.documentElement.dataset.ui === 'new'
+        && !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    }
+
     // Browse videos
     async function fetchBrowse(turn = '') {
       const book = document.getElementById('search-book');
       const focusVersion = browseFocusVersion;
       const requestId = ++browseRequestId;
       const previousGrid = document.getElementById('video-grid');
+      const animateTurn = shouldAnimateBookTurn(turn);
+      const motionEl = book?.querySelector?.('.search-book-motion');
+      if (animateTurn && motionEl?.style && previousGrid?.clientWidth) {
+        motionEl.style.setProperty('--turn-grid-left', `${previousGrid.offsetLeft}px`);
+        motionEl.style.setProperty('--turn-grid-top', `${previousGrid.offsetTop}px`);
+        motionEl.style.setProperty('--turn-grid-w', `${previousGrid.clientWidth}px`);
+        motionEl.style.setProperty('--turn-grid-h', `${previousGrid.clientHeight}px`);
+      }
+      const previousSnapshot = animateTurn && (turn === 'next' || turn === 'previous')
+        ? captureBookGridSnapshot(previousGrid)
+        : null;
+      clearBookTurnLayers(book);
       previousGrid.replaceWith(previousGrid.cloneNode(false));
       const loader = document.getElementById('browse-loading');
       let shownVideos = [];
@@ -1389,9 +1452,35 @@
         loader.classList.add('hidden');
         renderVideos(res.videos || []);
         if (turn && !reachedEnd && document.documentElement.dataset.ui === 'new') {
+          const motion = book.querySelector?.('.search-book-motion');
+          if (motion && animateTurn) {
+            const currentGrid = document.getElementById('video-grid');
+            if (motion.style && currentGrid?.clientWidth) {
+              motion.style.setProperty('--turn-grid-left', `${currentGrid.offsetLeft}px`);
+              motion.style.setProperty('--turn-grid-top', `${currentGrid.offsetTop}px`);
+              motion.style.setProperty('--turn-grid-w', `${currentGrid.clientWidth}px`);
+              motion.style.setProperty('--turn-grid-h', `${currentGrid.clientHeight}px`);
+            }
+            const underlay = motion.querySelector('.search-book-underlay');
+            const leafSnapshot = motion.querySelector('.search-book-leaf-snapshot');
+            if (turn === 'next' && previousSnapshot && leafSnapshot) {
+              leafSnapshot.replaceChildren(previousSnapshot);
+            } else if (turn === 'previous' && underlay && leafSnapshot) {
+              if (previousSnapshot) underlay.replaceChildren(previousSnapshot);
+              const targetSnapshot = captureBookGridSnapshot(document.getElementById('video-grid'));
+              if (targetSnapshot) leafSnapshot.replaceChildren(targetSnapshot);
+            }
+          }
           book.removeAttribute('data-turn');
           void book.offsetWidth;
           book.setAttribute('data-turn', turn);
+          if (motion && animateTurn) {
+            const leaf = motion.querySelector('.search-book-leaf');
+            const finishTurn = () => clearBookTurnLayers(book);
+            leaf?.addEventListener?.('animationend', finishTurn, {once: true});
+            leaf?.addEventListener?.('animationcancel', finishTurn, {once: true});
+            bookTurnCleanupTimer = setTimeout(finishTurn, 950);
+          }
           const browseTab = document.getElementById('tab-browse');
           if (turn !== 'open' && browseFocusVersion === focusVersion && !browseTab.classList.contains('hidden')) {
             const compact = browseTab.classList.contains('browse-compact');
