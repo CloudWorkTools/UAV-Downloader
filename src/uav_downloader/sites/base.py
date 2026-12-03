@@ -26,7 +26,6 @@ import copy
 import time
 import subprocess
 import shutil
-import tempfile
 import ctypes
 import sys
 from urllib.parse import urlsplit, urlunsplit, urljoin
@@ -537,6 +536,9 @@ def _read_remux_progress(log, duration_us, reported, progress):
     return duration_us, reported
 
 
+HLS_MERGED_SOURCE = os.path.join('.uav-remux', 'merged.ts')
+
+
 def remux_to_mp4(merged_ts, out_mp4, workdir, cancelled, *, progress=None):
     backend = storage_fs(merged_ts)
     if backend.remote:
@@ -548,7 +550,8 @@ def remux_to_mp4(merged_ts, out_mp4, workdir, cancelled, *, progress=None):
         print('[合成] 找不到 ffmpeg，無法重新封裝 MP4', flush=True)
         return False
     ff_dir = _ffmpeg_safe_dir(workdir)
-    in_arg = os.path.join(ff_dir, os.path.basename(merged_ts))
+    in_arg = os.path.join(_ffmpeg_safe_dir(os.path.dirname(merged_ts) or '.'),
+                          os.path.basename(merged_ts))
     out_arg = os.path.join(ff_dir, os.path.basename(out_mp4))
     log_path = os.path.join(workdir, 'ffmpeg.log')
     cmd = [ffmpeg, '-y', '-hide_banner', '-loglevel', 'info' if progress else 'error']
@@ -869,12 +872,8 @@ class M3U8Crawler:
         corrupting the output. Index naming is unique and keeps resume correct."""
         return os.path.join(self._temp_folder, f"{index:06d}.mp4")
 
-    def _deleteMp4Chunks(self):
-        for i in range(len(self._tsList)):
-            saveName = self._seg_savename(i)
-            if storage_fs(saveName).exists(saveName):
-                try: storage_fs(saveName).remove(saveName)
-                except OSError: pass
+    def _merged_source(self):
+        return os.path.join(self._temp_folder, HLS_MERGED_SOURCE)
 
     def _cancellable_move(self, src, dst):
         """Move src->dst honoring cancel. Fast same-volume rename, else chunked copy."""
@@ -882,7 +881,6 @@ class M3U8Crawler:
             storage_fs(src).replace(src, dst)   # same volume: instant + atomic
             return True
         except OSError as exc:
-            import errno
             if exc.errno != errno.EXDEV:
                 raise StorageWriteError(dst, exc) from exc
         try:
@@ -918,40 +916,66 @@ class M3U8Crawler:
                     raise StorageWriteError(p, FileExistsError('NAS 已存在同名影片'))
                 try: storage_fs(p).remove(p)
                 except OSError: pass
-        n = len(self._tsList)
         stage = getattr(self, '_stage_callback', lambda *args: None)
-        stage('合併影片片段', 0, n)
-        print(f'開始合成影片...共有 {n} 個片段', flush=True)
-
-        # Keep the full-size merge and remux copies on the selected download
-        # volume.  Windows' default temp directory normally lives on C:, and
-        # using it here could consume almost two extra copies of a video after
-        # the segment progress had already reached 100%.
-        try:
-            workdir = storage_fs(self._dest_folder).mkdtemp(
-                prefix='uav-remux-', dir=self._dest_folder)
-        except OSError as exc:
-            raise StorageWriteError(self._dest_folder, exc) from exc
-        merged = os.path.join(workdir, 'merged.ts')
+        merged = self._merged_source()
+        workdir = os.path.dirname(merged)
+        filesystem = storage_fs(workdir)
+        merging = merged + '.part'
         out_mp4 = os.path.join(workdir, 'out.mp4')
+        log_path = os.path.join(workdir, 'ffmpeg.log')
+        if filesystem.islink(workdir) or filesystem.islink(merged):
+            raise StorageWriteError(workdir, OSError('封裝暫存不可使用符號連結'))
         published = False
         try:
-            remaining = n
-            with storage_open(merged, 'wb') as out:
-                for idx, ts_url in enumerate(self._tsList):
+            try:
+                filesystem.makedirs(workdir, exist_ok=True)
+                for path in (merging, out_mp4, log_path):
+                    try: filesystem.remove(path)
+                    except FileNotFoundError: pass
+                if not filesystem.isfile(merged):
+                    n = len(self._tsList)
+                    stage('合併影片片段', 0, n)
+                    print(f'開始合成影片...共有 {n} 個片段', flush=True)
+                    with storage_open(merging, 'xb') as out:
+                        for idx in range(n):
+                            if self._cancel_job:
+                                return 0
+                            seg = self._seg_savename(idx)
+                            if not filesystem.exists(seg):
+                                print(f'\n片段 {idx} 遺失, 合成失敗!!!', flush=True)
+                                return 0
+                            with storage_open(seg, 'rb') as source:
+                                shutil.copyfileobj(source, out, 1024 * 1024)
+                            stage('合併影片片段', idx + 1, n)
+                            print(f'\r合成影片中, 剩餘 {n - idx - 1} 個片段', end='')
+                        if not filesystem.remote:
+                            out.flush()
+                            os.fsync(out.fileno())
+                    print()
                     if self._cancel_job:
                         return 0
-                    seg = self._seg_savename(idx)
-                    if not storage_fs(seg).exists(seg):
-                        if not self._cancel_job:
-                            print(f"\n片段 {idx} 遺失, 合成失敗!!!", flush=True)
+                    filesystem.replace(merging, merged)
+                if not filesystem.remote and os.name != 'nt':
+                    # Persist the checkpoint and its directory before unlinking the originals.
+                    for directory in (workdir, self._temp_folder):
+                        descriptor = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+                        try:
+                            os.fsync(descriptor)
+                        except OSError as exc:
+                            if exc.errno not in (errno.EINVAL, errno.ENOTSUP):
+                                raise
+                        finally:
+                            os.close(descriptor)
+                for name in filesystem.listdir(self._temp_folder):
+                    if self._cancel_job:
                         return 0
-                    with storage_open(seg, 'rb') as f:
-                        shutil.copyfileobj(f, out, 1024 * 1024)
-                    remaining -= 1
-                    stage('合併影片片段', n - remaining, n)
-                    print(f'\r合成影片中, 剩餘 {remaining} 個片段', end="")
-            print()
+                    if re.fullmatch(r'[0-9]{6,}\.mp4(?:\.part)?', name):
+                        try: filesystem.remove(os.path.join(self._temp_folder, name))
+                        except FileNotFoundError: pass
+            except StorageWriteError:
+                raise
+            except OSError as exc:
+                raise StorageWriteError(workdir, exc) from exc
             if self._cancel_job:
                 return 0
 
@@ -960,7 +984,7 @@ class M3U8Crawler:
             if self._cancel_job:
                 return 0
             if not ok:
-                raise RuntimeError('MP4 重新封裝失敗，保留下載片段供重試；未發布原始串接檔')
+                raise RuntimeError('MP4 重新封裝失敗，已保留合併檔供重試')
             stage('儲存合成影片', 0, 0)
             moved = self._cancellable_move(out_mp4, part)
             if self._cancel_job or not moved:
@@ -974,14 +998,14 @@ class M3U8Crawler:
                 raise StorageWriteError(saveName, exc) from exc
             published = True
         finally:
-            storage_fs(workdir).rmtree(workdir, ignore_errors=True)
-            if not published and storage_fs(part).exists(part):
-                try: storage_fs(part).remove(part)
+            for path in (merging, out_mp4, log_path, merged if published else part):
+                try: filesystem.remove(path)
                 except OSError: pass
 
         spent_time = time.time() - start_time
         print(f'\n合成完成，花費 {spent_time:.1f} 秒', flush=True)
-        self._deleteMp4Chunks()
+        try: filesystem.removedirs(workdir)
+        except OSError: pass
         if self._temp_folder != self._dest_folder:
             try: storage_fs(self._temp_folder).removedirs(self._temp_folder)
             except OSError: pass
@@ -1180,9 +1204,12 @@ class M3U8Crawler:
             self.download_image()
         if not self.is_target_video_exist():
             self._create_temp_folder()
-            self._create_m3u8()
-            if not self._cancel_job:
-                self._prepareCrawl()
+            merged = self._merged_source()
+            self._pending_set = set()
+            if not storage_fs(merged).isfile(merged):
+                self._create_m3u8()
+                if not self._cancel_job:
+                    self._prepareCrawl()
             if not self._cancel_job and not self._pending_set:
                 self._progress_unit = 'postprocess'
                 merged = self._mergeMp4Chunks()

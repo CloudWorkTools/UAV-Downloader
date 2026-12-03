@@ -5,7 +5,7 @@ import uuid
 
 from uav_downloader.core.storage import storage_fs, storage_open
 from uav_downloader.core.video_identity import canonical_code, video_code
-from uav_downloader.sites.base import _truncate_target_name, remux_to_mp4
+from uav_downloader.sites.base import HLS_MERGED_SOURCE, _truncate_target_name, remux_to_mp4
 
 
 FORCE_MERGE_PREFIX = '【強制合併】'
@@ -123,6 +123,11 @@ class DownloadFiles:
             folder = os.path.join(self.workdir, directory)
             if filesystem.islink(folder) or not filesystem.isdir(folder):
                 continue
+            merged = os.path.join(folder, HLS_MERGED_SOURCE)
+            if (not filesystem.islink(os.path.dirname(merged)) and not filesystem.islink(merged)
+                    and filesystem.isfile(merged) and filesystem.getsize(merged)):
+                groups.append((merged, []))
+                continue
             segments = []
             for entry in filesystem.listdir(folder):
                 if cancelled.is_set() or paused.is_set():
@@ -133,7 +138,7 @@ class DownloadFiles:
                     if not filesystem.islink(path) and filesystem.isfile(path) and filesystem.getsize(path):
                         segments.append((int(match[1]), path))
             if segments:
-                groups.append(segments)
+                groups.append((None, segments))
         if not groups:
             return None
         if len(groups) != 1:
@@ -150,27 +155,31 @@ class DownloadFiles:
             filename = f'{stem}.mp4'
             remux_dir = os.path.join(export.workdir, 'remux')
             filesystem.makedirs(remux_dir)
-            merged = os.path.join(remux_dir, 'merged.ts')
             output = os.path.join(remux_dir, 'out.mp4')
-            segments = sorted(groups[0])
-            stage('強制合併影片片段', 0, len(segments))
-            with storage_open(merged, 'wb') as out:
-                for index, (_, path) in enumerate(segments, start=1):
-                    with storage_open(path, 'rb') as source:
-                        while chunk := source.read(1024 * 1024):
-                            if cancelled.is_set() or paused.is_set():
-                                return None
-                            out.write(chunk)
-                    stage('強制合併影片片段', index, len(segments))
+            merged, segments = groups[0]
+            if merged is None:
+                merged = os.path.join(remux_dir, 'merged.ts')
+                stage('強制合併影片片段', 0, len(segments))
+                with storage_open(merged, 'wb') as out:
+                    for index, (_, path) in enumerate(sorted(segments), start=1):
+                        with storage_open(path, 'rb') as source:
+                            while chunk := source.read(1024 * 1024):
+                                if cancelled.is_set() or paused.is_set():
+                                    return None
+                                out.write(chunk)
+                        stage('強制合併影片片段', index, len(segments))
+            if cancelled.is_set() or paused.is_set():
+                return None
             stage('重新封裝不完整影片')
             if not remux_to_mp4(merged, output, remux_dir,
                                 lambda: cancelled.is_set() or paused.is_set()):
                 if cancelled.is_set() or paused.is_set():
                     return None
-                raise RuntimeError('不完整影片封裝失敗，已保留下載片段')
+                raise RuntimeError('不完整影片封裝失敗，已保留原始暫存檔')
             if cancelled.is_set() or paused.is_set():
                 return None
-            filesystem.remove(merged)
+            if segments:
+                filesystem.remove(merged)
             stage('儲存不完整影片')
             for attempt in range(2):
                 path = os.path.join(destination, filename)

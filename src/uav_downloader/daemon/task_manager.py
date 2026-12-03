@@ -25,7 +25,7 @@ from uav_downloader.core.history import get_history_manager
 from uav_downloader.core.media_errors import MediaRemuxError, safe_media_message
 from uav_downloader.core.storage import SMB_PATH_ROOT, StorageWriteError, storage_fs, probe_destination
 from uav_downloader.core.video_identity import site_from_url
-from uav_downloader.sites.base import DownloadIncompleteError, MirrorsBlockedError
+from uav_downloader.sites.base import HLS_MERGED_SOURCE, DownloadIncompleteError, MirrorsBlockedError
 
 _DOWNLOAD_RETRY_LIMIT = 5
 _DOWNLOAD_RETRY_DELAY = 2.0
@@ -47,17 +47,20 @@ class _StagingGuard:
         self.margin = margin
         self.lock = threading.Lock()
         self.segments = None
+        self.merged = 0
 
     @contextmanager
     def write(self, incoming, *, rescan=False):
         with self.lock:
             if self.segments is None or rescan:
                 self.segments = TaskManager._workspace_bytes(self.workspace, segments_only=True)
+                self.merged = TaskManager._workspace_bytes(self.workspace, merged_only=True)
             usage = shutil.disk_usage(self.workspace)
             projected = self.segments + incoming
-            needed = incoming + 2 * projected + self.margin
+            remux_space = self.merged if self.merged else 2 * projected
+            needed = incoming + remux_space + self.margin
             if usage.free < needed:
-                intrinsic = usage.total < 3 * projected + self.margin
+                intrinsic = usage.total < needed + self.merged + self.segments
                 reason = '暫存磁碟總容量不足' if intrinsic else '暫存可用空間不足'
                 detail = (f'{reason}，可用 {usage.free / 1e9:.2f} GB，需要 {needed / 1e9:.2f} GB，'
                           f'尚缺 {(needed - usage.free) / 1e9:.2f} GB（{self.workspace}）')
@@ -581,7 +584,7 @@ class TaskManager:
         return path
 
     @staticmethod
-    def _workspace_bytes(path, segments_only=False):
+    def _workspace_bytes(path, segments_only=False, *, merged_only=False):
         total = 0
         device = os.stat(path, follow_symlinks=False).st_dev
         for root, dirs, files in os.walk(path, followlinks=False):
@@ -590,8 +593,12 @@ class TaskManager:
                    for name in dirs + files):
                 raise ValueError('暫存目錄包含符號連結或其他磁碟，無法安全處理')
             for name in files:
-                if not segments_only or re.fullmatch(r'[0-9]{6,}\.mp4', name):
-                    total += os.stat(os.path.join(root, name), follow_symlinks=False).st_size
+                if merged_only:
+                    if os.path.join(os.path.basename(root), name) != HLS_MERGED_SOURCE:
+                        continue
+                elif segments_only and not re.fullmatch(r'[0-9]{6,}\.mp4', name):
+                    continue
+                total += os.stat(os.path.join(root, name), follow_symlinks=False).st_size
         return total
 
     @staticmethod
@@ -615,6 +622,8 @@ class TaskManager:
             workspace = self._staging_workspace_identity(task)
             if not workspace:
                 return False
+            if self._workspace_bytes(workspace, merged_only=True):
+                return True
             self._workspace_bytes(workspace, segments_only=True)
             segments = {int(name[:-4]) for root, _, files in os.walk(workspace)
                         for name in files if re.fullmatch(r'[0-9]{6,}\.mp4', name)}
@@ -635,7 +644,8 @@ class TaskManager:
                 workspace = self._staging_workspace_identity(other)
                 if not workspace:
                     continue
-                needed = _STAGING_MERGE_MARGIN + 2 * self._workspace_bytes(workspace, segments_only=True)
+                merged = self._workspace_bytes(workspace, merged_only=True)
+                needed = _STAGING_MERGE_MARGIN + (merged or 2 * self._workspace_bytes(workspace, segments_only=True))
                 if os.stat(path).st_dev == device and shutil.disk_usage(path).free >= needed:
                     return True
         except (OSError, ValueError):
@@ -652,14 +662,18 @@ class TaskManager:
             needed = _STAGING_BYTES_PER_SLOT
             workspace = self._staging_workspace_identity(task)
             segments = self._workspace_bytes(workspace, segments_only=True) if workspace else 0
-            if segments:
+            merged = self._workspace_bytes(workspace, merged_only=True) if workspace else 0
+            if merged:
+                needed = _STAGING_MERGE_MARGIN + merged
+            elif segments:
                 merge_space = _STAGING_MERGE_MARGIN + 2 * segments
                 if task._force_merge_requested or self._staging_complete(task):
                     needed = merge_space
                 else:
                     needed = max(needed, merge_space)
-            if task._staging_needed:
+            if task._staging_needed and not merged:
                 needed = max(_STAGING_MERGE_MARGIN + 2 * segments, task._staging_needed)
+            occupied = segments + merged
             active = 0
             for other in self._active.values():
                 if other.staging_dir and not other.subtitles_only:
@@ -671,13 +685,13 @@ class TaskManager:
                 task._staging_needed = 0
                 task.error = None
                 return True
-            if not active and usage.free < needed and (segments or usage.total < needed):
-                reason = '暫存磁碟總容量不足' if usage.total < needed + segments else '暫存可用空間不足'
+            if not active and usage.free < needed and (occupied or usage.total < needed):
+                reason = '暫存磁碟總容量不足' if usage.total < needed + occupied else '暫存可用空間不足'
                 task.error = (f'{reason}：{task.staging_dir}，可用 {usage.free / 1e9:.2f} GB，'
                               f'需要 {needed / 1e9:.2f} GB，尚缺 {(needed - usage.free) / 1e9:.2f} GB；'
-                              + ('已保留片段，請更換磁碟後重試' if usage.total < needed + segments
-                                 else '已保留片段，空間足夠時會自動繼續；可清理不需要的暫存'))
-                if usage.total < needed + segments:
+                              + ('已保留暫存檔，請更換磁碟後重試' if usage.total < needed + occupied
+                                 else '已保留暫存檔，空間足夠時會自動繼續；可清理不需要的暫存'))
+                if usage.total < needed + occupied:
                     task.status = 'failed'
                     task._force_merge_requested = False
                     task._retry_blocked = True

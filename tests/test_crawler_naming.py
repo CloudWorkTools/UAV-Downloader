@@ -2,7 +2,6 @@
 """Segment temp-file naming (collision-free by playlist index) and AES IV derivation
 (implicit IV = media-sequence base + segment index; explicit IV overrides)."""
 import sys
-import shutil
 import types
 import pytest
 from pathlib import Path
@@ -82,8 +81,7 @@ def test_crawler_source_subtitle_evidence_is_bound_to_its_source_site():
         'jable-category-chinese-subtitle',)
 
 
-def test_remux_workspace_uses_the_download_destination_volume(
-        monkeypatch, tmp_path):
+def test_remux_workspace_uses_the_download_destination_volume(tmp_path):
     destination = tmp_path / 'downloads'
     segments = destination / 'segments'
     segments.mkdir(parents=True)
@@ -95,48 +93,78 @@ def test_remux_workspace_uses_the_download_destination_volume(
     crawler._targetName = 'example'
     crawler._tsList = ['https://cdn.example.test/000000.ts']
     crawler._cancel_job = False
-    crawler._deleteMp4Chunks = lambda: None
 
-    created = {}
-
-    def fake_mkdtemp(prefix, dir=None):
-        created['dir'] = dir
-        root = Path(dir) if dir else tmp_path / 'system-temp'
-        workspace = root / f'{prefix}test'
-        workspace.mkdir(parents=True)
-        return str(workspace)
-
-    def fake_remux(merged, output, _workdir):
-        shutil.copyfile(merged, output)
+    def fake_remux(merged, output, workdir):
+        assert Path(workdir).is_relative_to(destination)
+        Path(output).write_bytes(Path(merged).read_bytes())
         return True
 
-    monkeypatch.setattr(
-        'uav_downloader.sites.base.tempfile.mkdtemp', fake_mkdtemp)
     crawler._remux_to_mp4 = fake_remux
 
     crawler._mergeMp4Chunks()
 
-    assert Path(created['dir']).resolve() == destination.resolve()
     assert (destination / 'example.mp4').read_bytes() == b'segment'
 
 
-def test_failed_remux_does_not_publish_raw_segments(monkeypatch, tmp_path):
+def test_failed_remux_retries_from_merged_source(monkeypatch, tmp_path):
     segments = tmp_path / 'segments'
     segments.mkdir()
     source = segments / '000000.mp4'
     source.write_bytes(b'raw transport stream')
+    leftover = segments / '000001.mp4.part'
+    leftover.write_bytes(b'partial segment')
     crawler = object.__new__(M3U8Crawler)
     crawler._dest_folder = str(tmp_path)
     crawler._temp_folder = str(segments)
     crawler._targetName = 'failed'
     crawler._tsList = ['first']
     crawler._cancel_job = False
-    monkeypatch.setattr(crawler, '_remux_to_mp4', lambda *args: False)
+
+    def assert_fragments_removed():
+        assert not source.exists()
+        assert not leftover.exists()
+
+    def fail_remux(merged, output, workdir):
+        assert Path(merged).read_bytes() == b'raw transport stream'
+        assert_fragments_removed()
+        Path(output).write_bytes(b'incomplete MP4')
+        return False
+
+    monkeypatch.setattr(crawler, '_remux_to_mp4', fail_remux)
 
     with pytest.raises(RuntimeError, match='MP4'):
         crawler._mergeMp4Chunks()
 
     assert not (tmp_path / 'failed.mp4').exists()
     assert not (tmp_path / 'failed.mp4.part').exists()
-    assert source.read_bytes() == b'raw transport stream'
-    assert not list(tmp_path.glob('uav-remux-*'))
+    assert [path.read_bytes() for path in segments.rglob('*') if path.is_file()] == [b'raw transport stream']
+
+    def retry_remux(merged, output, workdir):
+        assert Path(merged).read_bytes() == b'raw transport stream'
+        Path(output).write_bytes(b'complete MP4')
+        return True
+
+    monkeypatch.setattr(crawler, '_remux_to_mp4', retry_remux)
+    crawler.download_cover = False
+    crawler._tsList = []
+    monkeypatch.setattr(crawler, '_create_m3u8', lambda: pytest.fail('已合併的影片不需重抓清單'))
+    assert crawler.start_download()
+    assert (tmp_path / 'failed.mp4').read_bytes() == b'complete MP4'
+    assert not segments.exists()
+
+
+def test_incomplete_merge_keeps_fragments(tmp_path):
+    segments = tmp_path / 'segments'
+    segments.mkdir()
+    source = segments / '000000.mp4'
+    source.write_bytes(b'first segment')
+    crawler = object.__new__(M3U8Crawler)
+    crawler._dest_folder = str(tmp_path)
+    crawler._temp_folder = str(segments)
+    crawler._targetName = 'incomplete'
+    crawler._tsList = ['first', 'missing']
+    crawler._cancel_job = False
+    crawler._remux_to_mp4 = lambda *args: pytest.fail('缺少片段時不可重新封裝')
+
+    assert crawler._mergeMp4Chunks() == 0
+    assert [path.read_bytes() for path in segments.rglob('*') if path.is_file()] == [b'first segment']
