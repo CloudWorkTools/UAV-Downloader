@@ -94,6 +94,14 @@ html[data-ui="new"] #search-book :is(#video-grid > :not(article), #browse-loadin
   background: linear-gradient(144deg, #e0cba1, #c5aa82);
   color: #251f1a;
 }
+html[data-ui="new"] #search-book[data-loading="true"] #video-grid { opacity: .36; filter: saturate(.72); }
+html[data-ui="new"] #search-book[data-loading="true"] #browse-loading {
+  inset: 0 0 64px 0;
+  border-color: #8b7451;
+  background: linear-gradient(144deg, #e0cba1eb, #c5aa82eb);
+  color: #251f1a;
+  box-shadow: 0 14px 32px #140b0566;
+}
 html[data-ui="new"] #search-book #video-grid > .text-rose-400 { color: #681c22; }
 html[data-ui="new"] #search-book :is(#video-grid, .search-book-snapshot-grid) .video-card {
   border: 1px solid #776646;

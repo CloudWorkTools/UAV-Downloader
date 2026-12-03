@@ -85,6 +85,24 @@
     #category-groups summary { overflow-wrap: anywhere; }
     #category-groups button { width: 100%; text-align: left; height: auto; min-height: 40px; padding: 6px 8px; overflow-wrap: anywhere; }
     #video-grid { grid-template-columns: 1fr; }
+    #search-book[data-loading="true"] { position: relative; }
+    #search-book[data-loading="true"] #video-grid { opacity: .34; filter: saturate(.75); pointer-events: none; transition: opacity 150ms ease; }
+    #search-book[data-loading="true"] #browse-loading {
+      position: absolute;
+      inset: min(24vh, 200px) 0 auto;
+      margin: auto;
+      width: fit-content;
+      max-width: min(92%, 440px);
+      height: fit-content;
+      z-index: 4;
+      padding: 20px 28px;
+      border-radius: 12px;
+      border: 1px solid #3e3e4e;
+      background: rgba(22, 22, 32, .88);
+      color: #f3f4f6;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, .55);
+      backdrop-filter: blur(6px);
+    }
     @media (min-width: 640px) { #video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (min-width: 1100px) { #video-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     #category-sidebar { max-height: 45dvh; overflow-y: auto; }
@@ -1313,6 +1331,7 @@
       currentSearchQuery = '';
       browseLoading = false;
       document.getElementById('browse-loading').classList.add('hidden');
+      setBrowseLoadingOverlay(document.getElementById('search-book'), document.getElementById('video-grid'), false);
       document.getElementById('cancel-search-button').classList.add('hidden');
       document.getElementById('btn-next-page').disabled = true;
       document.getElementById('btn-prev-page').disabled = true;
@@ -1375,6 +1394,18 @@
         && !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
     }
 
+    function setBrowseLoadingOverlay(book, grid, loading) {
+      if (loading) {
+        book?.setAttribute?.('data-loading', 'true');
+        grid?.setAttribute?.('aria-busy', 'true');
+        grid?.setAttribute?.('inert', '');
+      } else {
+        book?.removeAttribute?.('data-loading');
+        grid?.removeAttribute?.('aria-busy');
+        grid?.removeAttribute?.('inert');
+      }
+    }
+
     // Browse videos
     async function fetchBrowse(turn = '') {
       const book = document.getElementById('search-book');
@@ -1382,6 +1413,8 @@
       const requestId = ++browseRequestId;
       const previousGrid = document.getElementById('video-grid');
       const animateTurn = shouldAnimateBookTurn(turn);
+      const isPageTurn = turn === 'next' || turn === 'previous';
+      const preservePreviousPage = isPageTurn && Boolean(previousGrid?.querySelector?.('article'));
       const motionEl = book?.querySelector?.('.search-book-motion');
       if (animateTurn && motionEl?.style && previousGrid?.clientWidth) {
         motionEl.style.setProperty('--turn-grid-left', `${previousGrid.offsetLeft}px`);
@@ -1389,14 +1422,19 @@
         motionEl.style.setProperty('--turn-grid-w', `${previousGrid.clientWidth}px`);
         motionEl.style.setProperty('--turn-grid-h', `${previousGrid.clientHeight}px`);
       }
-      const previousSnapshot = animateTurn && (turn === 'next' || turn === 'previous')
+      const previousSnapshot = animateTurn && isPageTurn
         ? captureBookGridSnapshot(previousGrid)
         : null;
       clearBookTurnLayers(book);
-      previousGrid.replaceWith(previousGrid.cloneNode(false));
       const loader = document.getElementById('browse-loading');
       let shownVideos = [];
-      selection.setVisible([]);
+      if (preservePreviousPage) {
+        setBrowseLoadingOverlay(book, previousGrid, true);
+      } else {
+        setBrowseLoadingOverlay(book, previousGrid, false);
+        previousGrid.replaceWith(previousGrid.cloneNode(false));
+        selection.setVisible([]);
+      }
       browseLoading = true;
       if (currentSearchQuery) {
         if (!searchJobId) searchJobId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -1434,6 +1472,7 @@
           }
           if (res.pending) {
             if (res.videos?.length) {
+              setBrowseLoadingOverlay(book, document.getElementById('video-grid'), false);
               shownVideos = res.videos;
               renderVideos(shownVideos);
             }
@@ -1448,6 +1487,7 @@
         }
         if (requestId !== browseRequestId) return;
         browseLoading = false;
+        setBrowseLoadingOverlay(book, document.getElementById('video-grid'), false);
         document.getElementById('cancel-search-button').classList.add('hidden');
         loader.classList.add('hidden');
         renderVideos(res.videos || []);
@@ -1496,6 +1536,7 @@
       } catch (e) {
         if (requestId !== browseRequestId) return;
         browseLoading = false;
+        setBrowseLoadingOverlay(book, document.getElementById('video-grid'), false);
         document.getElementById('cancel-search-button').classList.add('hidden');
         loader.classList.add('hidden');
         if (shownVideos.length) {
