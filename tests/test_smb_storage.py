@@ -86,6 +86,62 @@ def test_virtual_paths_never_fall_back_to_local_disk():
     assert not Path(path).exists()
 
 
+@pytest.mark.parametrize('batch_relative', ['', 'batch'])
+def test_staging_fallback_copies_to_nas_and_resumes_without_a_local_upload_copy(
+        smb, monkeypatch, tmp_path, batch_relative):
+    from uav_downloader.core.history import DownloadHistoryManager
+    from uav_downloader.daemon import task_manager as tm
+    from uav_downloader.daemon.subtitle_files import SubtitleFileManager
+
+    settings = dict(smb.settings, mode='upload')
+    monkeypatch.setattr(nas, 'load_settings', lambda **kwargs: settings)
+    history = DownloadHistoryManager(tmp_path / 'history.json')
+    monkeypatch.setattr(tm, 'get_history_manager', lambda: history)
+    manager = TaskManager(state_path=tmp_path / 'tasks.json')
+    manager.set_subtitle_task_manager(MagicMock())
+    manager._subtitle_file_manager = SubtitleFileManager(state_path=tmp_path / 'sources.json')
+    staging = tmp_path / 'staging'
+    local = tmp_path / 'local'
+    batch = (str(local), dict(settings, directory=batch_relative, _subtitle_base_directory='',
+                              _subtitle_relative_path=batch_relative)) if batch_relative else None
+    task = manager.add_task('https://missav.ai/mimk-809', dest=str(local), staging_dir=str(staging),
+                            batch_destination=batch, subtitle_request={
+                                'selected_stages': ['asr'], 'profile_snapshots': {}})
+    task.files = tm.DownloadFiles(task.dest, task.task_id, task.staging_dir)
+    source = Path(task.files.workdir)
+    (source / 'segment').write_bytes(b'already downloaded')
+
+    def create_site(url, savepath, **kwargs):
+        def download():
+            if savepath == str(source):
+                raise StorageWriteError(savepath, OSError(errno.ENOSPC, 'full'))
+            assert not source.exists()
+            with storage_open(os.path.join(savepath, 'segment'), 'rb') as segment:
+                assert segment.read() == b'already downloaded'
+            with storage_open(os.path.join(savepath, 'MIMK-809.mp4'), 'xb') as video:
+                video.write(b'complete on NAS')
+            return True
+
+        return SimpleNamespace(start_download=download, dest_folder=lambda: savepath,
+                               target_name=lambda: 'MIMK-809', is_url_vaildate=lambda: True)
+
+    monkeypatch.setattr(tm.M3U8Sites, 'CreateSite', create_site)
+    manager._run_task_with_retries(task)
+    assert task.status == 'completed'
+    stored = smb.folder / batch_relative
+    assert (stored / 'MIMK-809.mp4').read_bytes() == b'complete on NAS'
+    assert not list(local.iterdir())
+    assert not list(staging.iterdir())
+    assert not list(stored.glob('.uav-*'))
+    manager._subtitle_task_manager.submit.assert_called_once()
+    video_id = manager._subtitle_task_manager.submit.call_args.args[0]
+    with manager._subtitle_file_manager.resolve(video_id) as video:
+        with storage_open(video.video_path, 'rb') as stream:
+            assert stream.read() == b'complete on NAS'
+    restored = TaskManager(state_path=manager._state_path)
+    assert restored.check_destination(task.task_id)['success']
+
+
 def test_smb_scandir_normalizes_client_errors_without_exposing_details(smb, monkeypatch):
     import smbclient
 

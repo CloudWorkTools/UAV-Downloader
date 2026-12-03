@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import errno
+import hashlib
 import json
 import logging
 import os
@@ -32,6 +33,7 @@ _DOWNLOAD_RETRY_DELAY = 2.0
 _STAGING_MERGE_MARGIN = 256 * 1024 ** 2
 _STAGING_BYTES_PER_SLOT = 5_000_000_000
 _STAGING_WAIT = "等待暫存空間"
+_STAGING_TRANSFER = "轉移暫存檔至最終儲存位置"
 
 
 class _StagingCapacityError(StorageWriteError):
@@ -39,6 +41,18 @@ class _StagingCapacityError(StorageWriteError):
         super().__init__(path, OSError(errno.ENOSPC, detail))
         self.needed = needed
         self.intrinsic = intrinsic
+
+
+@contextmanager
+def _staging_setup(directory):
+    try:
+        yield
+    except StorageWriteError:
+        raise
+    except OSError as exc:
+        if not directory or exc.errno != errno.ENOSPC:
+            raise
+        raise StorageWriteError(directory, exc) from exc
 
 
 class _StagingGuard:
@@ -50,14 +64,14 @@ class _StagingGuard:
         self.merged = 0
 
     @contextmanager
-    def write(self, incoming, *, rescan=False, keep_segments=False):
+    def write(self, incoming, *, rescan=False, keep_segments=False, reserve_remux=True):
         with self.lock:
             if self.segments is None or rescan:
                 self.segments = TaskManager._workspace_bytes(self.workspace, segments_only=True)
                 self.merged = TaskManager._workspace_bytes(self.workspace, merged_only=True)
             usage = shutil.disk_usage(self.workspace)
             projected = self.segments + incoming
-            remux_space = self.merged or (2 if keep_segments else 1) * projected
+            remux_space = (self.merged or (2 if keep_segments else 1) * projected) if reserve_remux else 0
             needed = incoming + remux_space + self.margin
             if usage.free < needed:
                 intrinsic = usage.total < needed + self.merged + self.segments
@@ -103,11 +117,15 @@ class DownloadTask:
     cancelled_event: threading.Event = field(default_factory=threading.Event)
     paused_event: threading.Event = field(default_factory=threading.Event)
     staging_dir: str = ''
+    staging_fallback: bool = False
     folder_policy: str = ''
     subtitle_request: Optional[dict] = field(default=None, repr=False)
     force_merged_file: str = ""
     _force_merge_requested: bool = field(default=False, repr=False)
     _staging_needed: int = field(default=0, repr=False)
+    _transfer_needed: Optional[tuple[int, bool]] = field(default=None, repr=False)
+    _transfer_check_at: float = field(default=0, repr=False)
+    _transferred_staging: str = field(default='', repr=False)
 
     def set_phase(self, message, done=0, total=0):
         self.phase, self.phase_done, self.phase_total = message, done, total
@@ -115,6 +133,7 @@ class DownloadTask:
 
     def can_force_merge(self):
         return (not self._force_merge_requested and not self.subtitles_only
+                and self.phase != _STAGING_TRANSFER
                 and self.status in ('pending', 'preparing', 'downloading', 'pausing', 'paused', 'failed')
                 and isinstance(self.files, DownloadFiles) and bool(self.name)
                 and self.progress_unit == 'segments' and self.downloaded_segments > 0
@@ -129,6 +148,7 @@ class DownloadTask:
             "url": self.url,
             "dest": destination,
             "staging_dir": self.staging_dir,
+            "staging_fallback": self.staging_fallback,
             "folder_policy": self.folder_policy,
             "final_dest": nas.public_destination(self.nas_settings) if self.nas_settings.get('enabled') and self.nas_settings.get('mode') == 'upload' else destination,
             "name": self.name,
@@ -186,6 +206,8 @@ class TaskManager:
             for record in records:
                 files = record.pop('files', None)
                 task = DownloadTask(**record)
+                task.staging_fallback = task.nas_settings.pop('_staging_fallback', False)
+                task._transferred_staging = task.nas_settings.pop('_transferred_staging', '')
                 if task.remove_after_cancel and task.status in ('completed', 'skipped', 'cancelled'):
                     continue
                 if task.dest.startswith('smb://') and not task.nas_settings:
@@ -235,7 +257,8 @@ class TaskManager:
                 return
             records = []
             for task in self._tasks.values():
-                record = {key: value for key, value in task.to_dict().items() if key not in ('speed_formatted', 'final_dest')}
+                record = {key: value for key, value in task.to_dict().items()
+                          if key not in ('speed_formatted', 'final_dest', 'staging_fallback')}
                 if task.remove_after_cancel:
                     record['remove_after_cancel'] = True
                 if task.cleanup_unverified:
@@ -243,6 +266,10 @@ class TaskManager:
                 record['dest'] = task.dest
                 record['nas_settings'] = {key: value for key, value in task.nas_settings.items()
                                           if key not in ('password', 'password_encrypted', 'password_saved')}
+                if task.staging_fallback:
+                    record['nas_settings']['_staging_fallback'] = True
+                if task._transferred_staging:
+                    record['nas_settings']['_transferred_staging'] = task._transferred_staging
                 record['subtitle_request'] = task.subtitle_request
                 if isinstance(task.files, DownloadFiles):
                     record['files'] = task.files.snapshot()
@@ -472,6 +499,7 @@ class TaskManager:
                         # Keep old files untouched; a changed destination starts a fresh download.
                         task.files, task.remote_files, task.job = None, [], None
                         task._staging_needed = 0
+                        task.staging_fallback = False
                         task.cleanup_unverified = False
                         task.name, task.progress = '', 0.0
                         task.downloaded_segments = task.total_segments = 0
@@ -483,6 +511,7 @@ class TaskManager:
                 if staging_dir is not None and staging_dir != task.staging_dir:
                     task.staging_dir = staging_dir
                     task._staging_needed = 0
+                    task.staging_fallback = False
                     task.files, task.remote_files, task.job = None, [], None
                     task.cleanup_unverified = False
                     task.name, task.progress = '', 0.0
@@ -525,7 +554,9 @@ class TaskManager:
             settings['password'] = nas.decrypt_password(settings['_task_password_encrypted'])
         if settings.get('enabled') and settings.get('mode') in ('smb', 'upload') and not settings.get('password'):
             current = nas.load_settings(secret=True)
-            if not current.get('enabled') or any(current.get(k) != settings.get(k) for k in ('host', 'share', 'username', 'mode')):
+            original_mode = 'upload' if settings.get('_staging_upload') else settings['mode']
+            if (not current.get('enabled') or current.get('mode') != original_mode
+                    or any(current.get(k) != settings.get(k) for k in ('host', 'share', 'username'))):
                 raise nas.NasError('NAS 設定已變更，請恢復原任務的 NAS 連線設定後重試')
             settings['password'] = current['password']
 
@@ -577,11 +608,166 @@ class TaskManager:
             return None
         root = os.path.abspath(task.staging_dir)
         path = os.path.abspath(task.files.workdir)
-        if (os.path.dirname(path) != root or not os.path.basename(path).startswith(f'.uav-{task.task_id}-')
-                or os.path.islink(root) or os.path.islink(path) or not os.path.isdir(path)
-                or os.path.realpath(path) != path or os.path.ismount(path)):
+        if os.path.dirname(path) != root or not self._owned_staging_path(task, path):
             return None
         return path
+
+    @staticmethod
+    def _owned_staging_path(task, path):
+        return (os.path.basename(path).startswith(f'.uav-{task.task_id}-')
+                and os.path.isdir(path) and not os.path.islink(path)
+                and os.path.realpath(path) == path and not os.path.ismount(path))
+
+    def _discard_transferred_staging(self, task):
+        path = task._transferred_staging
+        if path:
+            try:
+                os.lstat(path)
+            except FileNotFoundError:
+                task._transferred_staging = ''
+                return
+            if not self._owned_staging_path(task, path):
+                raise OSError('無法確認原暫存目錄歸屬')
+            self._workspace_bytes(path)
+            shutil.rmtree(path)
+        task._transferred_staging = ''
+
+    @staticmethod
+    def _can_transfer_staging(task):
+        return (not task._force_merge_requested and not task.cleanup_unverified
+                and not task.remote_files and not (task.files and task.files.published))
+
+    def _destination_has_staging_space(self, task, needed):
+        source = self._staging_existing_path(task.staging_dir)
+        target = self._staging_existing_path(task.dest)
+        return os.stat(source).st_dev != os.stat(target).st_dev and shutil.disk_usage(target).free >= needed
+
+    def _transfer_staging(self, task, needed):
+        if not self._can_transfer_staging(task):
+            return False
+        source = self._staging_workspace_identity(task)
+        if task.files and not source:
+            raise ValueError('無法確認原暫存目錄歸屬')
+        size = self._workspace_bytes(source) if source else 0
+        destination = task.dest
+        settings = task.nas_settings
+        mode = settings.get('mode', 'upload') if settings.get('enabled') else None
+        with ExitStack() as storage:
+            self._restore_task_password(settings)
+            if mode in ('smb', 'upload'):
+                if mode == 'upload':
+                    destination = nas.smb_destination()
+                    settings = dict(settings, mode='smb', _smb_path=destination, _staging_upload=True)
+                storage.enter_context(nas.open_smb_storage(settings, destination))
+                space = nas.storage_space(settings).get('space')
+                if space and space['available_bytes'] < size + needed:
+                    return False
+            else:
+                if mode == 'direct':
+                    nas.direct_destination(settings)
+                if not self._destination_has_staging_space(task, size + needed):
+                    return False
+
+            if task.cancelled_event.is_set() or task.paused_event.is_set():
+                return False
+            task.status = 'preparing'
+            task.error = None
+            task.set_phase(_STAGING_TRANSFER)
+            probe_destination(destination)
+            target = None
+            if source:
+                filesystem = storage_fs(destination)
+                workdir = os.path.join(destination, os.path.basename(source) + '-transfer')
+                if filesystem.islink(workdir):
+                    raise ValueError('轉移目錄不可使用符號連結')
+                if filesystem.isdir(workdir):
+                    if not filesystem.remote:
+                        if not self._owned_staging_path(task, workdir):
+                            raise ValueError('無法確認轉移目錄歸屬')
+                        self._workspace_bytes(workdir)
+                    filesystem.rmtree(workdir)
+                filesystem.makedirs(workdir, exist_ok=False)
+                target = DownloadFiles.restore(destination, task.task_id, {'workdir': workdir})
+                target.filesystem = filesystem
+            committed = False
+            try:
+                if target and not self._copy_staging(task, Path(source), target):
+                    return False
+                with self._lock:
+                    if task.cancelled_event.is_set() or task.paused_event.is_set() or self._persistence_stopped:
+                        return False
+                    previous = task.dest, task.nas_settings, task.files, task.staging_dir, task._staging_needed
+                    task.dest, task.nas_settings, task.files, task.staging_dir, task._staging_needed = (
+                        destination, settings, target, '', 0)
+                    task.staging_fallback = True
+                    task._transferred_staging = source or ''
+                    try:
+                        self._save_tasks()
+                    except OSError:
+                        task.dest, task.nas_settings, task.files, task.staging_dir, task._staging_needed = previous
+                        task.staging_fallback = False
+                        task._transferred_staging = ''
+                        raise
+                    committed = True
+                self._discard_transferred_staging(task)
+                self._save_tasks()
+            finally:
+                if target and not committed:
+                    target.cleanup()
+        task.job = None
+        task.error = None
+        return True
+
+    @staticmethod
+    def _copy_staging(task, source, target):
+        def stopped():
+            return task.cancelled_event.is_set() or task.paused_event.is_set()
+
+        def copy_file(entry, destination):
+            digest = hashlib.sha256()
+            with entry.open('rb') as stream, filesystem.open(destination, 'xb') as output:
+                while chunk := stream.read(1024 * 1024):
+                    if stopped():
+                        return False
+                    if output.write(chunk) != len(chunk):
+                        raise OSError('暫存檔轉移寫入不完整')
+                    if filesystem.remote:
+                        digest.update(chunk)
+                output.flush()
+                if not filesystem.remote:
+                    os.fsync(output.fileno())
+            if filesystem.getsize(destination) != entry.stat().st_size:
+                raise OSError('暫存檔轉移後大小不符')
+            if filesystem.remote:
+                verified = hashlib.sha256()
+                with filesystem.open(destination, 'rb') as stream:
+                    while chunk := stream.read(1024 * 1024):
+                        if stopped():
+                            return False
+                        verified.update(chunk)
+                if digest.digest() != verified.digest():
+                    raise OSError('暫存檔轉移後內容不符')
+            return True
+
+        def copy_directory(directory, destination):
+            for entry in directory.iterdir():
+                if stopped():
+                    return False
+                child = os.path.join(destination, entry.name)
+                if entry.is_symlink():
+                    raise ValueError('暫存目錄不可包含符號連結')
+                if entry.is_dir():
+                    filesystem.makedirs(child, exist_ok=False)
+                    if not copy_directory(entry, child):
+                        return False
+                elif not entry.is_file():
+                    raise ValueError('暫存目錄包含非一般檔案')
+                elif not copy_file(entry, child):
+                    return False
+            return True
+
+        filesystem = target.filesystem
+        return copy_directory(source, target.workdir)
 
     @staticmethod
     def _workspace_bytes(path, segments_only=False, *, merged_only=False, remux_leftovers=False, output_part=None):
@@ -664,6 +850,7 @@ class TaskManager:
         return False
 
     def _staging_admit(self, task):
+        task._transfer_needed = None
         if not task.staging_dir or task.subtitles_only:
             return True
         try:
@@ -704,6 +891,14 @@ class TaskManager:
                 task._staging_needed = 0
                 task.error = None
                 return True
+            if (not active and available < needed and self._can_transfer_staging(task)
+                    and time.monotonic() >= task._transfer_check_at
+                    and (not task.files or workspace)):
+                remote = task.nas_settings.get('enabled') and task.nas_settings.get('mode', 'upload') in ('smb', 'upload')
+                if (remote and task.nas_settings.get('share') or not remote and self._destination_has_staging_space(
+                        task, needed + (self._workspace_bytes(workspace) if workspace else 0))):
+                    task._transfer_needed = needed, usage.total >= needed + occupied
+                    return True
             if not active and available < needed and (occupied or usage.total < needed):
                 reason = '暫存磁碟總容量不足' if usage.total < needed + occupied else '暫存可用空間不足'
                 task.error = (f'{reason}：{task.staging_dir}，可用 {available / 1e9:.2f} GB，'
@@ -876,7 +1071,7 @@ class TaskManager:
             task = self._tasks.get(task_id)
             if not task or task_id in self._active or task.status not in ('completed', 'skipped', 'cancelled', 'failed'):
                 return False
-            if task.files and task.status == 'failed':
+            if (task.files or task._transferred_staging) and task.status == 'failed':
                 raise ValueError('此任務仍有暫存檔，請先取消並清除檔案後再移除紀錄')
             del self._tasks[task_id]
             if not defer_save:
@@ -933,13 +1128,7 @@ class TaskManager:
                 destination = nas.smb_destination()
             elif settings.get('mode') == 'direct':
                 destination = nas.direct_destination(settings)
-        if settings.get('_task_password_encrypted') and not settings.get('password'):
-            settings['password'] = nas.decrypt_password(settings['_task_password_encrypted'])
-        if settings.get('enabled') and settings.get('mode') in ('smb', 'upload') and not settings.get('password'):
-            current = nas.load_settings(secret=True)
-            if any(current.get(k) != settings.get(k) for k in ('host', 'share', 'username', 'mode')):
-                raise ValueError('NAS 設定已變更，請恢復原任務的設定後測試')
-            settings['password'] = current['password']
+        self._restore_task_password(settings)
         with ExitStack() as storage:
             if task and task.staging_dir:
                 probe_destination(task.staging_dir)
@@ -1051,6 +1240,7 @@ class TaskManager:
                 task.status = "cancelled"
                 task.updated_at = datetime.now(timezone.utc).isoformat()
                 return
+            self._discard_transferred_staging(task)
             if task.remote_files:
                 nas.cleanup_upload(task.nas_settings, task.remote_files)
             if task.files:
@@ -1059,7 +1249,7 @@ class TaskManager:
             task.error = None
             task.status = "cancelled"
             task.updated_at = datetime.now(timezone.utc).isoformat()
-        except (OSError, nas.NasError) as exc:
+        except (OSError, ValueError, nas.NasError) as exc:
             task.error = f"取消後檔案清除失敗：{exc}"
             task.status = "failed"
 
@@ -1123,6 +1313,18 @@ class TaskManager:
             if force_merge:
                 self._run_force_merge(task)
                 return
+            if task._transfer_needed is not None:
+                (needed, can_wait), task._transfer_needed = task._transfer_needed, None
+                task._retry_blocked = task._capacity_wait = False
+                if not self._try_transfer_staging(task, needed):
+                    if not getattr(task, '_retry_blocked', False):
+                        task.error = '最終儲存位置空間不足；原暫存檔已保留'
+                        if can_wait:
+                            task._transfer_check_at = time.monotonic() + 10
+                            task._capacity_wait = True
+                            task.set_phase(_STAGING_WAIT)
+                        self._finish_task(task, 'pending' if can_wait else 'failed')
+                    return
             for attempt in range(_DOWNLOAD_RETRY_LIMIT + 1):
                 task._retry_attempt = attempt
                 task._attempt_failed = False
@@ -1130,6 +1332,14 @@ class TaskManager:
                 task._retry_blocked = False
                 task._capacity_wait = False
                 self._run_task(task, retain_active=True)
+                if task._transfer_needed is not None:
+                    (needed, can_wait), task._transfer_needed = task._transfer_needed, None
+                    if not task.cancelled_event.is_set() and not task.paused_event.is_set():
+                        if self._try_transfer_staging(task, needed):
+                            task._attempt_failed = task._retry_blocked = task._capacity_wait = False
+                            self._run_task(task, retain_active=True)
+                        elif not can_wait and task.status == 'preparing':
+                            self._finish_task(task, 'failed')
                 if (not task._attempt_failed or task.subtitles_only or task._publication_retries_exhausted
                         or task._retry_blocked or attempt == _DOWNLOAD_RETRY_LIMIT):
                     break
@@ -1170,6 +1380,16 @@ class TaskManager:
             self._remove_requested_record(task)
             self._save_tasks()
 
+    def _try_transfer_staging(self, task, needed):
+        try:
+            return self._transfer_staging(task, needed)
+        except (OSError, ValueError, nas.NasError) as exc:
+            task.error = f'轉移暫存檔失敗：{safe_media_message(exc)}'
+            task._retry_blocked = True
+            task._capacity_wait = False
+            self._finish_task(task, 'failed')
+            return False
+
     def _run_force_merge(self, task):
         def commit(publish_file, source, target):
             # Serialize the final publish with cancellation and the shutdown snapshot.
@@ -1189,6 +1409,7 @@ class TaskManager:
 
         try:
             with ExitStack() as storage:
+                self._discard_transferred_staging(task)
                 self._restore_task_password(task.nas_settings)
                 destination = task.dest
                 if task.nas_settings.get('enabled'):
@@ -1246,11 +1467,12 @@ class TaskManager:
         task.updated_at = datetime.now(timezone.utc).isoformat()
 
         if task.cancelled_event.is_set():
+            if retain_active:
+                return
             self._cleanup_cancelled(task)
-            if not retain_active:
-                with self._lock:
-                    self._active.pop(task.task_id, None)
-                self._remove_requested_record(task)
+            with self._lock:
+                self._active.pop(task.task_id, None)
+            self._remove_requested_record(task)
             self._save_tasks()
             return
         if task.paused_event.is_set():
@@ -1265,6 +1487,11 @@ class TaskManager:
         storage = ExitStack()
         direct_smb = task.nas_settings.get("enabled") and task.nas_settings.get("mode") == "smb"
         try:
+            if task._transferred_staging:
+                task._retry_blocked = True
+                self._discard_transferred_staging(task)
+                self._save_tasks()
+                task._retry_blocked = False
             self._restore_task_password(task.nas_settings)
             if direct_smb:
                 storage.enter_context(nas.open_smb_storage(task.nas_settings, task.dest))
@@ -1285,7 +1512,8 @@ class TaskManager:
             task.set_phase('測試實際下載目的地')
             probe_destination(task.dest)
             if task.staging_dir:
-                probe_destination(task.staging_dir)
+                with _staging_setup(task.staging_dir):
+                    probe_destination(task.staging_dir)
 
             if task.folder_policy != "overwrite" and not (task.files and task.files.published) and existing_video(task.dest, task.url):
                 task.error = "儲存目錄已有相同番號的影片，已略過"
@@ -1317,7 +1545,8 @@ class TaskManager:
                 if filesystem.islink(task.files.workdir):
                     raise ValueError('任務暫存目錄不可使用符號連結')
             if not task.files or not task.files.filesystem.isdir(task.files.workdir):
-                task.files = DownloadFiles(task.dest, task.task_id, task.staging_dir)
+                with _staging_setup(task.staging_dir):
+                    task.files = DownloadFiles(task.dest, task.task_id, task.staging_dir)
                 task.cleanup_unverified = False
                 task.progress = 0
                 task.downloaded_segments = 0
@@ -1393,6 +1622,7 @@ class TaskManager:
 
             job._progress_callback = progress_cb
             job._stage_callback = task.set_phase
+            job._resume_direct_partial = bool(task.staging_dir or task.staging_fallback)
             if task.staging_dir:
                 job._staging_guard = _StagingGuard(task.files.workdir)
 
@@ -1477,6 +1707,9 @@ class TaskManager:
                          or task.files and path.is_relative_to(task.files.workdir))):
                 task.error = f"本機暫存空間不足；已保留片段（{exc.cause.strerror}）"
                 task._retry_blocked = True
+                if retain_active and self._can_transfer_staging(task):
+                    task._transfer_needed = (
+                        (exc.needed, not exc.intrinsic) if isinstance(exc, _StagingCapacityError) else (0, False))
                 if isinstance(exc, _StagingCapacityError) and not exc.intrinsic:
                     task._staging_needed = exc.needed
                     task._capacity_wait = True
@@ -1489,6 +1722,8 @@ class TaskManager:
                 with self._lock:
                     task.set_phase(_STAGING_WAIT)
                     self._finish_task(task, 'pending')
+            elif task._transfer_needed is not None:
+                self._finish_task(task, 'preparing')
             else:
                 self._finish_task(task, 'failed')
         except MirrorsBlockedError:
@@ -1523,9 +1758,11 @@ class TaskManager:
                 task.error = f"{task.error}；{warning}" if task.error else warning
                 task._retry_blocked = True
                 if (task.cancelled_event.is_set() or getattr(task, '_attempt_failed', False)
+                        or task._transfer_needed is not None
                         or getattr(task, '_capacity_wait', False)):
                     task.status = "failed"
                 task._capacity_wait = False
+                task._transfer_needed = None
                 if task.paused_event.is_set():
                     task.paused_event.clear()
                     task.status = 'failed'
@@ -1622,6 +1859,8 @@ class TaskManager:
     def _subtitle_nas_settings(settings, manager):
         """Revalidate base NAS identity while retaining the exact batch folder."""
         current = nas.load_settings(secret=True)
+        if settings.get('_staging_upload'):
+            settings = dict(settings, mode='upload')
         relative = settings.get('_subtitle_relative_path')
         if relative is None:
             if manager._nas_identity(current) != manager._nas_identity(settings):

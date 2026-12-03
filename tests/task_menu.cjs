@@ -219,6 +219,12 @@ try {
       check(!meter() && taskList.textContent.includes('已完成'), 'Completed automatic merge must remove the progress bar');
       renderTasks([task]);
       check(!meter() && taskList.textContent.includes('10%'), 'Regular downloads must keep their download progress');
+      check(!taskList.textContent.includes('改用最終儲存'), 'Regular downloads must not show the fallback marker');
+      renderTasks([{...task, staging_fallback:true}]);
+      const fallbackIcon = [...taskList.querySelectorAll('svg')].find(svg => svg.parentNode.textContent.includes('改用最終儲存'));
+      check(fallbackIcon?.getAttribute('aria-hidden') === 'true', 'Fallback downloads must show a labeled SVG marker');
+      renderTasks([{...task, staging_fallback:true, status:'completed'}]);
+      check(!taskList.textContent.includes('改用最終儲存'), 'Completed downloads must clear the active fallback marker');
       const currentStep = () => taskList.querySelector('ol[aria-label="任務流程"] [aria-current="step"]')?.textContent;
       for (const [phase, label] of [['等待暫存空間：空間不足', '等待暫存空間'], ['下載影片片段', '下載片段'],
         ['合併影片片段', '合併片段'], ['重新封裝 MP4，讀取及寫回目的地', '重新封裝'], ['儲存合成影片', '儲存']]) {
