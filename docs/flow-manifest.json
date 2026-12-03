@@ -3313,6 +3313,55 @@
       "reviewer": "claude-opus-high",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/a84a448aae3261113fbe13a9cba59b470e15e7677baecfacf9ed66f60eb0a738.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "09840f668f4a3be6a7bcf85692be457fae134f3d6a51ca5787c8009bb28d2c7c",
+      "reviewer": "claude-opus-high",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/09840f668f4a3be6a7bcf85692be457fae134f3d6a51ca5787c8009bb28d2c7c.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "1fb9ae12ebc80c078018cfe98935be6d9866e8c2d294155829662d65ceb77dbe",
+      "reviewer": "claude-opus-high",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/1fb9ae12ebc80c078018cfe98935be6d9866e8c2d294155829662d65ceb77dbe.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "922c4e1ac4ab85c41eb0460e64a265c1cc3508e8c414b3f104afb724972e219e",
+      "reviewer": "claude-opus-high",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/922c4e1ac4ab85c41eb0460e64a265c1cc3508e8c414b3f104afb724972e219e.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "ad70316db5d58a957301d393a6ba62c43dc2faf785c862a0528f73af843dd8fc",
+      "reviewer": "claude-opus-high",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/ad70316db5d58a957301d393a6ba62c43dc2faf785c862a0528f73af843dd8fc.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "072d52ada5e1144acfdfe8861fbdf6af43eae53684ce2d9070227cd737620e09",
+      "reviewer": "claude-opus-high",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/072d52ada5e1144acfdfe8861fbdf6af43eae53684ce2d9070227cd737620e09.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "010aa455af626846c1cba37a53e69903f242c227ddd7592f67004a7739f5c30b",
+      "reviewer": "claude-opus-high",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/010aa455af626846c1cba37a53e69903f242c227ddd7592f67004a7739f5c30b.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "dc46757edc0757f958e51522ee34796d70a39d954423449caf188afa92556d2d",
+      "reviewer": "claude-opus-high",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/dc46757edc0757f958e51522ee34796d70a39d954423449caf188afa92556d2d.json"
     }
   ],
   "policy_inputs": [
