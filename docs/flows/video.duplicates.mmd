@@ -38,7 +38,8 @@ BACKGROUND -->|空閒且設定未變| PURGE
 BACKGROUND -->|忙碌或設定變更：稍後重試| RETENTION
 RECOVER -->|使用者確認永久刪除| AUTH
 BUSY -->|手動永久刪除| PURGE
-PURGE -->|失敗| ERROR
+PURGE -->|手動失敗| ERROR
+PURGE -->|排程失敗：記錄日誌並稍後重試| RETENTION
 ERROR --> RECOVER
 RECOVER --> RESTORE
 RESTORE -->|失敗| ERROR

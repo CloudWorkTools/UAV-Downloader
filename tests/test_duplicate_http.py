@@ -193,6 +193,48 @@ def test_cleanup_stops_when_nas_settings_change_between_records(tmp_path, monkey
     assert deleted == ['first']
 
 
+def test_cleanup_serializes_each_deletion_with_real_settings_save(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+    from uav_downloader.daemon import nas, duplicate_recycle, duplicate_http
+
+    monkeypatch.setenv('CONFIG_DIR', str(tmp_path / 'config'))
+    profile = dict(enabled=True, mode='smb', host='nas.test', share='video', directory='',
+                   username='user', password='synthetic-secret')
+    nas.save_settings(profile)
+    assert nas.load_settings(secret=True) == nas.load_settings(secret=True)
+    service = DuplicateService(DuplicateIndex(tmp_path / 'db.sqlite'), None)
+    monkeypatch.setattr(duplicate_recycle, 'retention_days', lambda: 7)
+    monkeypatch.setattr(duplicate_http, 'storage_fs', lambda root: SimpleNamespace(remote=True))
+
+    @contextmanager
+    def root(_root):
+        yield '/synthetic', 'smb://nas.test/video'
+
+    entered, release, saved = threading.Event(), threading.Event(), threading.Event()
+    def delete(*args, **kwargs):
+        entered.set()
+        assert release.wait(3)
+
+    monkeypatch.setattr(service, 'root', root)
+    monkeypatch.setattr(duplicate_recycle, 'recovery_records', lambda *args, **kwargs: [{'operation_id': 'first'}])
+    monkeypatch.setattr(duplicate_recycle, 'delete_recycled', delete)
+    cleanup = threading.Thread(target=service.cleanup_expired)
+    cleanup.start()
+    assert entered.wait(3)
+    def save():
+        nas.save_settings({**profile, 'host': 'new.test'})
+        saved.set()
+    writer = threading.Thread(target=save)
+    writer.start()
+    assert not saved.wait(.1)
+    release.set()
+    cleanup.join(3)
+    writer.join(3)
+    assert not cleanup.is_alive() and not writer.is_alive() and saved.is_set()
+    assert nas.load_settings(secret=True)['host'] == 'new.test'
+
+
 def test_cleanup_worker_survives_unexpected_errors(tmp_path, monkeypatch):
     service = DuplicateService(DuplicateIndex(tmp_path / 'db.sqlite'), None)
     class TwoCycles:

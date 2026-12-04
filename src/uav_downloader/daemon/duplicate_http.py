@@ -41,6 +41,7 @@ class DuplicateService:
                 try:
                     with nas._lock:
                         if nas.load_settings(secret=True) != settings:
+                            logging.warning('NAS 設定已變更，回收清理將於下次重新檢查')
                             break
                         duplicate_recycle.delete_recycled(root, record['operation_id'], location=location, expired_only=True)
                 except (OSError, ValueError):
