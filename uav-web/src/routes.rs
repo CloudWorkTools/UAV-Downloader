@@ -261,10 +261,9 @@ async fn subtitles_handler(
     if !method_allowed {
         return StatusCode::METHOD_NOT_ALLOWED.into_response();
     }
-    if method == Method::POST && matches!(uri.path(), "/api/duplicates/recycle" | "/api/duplicates/restore") {
-        let origin = headers.get(header::ORIGIN).and_then(|value| value.to_str().ok());
-        let host = headers.get(header::HOST).and_then(|value| value.to_str().ok());
-        if !origin.zip(host).is_some_and(|(origin, host)| origin == format!("http://{host}") || origin == format!("https://{host}")) {
+    if method == Method::POST && matches!(uri.path(), "/api/duplicates/login" | "/api/duplicates/logout" | "/api/duplicates/recycle" | "/api/duplicates/restore" | "/api/duplicates/delete" | "/api/duplicates/purge") {
+        let key = std::env::var("UAV_RECYCLE_HTTPS_PROXY_KEY").ok();
+        if !trusted_https(&headers, key.as_deref()) {
             return StatusCode::FORBIDDEN.into_response();
         }
     }
@@ -329,13 +328,23 @@ async fn subtitles_handler(
     result.body(Body::from(body)).unwrap_or_else(|_| subtitle_gateway_error())
 }
 
+fn trusted_https(headers: &HeaderMap, configured: Option<&str>) -> bool {
+    let Some(key) = configured.filter(|value| value.len() >= 32) else { return false; };
+    let origin = headers.get(header::ORIGIN).and_then(|value| value.to_str().ok());
+    let host = headers.get(header::HOST).and_then(|value| value.to_str().ok());
+    let proxy_key = headers.get("x-uav-https-proxy-key").and_then(|value| value.to_str().ok());
+    let key_matches = proxy_key.is_some_and(|supplied| supplied.len() == key.len() && supplied.bytes().zip(key.bytes()).fold(0u8, |diff, (a, b)| diff | (a ^ b)) == 0);
+    key_matches && origin.zip(host).is_some_and(|(origin, host)| origin == format!("https://{host}"))
+}
+
 fn duplicate_method_allowed(path: &str, method: &Method) -> Option<bool> {
     let allowed = match path {
-        "/api/duplicates/roots" | "/api/duplicates/status" | "/api/duplicates/groups" => &Method::GET,
+        "/api/duplicates/roots" | "/api/duplicates/status" | "/api/duplicates/groups" | "/api/duplicates/retention" => &Method::GET,
         "/api/duplicates/scan" | "/api/duplicates/cancel" | "/api/duplicates/hash"
         | "/api/duplicates/lookup" | "/api/duplicates/play"
         | "/api/duplicates/recycle/preview" | "/api/duplicates/recycle"
-        | "/api/duplicates/restore" | "/api/duplicates/recovery" | "/api/duplicates/probe" => &Method::POST,
+        | "/api/duplicates/restore" | "/api/duplicates/recovery" | "/api/duplicates/probe"
+        | "/api/duplicates/login" | "/api/duplicates/logout" | "/api/duplicates/delete" | "/api/duplicates/purge" => &Method::POST,
         _ => return None,
     };
     Some(method == allowed)
@@ -453,6 +462,23 @@ mod tests {
     use std::convert::Infallible;
     use tokio::sync::{mpsc, oneshot};
     use tower::ServiceExt;
+
+    #[test]
+    fn recycle_login_requires_trusted_https_gateway() {
+        let key = "0123456789abcdef0123456789abcdef";
+        let mut headers = HeaderMap::new();
+        headers.insert(header::HOST, "example.test".parse().unwrap());
+        headers.insert(header::ORIGIN, "https://example.test".parse().unwrap());
+        headers.insert("x-forwarded-proto", "https".parse().unwrap());
+        assert!(!trusted_https(&headers, None));
+        assert!(!trusted_https(&headers, Some(key)));
+        headers.insert("x-uav-https-proxy-key", key.parse().unwrap());
+        assert!(trusted_https(&headers, Some(key)));
+        headers.insert(header::ORIGIN, "http://example.test".parse().unwrap());
+        assert!(!trusted_https(&headers, Some(key)));
+        headers.insert(header::ORIGIN, "https://attacker.test".parse().unwrap());
+        assert!(!trusted_https(&headers, Some(key)));
+    }
 
     #[derive(Debug)]
     struct SeenRequest {
