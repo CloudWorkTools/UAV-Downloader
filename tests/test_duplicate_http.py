@@ -26,6 +26,25 @@ def test_scan_selected_scope_and_reject_escape(tmp_path):
             pass
 
 
+def test_start_does_not_take_service_lock_while_waiting_for_nas(tmp_path, monkeypatch):
+    from uav_downloader.daemon import nas
+    service = DuplicateService(DuplicateIndex(tmp_path / 'db.sqlite'), None)
+    monkeypatch.setattr(service, 'roots', lambda: [{'id': 'download', 'label': str(tmp_path)}])
+    monkeypatch.setattr(service, '_run', lambda *args: None)
+    started = threading.Event()
+    def scan():
+        started.set()
+        service.start('scan', 'download')
+    with nas._lock:
+        worker = threading.Thread(target=scan)
+        worker.start()
+        assert started.wait(1)
+        assert service.lock.acquire(timeout=1)
+        service.lock.release()
+    worker.join(2)
+    assert not worker.is_alive()
+
+
 def test_recycle_requires_nas_session(tmp_path, monkeypatch):
     from unittest.mock import Mock
     import pytest

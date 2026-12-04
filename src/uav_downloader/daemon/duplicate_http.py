@@ -140,7 +140,7 @@ class DuplicateService:
             return dict(session[2])
 
     def start(self, action, root_id, ids=None, scopes=None):
-        with self.lock:
+        with nas._lock, self.lock:
             if self.status['state'] == 'running':
                 return dict(self.status)
             if root_id not in {root['id'] for root in self.roots()}:
