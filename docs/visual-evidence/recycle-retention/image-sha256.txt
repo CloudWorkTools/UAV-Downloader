@@ -1,0 +1,14 @@
+0b19619d5b0f6284984956291aa92a0b8d90325af1b8b0877492c7e712b42575  /tmp/uav-retention-independent-review/live-desktop-cancelled.png
+3f66fc7efe207b8f1cb6d6c9abd28b0f9058f8e1751043fbe39541a15f964bec  /tmp/uav-retention-independent-review/live-desktop-last-confirm.png
+03cb5e600c5f3b229fcffd14e74a53b8277ff17131a5b1c979d936ccce76d56c  /tmp/uav-retention-independent-review/live-desktop-manual-records.png
+20c5f5b6de5002686f89ad3cb7a892b2e7683cf5650d04a23abbfafc22ec911d  /tmp/uav-retention-independent-review/live-desktop-manual.png
+20edff54822fe9993f435f683bc8f583071e113330fe0b6ef15094217016848f  /tmp/uav-retention-independent-review/live-desktop-record-confirm.png
+513a9688e2e69d4b72fb098548ffb98ad8e0c02615c6111d3bc8e2b508674997  /tmp/uav-retention-independent-review/live-desktop-seven-records.png
+fe555881d202b32e9fe3c1e882fa3d5e84294d0699606ca275c7e40e7ed1f65d  /tmp/uav-retention-independent-review/live-desktop-seven.png
+7051032b5bb712b35655828d5265137b2cba7dacd0b407ae49ffcf5cd08a18c7  /tmp/uav-retention-independent-review/live-mobile-cancelled.png
+21b0ffb5e0cfeb4926f04ab5f0873a44298625347062402117014f18b7aa9174  /tmp/uav-retention-independent-review/live-mobile-last-confirm.png
+7b35b70880705deca8015ce8e9dcf06f1528933ccf0e943ab50c7701b5418d57  /tmp/uav-retention-independent-review/live-mobile-manual-records.png
+818b888a015b200f10ccc89d828507b618645217912a4aa1f4aca8f695529fba  /tmp/uav-retention-independent-review/live-mobile-manual.png
+82edba334e8abb435ea2db86863baf1cfa4293b92f3663c1f7a679440f1a5a54  /tmp/uav-retention-independent-review/live-mobile-record-confirm.png
+875a51d52c23ba7ebc2df0483b6f19babcb0e875032be24bfb0130a29381fd7f  /tmp/uav-retention-independent-review/live-mobile-seven-records.png
+88df485496873ff9312a689d3962b22332ad21cbe8ae64f246013ba43f948ab6  /tmp/uav-retention-independent-review/live-mobile-seven.png

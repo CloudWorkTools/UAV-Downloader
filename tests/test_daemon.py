@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 import urllib.request
 import urllib.error
 
-from uav_downloader.daemon.server import DaemonServer
+from uav_downloader.daemon.server import DaemonServer, DaemonRequestHandler
 from uav_downloader.daemon.task_manager import TaskManager, DownloadTask
 from uav_downloader.daemon.browse_service import BrowseService
 
@@ -58,6 +58,20 @@ class TestDaemon(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.server.stop()
+
+    def test_sensitive_nas_actions_require_local_auth_without_origin(self):
+        path = f'{self.base_url}/api/duplicates/login'
+        token = 't' * 32
+        with patch.object(DaemonRequestHandler, 'auth_token', None):
+            status, _ = request_json(path, method='POST', data={'username': 'fake', 'password': 'fake'})
+            self.assertEqual(status, 403)
+        with patch.object(DaemonRequestHandler, 'auth_token', token), patch.object(self.server.server.duplicate_service, 'route', return_value={'success': True}):
+            headers = {'Authorization': 'Bearer ' + token, 'Origin': 'http://attacker.test'}
+            status, _ = request_json(path, method='POST', data={'username': 'fake', 'password': 'fake'}, headers=headers)
+            self.assertEqual(status, 403)
+            del headers['Origin']
+            status, _ = request_json(path, method='POST', data={'username': 'fake', 'password': 'fake'}, headers=headers)
+            self.assertEqual(status, 200)
 
     def test_ping(self):
         status, data = request_json(f"{self.base_url}/api/ping")

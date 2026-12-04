@@ -144,21 +144,28 @@ class SmbStorage:
         return self._call(self.client.replace, source, destination)
 
     def rename_checked(self, source, destination, expected):
-        """Verify and rename the same exclusively writable SMB handle."""
+        return self._change_checked(source, destination, expected)
+
+    def delete_checked(self, source, expected):
+        return self._change_checked(source, None, expected)
+
+    def _change_checked(self, source, destination, expected):
+        """Verify and modify the same exclusively writable SMB handle."""
         from smbclient._io import SMBRawIO, SMBFileTransaction
         from smbclient._os import query_info, set_info
         from smbprotocol.file_info import (FileAttributeTagInformation, FileBasicInformation,
                                            FileFsVolumeInformation, FileInternalInformation,
-                                           FileRenameInformation, FileStandardInformation)
+                                           FileDispositionInformation, FileRenameInformation, FileStandardInformation)
         from smbprotocol.open import CreateOptions, FilePipePrinterAccessMask as Access
         from smbprotocol.structure import DateTimeField
 
         src = SMBRawIO(self._path(source), mode='r', share_access='r',
                        desired_access=Access.DELETE | Access.FILE_READ_ATTRIBUTES,
                        create_options=CreateOptions.FILE_OPEN_REPARSE_POINT, **self.options)
-        dst = SMBRawIO(self._path(destination), mode='r', share_access='rwd',
-                       desired_access=Access.FILE_READ_ATTRIBUTES,
-                       create_options=CreateOptions.FILE_OPEN_REPARSE_POINT, **self.options)
+        dst = (SMBRawIO(self._path(destination), mode='r', share_access='rwd',
+                        desired_access=Access.FILE_READ_ATTRIBUTES,
+                        create_options=CreateOptions.FILE_OPEN_REPARSE_POINT, **self.options)
+               if destination is not None else None)
         try:
             with src:
                 with SMBFileTransaction(src) as tx:
@@ -174,6 +181,12 @@ class SmbStorage:
                             (basic['last_write_time'].get_value() - DateTimeField.EPOCH_FILETIME) * 100]
                 if not identity[1] or [str(value) for value in identity] != expected or tag['reparse_tag'].get_value() or standard['directory'].get_value():
                     raise ValueError('NAS 影片已變更或無法確認身分')
+                if dst is None:
+                    with SMBFileTransaction(src) as tx:
+                        info = FileDispositionInformation()
+                        info['delete_pending'] = True
+                        set_info(tx, info)
+                    return
                 try:
                     SMBFileTransaction(dst).commit()
                 except OSError as exc:

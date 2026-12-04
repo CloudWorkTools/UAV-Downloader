@@ -1,36 +1,58 @@
 window.duplicates = (() => {
   const el = id => document.getElementById('duplicate-' + id);
-  let timer, playbackRevision = 0;
+  let timer, playbackRevision = 0, confirmRevision = 0, session = '', sessionExpiry = 0;
   function confirmOperation(title, detail, action, supported = true) {
-    const dialog = el('confirm'), form = dialog.querySelector('form'), token = el('admin-token');
+    const dialog = el('confirm'), form = dialog.querySelector('form');
+    const fields = el('login-fields'), username = el('username'), password = el('password');
+    if (Date.now() >= sessionExpiry) session = '';
+    fields.hidden = !!session || window.location.protocol !== 'https:';
     el('confirm-title').textContent = title;
-    el('confirm-submit').textContent = title === '確認回收' ? '回收' : '還原';
+    el('confirm-submit').textContent = title === '確認回收' ? '回收' : title === '確認還原' ? '還原' : '永久刪除';
+    el('confirm-submit').classList.toggle('bg-red-700', title === '確認永久刪除');
+    el('confirm-submit').classList.toggle('bg-brand-600', title !== '確認永久刪除');
     el('confirm-detail').textContent = detail;
-    el('confirm-error').textContent = supported ? '' : '此儲存位置目前不支援安全回收。';
-    el('confirm-submit').disabled = !supported;
-    token.disabled = !supported;
-    token.value = '';
+    el('confirm-error').textContent = !supported ? '此儲存位置目前不支援安全回收。' : window.location.protocol !== 'https:' ? '請透過受信任的 HTTPS 連線登入 NAS。' : '';
+    el('confirm-submit').disabled = !supported || window.location.protocol !== 'https:';
+    password.value = '';
     dialog.showModal();
+    let busy = false;
+    dialog.oncancel = event => { if (busy) event.preventDefault(); };
     form.onsubmit = async event => {
       event.preventDefault();
+      const revision = ++confirmRevision;
+      if (!supported || window.location.protocol !== 'https:') return;
       el('confirm-submit').disabled = true;
       try {
-        await action(token.value);
-        token.value = '';
+        if (!session) {
+          const login = await request('login', {username: username.value, password: password.value});
+          session = login.session;
+          sessionExpiry = Date.now() + login.expires_in * 1000;
+          el('logout').hidden = false;
+        }
+        password.value = '';
+        if (!dialog.open || revision !== confirmRevision) return;
+        busy = true;
+        el('confirm-cancel').disabled = true;
+        el('confirm-error').textContent = '處理中，請稍候…';
+        await action(session);
         dialog.close();
         await groups();
-      } catch (error) { el('confirm-error').textContent = error.message; }
-      finally { el('confirm-submit').disabled = false; }
+      } catch (error) {
+        if (error.status === 403) { session = ''; fields.hidden = false; el('logout').hidden = true; }
+        el('confirm-error').textContent = error.message;
+      }
+      finally { busy = false; password.value = ''; el('confirm-cancel').disabled = false; el('confirm-submit').disabled = !supported || window.location.protocol !== 'https:'; }
     };
-    el('confirm-cancel').onclick = () => { token.value = ''; dialog.close(); };
-    dialog.onclose = () => { token.value = ''; };
+    el('confirm-cancel').onclick = () => { password.value = ''; dialog.close(); };
+    dialog.onclose = () => { ++confirmRevision; password.value = ''; };
   }
   async function request(path, body) {
     const response = await fetch('/api/duplicates/' + path, body === undefined ? {} : {
       method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
     });
-    const data = await response.json();
-    if (!response.ok) throw Error(data.error || '查重服務無法使用');
+    let data;
+    try { data = await response.json(); } catch { data = {}; }
+    if (!response.ok) { const error = Error(data.error || (response.status === 403 ? '登入或操作未獲允許，請確認 HTTPS 與 NAS 權限。' : '查重服務無法使用')); error.status = response.status; throw error; }
     return data;
   }
   function button(label, action) {
@@ -38,6 +60,7 @@ window.duplicates = (() => {
     item.type = 'button';
     item.className = 'mr-2 mb-2 min-h-10 rounded border border-[#3e3e4e] px-3 text-sm';
     if (label === '回收這份') item.classList.add('text-amber-300');
+    if (label === '永久刪除') item.classList.add('text-red-300', 'border-red-400');
     item.textContent = label;
     item.addEventListener('click', async () => {
       try { await action(); } catch (error) { el('status').textContent = error.message; }
@@ -87,8 +110,15 @@ window.duplicates = (() => {
           const preview = await request('recycle/preview', {id: file.id});
           const warning = preview.other_copies == null ? '其他副本數無法確認。' : preview.other_copies ? `至少 ${preview.other_copies} 份其他副本已確認。` : '未確認到其他副本，這可能是最後一份。';
           const sidecars = preview.sidecars.length ? `專屬附檔：${preview.sidecars.join('、')}。` : '沒有找到專屬附檔。';
-          confirmOperation('確認回收', `${window.formatStoragePath(preview.path)}\n${warning}\n${sidecars}`, async admin_token => {
-            await request('recycle', {id: file.id, token: preview.token, admin_token});
+          confirmOperation('確認回收', `${window.formatStoragePath(preview.path)}\n${warning}\n${sidecars}`, async session => {
+            await request('recycle', {id: file.id, token: preview.token, session});
+          }, preview.recycle_supported);
+        }), button('永久刪除', async () => {
+          const preview = await request('recycle/preview', {id: file.id});
+          const warning = preview.other_copies == null ? '其他副本數無法確認。' : preview.other_copies ? `至少 ${preview.other_copies} 份其他副本已確認。` : '未確認到其他副本，這可能是最後一份。';
+          const sidecars = preview.sidecars.length ? `專屬附檔：${preview.sidecars.join('、')}。` : '沒有找到專屬附檔。';
+          confirmOperation('確認永久刪除', `${window.formatStoragePath(preview.path)}\n${warning}\n${sidecars}\n永久刪除後無法還原。`, async session => {
+            await request('delete', {id: file.id, token: preview.token, session});
           }, preview.recycle_supported);
         }));
         section.append(row);
@@ -118,6 +148,9 @@ window.duplicates = (() => {
   }
   async function bind() {
     try {
+      const retention = await request('retention');
+      el('retention').textContent = retention.days == null ? '回收區：手動清理' : `回收區：完整紀錄保留 ${retention.days} 天後自動清理`;
+      el('logout').addEventListener('click', async () => { try { await request('logout', {session}); } finally { session = ''; sessionExpiry = 0; el('logout').hidden = true; } });
       const data = await request('roots');
       for (const root of data.roots) {
         const option = document.createElement('option');
@@ -151,9 +184,14 @@ window.duplicates = (() => {
             const row = document.createElement('div');
             row.className = 'flex flex-wrap items-center gap-2 break-all text-sm';
             const name = document.createElement('span');
-            name.textContent = record.relative_path;
-            row.append(name, button('還原', () => confirmOperation('確認還原', record.relative_path, async admin_token => {
-              await request('restore', {root, operation_id: record.operation_id, admin_token});
+            name.textContent = record.relative_path + (record.expires_at ? `；到期：${new Date(record.expires_at).toLocaleString('zh-TW', {timeZone:'Asia/Taipei', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false})}（台北時間）` : '；不會自動清理');
+            const fullPath = el('root-path').textContent.replace(/\/$/, '') + '/' + record.relative_path;
+            const detail = `${fullPath}\n其他副本數無法確認。\n專屬附檔：${record.sidecars?.join('、') || '無'}。`;
+            row.append(name, button('還原', () => confirmOperation('確認還原', detail, async session => {
+              await request('restore', {root, operation_id: record.operation_id, session});
+              row.remove();
+            })), button('永久刪除', () => confirmOperation('確認永久刪除', detail + '\n永久刪除後無法還原。', async session => {
+              await request('purge', {root, operation_id: record.operation_id, session});
               row.remove();
             })));
             list.append(row);

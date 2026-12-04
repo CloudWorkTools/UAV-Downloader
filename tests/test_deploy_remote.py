@@ -1050,3 +1050,29 @@ def test_recycle_env_invalid_stops_before_service_changes(monkeypatch, tmp_path,
         exec(deploy.REMOTE_INSTALL, {})
     assert not any(args[:2] in (['docker', 'run'], ['docker', 'stop'], ['docker', 'rename']) for args in calls)
     assert 'test_private_token' not in capsys.readouterr().out
+
+
+def test_proxy_and_daemon_keys_are_loaded_from_separate_private_files(monkeypatch, tmp_path):
+    import io
+    import os
+    import urllib.request
+    from types import SimpleNamespace
+    for name, value in [('recycle-proxy.env', 'UAV_RECYCLE_HTTPS_PROXY_KEY=' + 'p' * 32),
+                        ('recycle-daemon.env', 'UAV_DAEMON_TOKEN=' + 'd' * 32)]:
+        path = tmp_path / name
+        path.write_text(value + '\n')
+        path.chmod(0o600)
+    captured = []
+    def run(args, **kwargs):
+        if args[:2] == ['docker', 'run']:
+            captured.extend(os.pread(fd, 1024, 0) for fd in kwargs['pass_fds'])
+            assert args.count('--env-file') == 2
+        return SimpleNamespace(returncode=0, stdout='')
+    monkeypatch.setattr(deploy.subprocess, 'run', run)
+    monkeypatch.setattr(deploy.subprocess, 'check_output', lambda *args, **kwargs: '')
+    monkeypatch.setattr(urllib.request, 'build_opener', lambda *args: SimpleNamespace(
+        open=lambda *args, **kwargs: io.BytesIO(b'{"status":"ok"}')))
+    monkeypatch.setattr(sys, 'argv', ['installer', str(tmp_path), 'app:test', '192.0.2.10', '8080', ''])
+    exec(deploy.REMOTE_INSTALL, {})
+    assert captured == [b'UAV_RECYCLE_HTTPS_PROXY_KEY=' + b'p' * 32 + b'\n',
+                        b'UAV_DAEMON_TOKEN=' + b'd' * 32 + b'\n']

@@ -1,7 +1,9 @@
 """Background duplicate scans over configured storage roots."""
 import os
 import threading
-import hmac
+import secrets
+import time
+import logging
 from contextlib import contextmanager
 
 from uav_downloader.core import config
@@ -16,7 +18,50 @@ class DuplicateService:
         self.files = files
         self.lock = threading.RLock()
         self.cancel = threading.Event()
+        self.cleanup_stop = threading.Event()
+        self.cleanup_thread = None
+        self.sessions = {}
         self.status = {'state': 'idle', 'count': 0, 'path': '', 'error': ''}
+
+    def cleanup_expired(self):
+        from uav_downloader.daemon import duplicate_recycle
+        if duplicate_recycle.retention_days() is None:
+            return
+        settings = nas.load_settings()
+        if not settings.get('enabled') or settings.get('mode') not in ('smb', 'upload'):
+            return
+        with self.root('nas') as (root, location):
+            if not storage_fs(root).remote:
+                return
+            for record in duplicate_recycle.recovery_records(root, location=location):
+                if self.cleanup_stop.is_set():
+                    break
+                try:
+                    duplicate_recycle.delete_recycled(root, record['operation_id'], location=location, expired_only=True)
+                except (OSError, ValueError):
+                    logging.warning('回收紀錄清理失敗，稍後重試')
+
+    def start_cleanup(self):
+        def run():
+            next_cleanup = 0
+            while not self.cleanup_stop.is_set():
+                now = time.monotonic()
+                with self.lock:
+                    self.sessions = {key: value for key, value in self.sessions.items() if value[0] > now}
+                if now >= next_cleanup:
+                    try:
+                        self.cleanup_expired()
+                    except (OSError, ValueError):
+                        logging.warning('回收清理暫時無法執行')
+                    next_cleanup = now + 3600
+                self.cleanup_stop.wait(60)
+        self.cleanup_thread = threading.Thread(target=run, daemon=True, name='uav-recycle-cleanup')
+        self.cleanup_thread.start()
+
+    def stop_cleanup(self):
+        self.cleanup_stop.set()
+        if self.cleanup_thread:
+            self.cleanup_thread.join(timeout=2)
 
     def roots(self):
         settings = nas.load_settings()
@@ -31,13 +76,15 @@ class DuplicateService:
         return roots
 
     @contextmanager
-    def root(self, root_id):
+    def root(self, root_id, *, credentials=None):
         roots = {root['id']: root['label'] for root in self.roots()}
         if root_id not in roots:
             raise ValueError('掃描範圍不存在，請重新選擇')
         location = roots[root_id]
         if location.startswith('smb://'):
-            settings = nas.load_settings(secret=True)
+            settings = nas.load_settings(secret=credentials is None)
+            if credentials is not None:
+                settings.update(credentials)
             root = nas.smb_destination()
             with nas.open_smb_storage(settings, root, create_directory=False):
                 yield root, location
@@ -49,6 +96,42 @@ class DuplicateService:
         root_id = next((item['id'] for item in self.roots() if item['label'] == location), None)
         with self.root(root_id) as (root, _):
             yield root
+
+    def login(self, body):
+        with nas._lock:
+            return self._login_locked(body)
+
+    def _login_locked(self, body):
+        if not isinstance(body, dict) or set(body) != {'username', 'password'}:
+            raise ValueError('請輸入 NAS 帳號及密碼')
+        username, password = body['username'], body['password']
+        if (not isinstance(username, str) or not username or len(username) > 256
+                or not isinstance(password, str) or not password or len(password) > 1024):
+            raise ValueError('請輸入 NAS 帳號及密碼')
+        settings = nas.load_settings()
+        if not settings.get('enabled') or settings.get('mode') not in ('smb', 'upload'):
+            raise ValueError('請先設定 NAS 分享區')
+        identity = tuple(settings.get(key) for key in ('mode', 'host', 'share', 'directory'))
+        credentials = {'username': username, 'password': password}
+        with self.root('nas', credentials=credentials) as (root, _):
+            storage_fs(root).listdir(root)
+        token = secrets.token_urlsafe(32)
+        with self.lock:
+            now = time.monotonic()
+            self.sessions = {key: value for key, value in self.sessions.items() if value[0] > now}
+            self.sessions[token] = (now + 900, identity, credentials)
+        return {'session': token, 'expires_in': 900}
+
+    def session_credentials(self, token):
+        settings = nas.load_settings()
+        identity = tuple(settings.get(key) for key in ('mode', 'host', 'share', 'directory'))
+        with self.lock:
+            session = self.sessions.get(token) if isinstance(token, str) else None
+            if not session or session[0] <= time.monotonic() or session[1] != identity:
+                if isinstance(token, str):
+                    self.sessions.pop(token, None)
+                raise PermissionError('NAS 登入已失效，請重新登入')
+            return dict(session[2])
 
     def start(self, action, root_id, ids=None, scopes=None):
         with self.lock:
@@ -163,14 +246,20 @@ class DuplicateService:
                 with self.files._lock:
                     self.files._listed[source.video_id] = locator
                 return {'video_id': source.video_id}
-        if method == 'POST' and path in ('/api/duplicates/recycle', '/api/duplicates/restore'):
-            expected = os.environ.get('UAV_RECYCLE_ADMIN_TOKEN', '')
-            supplied = body.get('admin_token')
-            if not expected or not isinstance(supplied, str) or not hmac.compare_digest(expected.encode(), supplied.encode()):
-                raise PermissionError('回收管理權限驗證失敗，或尚未設定管理權杖')
-        if method == 'POST' and path in ('/api/duplicates/recycle/preview', '/api/duplicates/recycle', '/api/duplicates/restore', '/api/duplicates/recovery'):
+        if method == 'POST' and path == '/api/duplicates/login':
+            return self.login(body)
+        if method == 'POST' and path == '/api/duplicates/logout':
+            token = body.get('session')
+            with self.lock:
+                if isinstance(token, str):
+                    self.sessions.pop(token, None)
+            return {'success': True}
+        if method == 'GET' and path == '/api/duplicates/retention':
+            from uav_downloader.daemon.duplicate_recycle import retention_days
+            return {'days': retention_days()}
+        if method == 'POST' and path in ('/api/duplicates/recycle/preview', '/api/duplicates/recycle', '/api/duplicates/restore', '/api/duplicates/recovery', '/api/duplicates/delete', '/api/duplicates/purge'):
             from uav_downloader.daemon import duplicate_recycle
-            if path in ('/api/duplicates/recycle/preview', '/api/duplicates/recycle'):
+            if path in ('/api/duplicates/recycle/preview', '/api/duplicates/recycle', '/api/duplicates/delete'):
                 copy_id = body.get('id')
                 if type(copy_id) is not int:
                     raise ValueError('影片識別碼無效')
@@ -180,13 +269,20 @@ class DuplicateService:
                 root_id = next((item['id'] for item in self.roots() if item['label'] == row['location']), None)
             else:
                 root_id = body.get('root')
-            with self.root(root_id) as (root, location):
-                if path.endswith('/preview'):
-                    return duplicate_recycle.preview(self.index, copy_id, root, location=location,
-                                                     open_location=self.open_location)
-                if path.endswith('/recycle'):
-                    return duplicate_recycle.recycle(self.index, copy_id, body.get('token'), root, location=location)
-                if path.endswith('/restore'):
-                    return duplicate_recycle.restore(self.index, body.get('operation_id'), root, location=location)
-                return {'records': duplicate_recycle.recovery_records(root, location=location)}
+            with nas._lock:
+                credentials = self.session_credentials(body.get('session')) if path in ('/api/duplicates/recycle', '/api/duplicates/restore', '/api/duplicates/delete', '/api/duplicates/purge') else None
+                with self.root(root_id, credentials=credentials) as (root, location):
+                    if path.endswith('/preview'):
+                        return duplicate_recycle.preview(self.index, copy_id, root, location=location,
+                                                         open_location=self.open_location)
+                    if path.endswith('/recycle'):
+                        return duplicate_recycle.recycle(self.index, copy_id, body.get('token'), root, location=location)
+                    if path.endswith('/restore'):
+                        return duplicate_recycle.restore(self.index, body.get('operation_id'), root, location=location)
+                    if path.endswith('/delete'):
+                        return duplicate_recycle.delete_copy(self.index, copy_id, body.get('token'), root, location=location)
+                    if path.endswith('/purge'):
+                        duplicate_recycle.delete_recycled(root, body.get('operation_id'), location=location)
+                        return {'success': True}
+                    return {'records': duplicate_recycle.recovery_records(root, location=location)}
         raise ValueError('不支援的查重操作')

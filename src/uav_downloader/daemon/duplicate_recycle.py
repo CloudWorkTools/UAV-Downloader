@@ -8,6 +8,7 @@ import re
 import stat
 import threading
 import uuid
+from datetime import datetime, timedelta, timezone
 from contextlib import contextmanager, nullcontext
 
 from uav_downloader.core.storage import storage_fs
@@ -145,43 +146,90 @@ def _rename(source, target):
 
 def recycle(index, copy_id, token, root, *, location=None):
     with _exclusive():
-        root, row, source, identity = _validated(index, copy_id, root, location)
-        if not storage_fs(root).remote:
-            raise ValueError('本機儲存目前無法安全鎖定檔案，請勿回收')
-        current = preview(index, copy_id, root, location=location)
-        if token != current['token']:
-            raise ValueError('影片或附檔已變更，請重新預覽')
-        trash = os.path.join(root, '.uav-trash')
-        fs = storage_fs(root)
-        if fs.islink(trash):
-            raise ValueError('回收目錄不可為符號連結')
-        fs.makedirs(trash, exist_ok=True)
-        operation = uuid.uuid4().hex
-        folder = os.path.join(trash, operation)
-        fs.makedirs(folder)
-        record = {'id': copy_id, 'location': row['location'],
-                  'relative_path': row['relative_path'], 'identity': identity,
-                  'sidecars': token['sidecars']}
-        record_path = os.path.join(folder, 'record.json')
-        with fs.open(record_path, 'x', encoding='utf-8') as out:
-            json.dump(record, out, ensure_ascii=False)
-            out.flush()
-            if not fs.remote:
-                os.fsync(out.fileno())
-        _validated(index, copy_id, root, location)
-        if fs.remote:
-            fs.rename_checked(source, os.path.join(folder, 'video'), identity)
-        else:
-            _rename(source, os.path.join(folder, 'video'))
-        index.mark_missing(copy_id)
-        for number, (name, sidecar_identity) in enumerate(token['sidecars']):
-            try:
-                fs.rename_checked(os.path.join(os.path.dirname(source), name),
-                                  os.path.join(folder, f'sidecar-{number}'), sidecar_identity)
-            except (ValueError, OSError) as exc:
-                raise ValueError(f'附檔回收未完成，請從回收紀錄還原：{operation}') from exc
-        return {'operation_id': operation, 'path': row['path']}
+        return _recycle_locked(index, copy_id, token, root, location=location)
 
+
+def _recycle_locked(index, copy_id, token, root, *, location=None, auto_cleanup=True):
+    root, row, source, identity = _validated(index, copy_id, root, location)
+    if not storage_fs(root).remote:
+        raise ValueError('本機儲存目前無法安全鎖定檔案，請勿回收')
+    current = preview(index, copy_id, root, location=location)
+    if token != current['token']:
+        raise ValueError('影片或附檔已變更，請重新預覽')
+    trash = os.path.join(root, '.uav-trash')
+    fs = storage_fs(root)
+    if fs.islink(trash):
+        raise ValueError('回收目錄不可為符號連結')
+    fs.makedirs(trash, exist_ok=True)
+    operation = uuid.uuid4().hex
+    folder = os.path.join(trash, operation)
+    fs.makedirs(folder)
+    record = {'id': copy_id, 'location': row['location'],
+              'relative_path': row['relative_path'], 'identity': identity,
+              'sidecars': token['sidecars'], 'created_at': datetime.now(timezone.utc).isoformat(),
+              'complete': False, 'auto_cleanup': auto_cleanup}
+    record_path = os.path.join(folder, 'record.json')
+    with fs.open(record_path, 'x', encoding='utf-8') as out:
+        json.dump(record, out, ensure_ascii=False)
+        out.flush()
+        if not fs.remote:
+            os.fsync(out.fileno())
+    _validated(index, copy_id, root, location)
+    if fs.remote:
+        fs.rename_checked(source, os.path.join(folder, 'video'), identity)
+    else:
+        _rename(source, os.path.join(folder, 'video'))
+    index.mark_missing(copy_id)
+    for number, (name, sidecar_identity) in enumerate(token['sidecars']):
+        try:
+            fs.rename_checked(os.path.join(os.path.dirname(source), name),
+                              os.path.join(folder, f'sidecar-{number}'), sidecar_identity)
+        except (ValueError, OSError) as exc:
+            raise ValueError(f'附檔回收未完成，請從回收紀錄還原：{operation}') from exc
+    record['complete'] = True
+    temporary = os.path.join(folder, 'record-' + uuid.uuid4().hex + '.json')
+    with fs.open(temporary, 'x', encoding='utf-8') as output:
+        json.dump(record, output, ensure_ascii=False)
+        output.flush()
+    fs.replace(temporary, record_path)
+    return {'operation_id': operation, 'path': row['path']}
+
+
+
+def _read_record(fs, folder, root, location):
+    with fs.open(os.path.join(folder, 'record.json'), 'r', encoding='utf-8') as src:
+        record = json.load(src)
+    if not isinstance(record, dict):
+        raise ValueError('回收紀錄無效')
+    relative = record.get('relative_path')
+    sidecars = record.get('sidecars', [])
+    def valid_identity(value):
+        return isinstance(value, list) and len(value) == 4 and all(isinstance(item, str) and item.isascii() and item.isdigit() and len(item) <= 20 for item in value) and value[1] != '0'
+    def valid_name(value):
+        return (isinstance(value, str) and bool(value) and value not in ('.', '..')
+                and not any(c in value for c in '/\\:*?"<>|') and not value.endswith((' ', '.'))
+                and not re.fullmatch(r'(?i)(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?', value)
+                and not any(ord(c) < 32 for c in value))
+    if (record.get('location') != (location or root) or not isinstance(relative, str)
+            or not all(valid_name(part) for part in relative.split('/'))
+            or not valid_identity(record.get('identity')) or not isinstance(sidecars, list)
+            or len(sidecars) > 1000):
+        raise ValueError('回收紀錄路徑或身分無效')
+    original_stem = os.path.splitext(os.path.basename(relative))[0]
+    pattern = re.compile(re.escape(original_stem) + r'(?:\.(?:ja|en|zh|zh-tw|zh-cn))?\.(?:srt|ass|ssa|vtt|jpg|jpeg|png|webp)$', re.I)
+    names = []
+    for item in sidecars:
+        if (not isinstance(item, list) or len(item) != 2 or not valid_name(item[0])
+                or not pattern.fullmatch(item[0]) or not valid_identity(item[1])):
+            raise ValueError('回收附檔紀錄無效')
+        names.append(item[0].casefold())
+    if len(names) != len(set(names)):
+        raise ValueError('回收附檔紀錄重複')
+    restore_stem = record.get('restore_stem')
+    if restore_stem is not None and (not valid_name(restore_stem) or
+            not re.fullmatch(re.escape(original_stem) + r'(?: \(\d+\))?', restore_stem)):
+        raise ValueError('還原檔名無效')
+    return record
 
 
 def restore(index, operation_id, root, *, location=None):
@@ -195,38 +243,8 @@ def restore(index, operation_id, root, *, location=None):
         folder = os.path.join(root, '.uav-trash', operation_id)
         if any(fs.islink(p) for p in (os.path.join(root, '.uav-trash'), folder)):
             raise ValueError('回收目錄不可為符號連結')
-        with fs.open(os.path.join(folder, 'record.json'), 'r', encoding='utf-8') as src:
-            record = json.load(src)
-        if not isinstance(record, dict):
-            raise ValueError('回收紀錄無效')
-        relative = record.get('relative_path')
-        sidecars = record.get('sidecars', [])
-        def valid_identity(value):
-            return isinstance(value, list) and len(value) == 4 and all(isinstance(item, str) and item.isascii() and item.isdigit() and len(item) <= 20 for item in value) and value[1] != '0'
-        def valid_name(value):
-            return (isinstance(value, str) and bool(value) and value not in ('.', '..')
-                    and not any(c in value for c in '/\\:*?"<>|') and not value.endswith((' ', '.'))
-                    and not re.fullmatch(r'(?i)(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?', value)
-                    and not any(ord(c) < 32 for c in value))
-        if (record.get('location') != (location or root) or not isinstance(relative, str)
-                or not all(valid_name(part) for part in relative.split('/'))
-                or not valid_identity(record.get('identity')) or not isinstance(sidecars, list)
-                or len(sidecars) > 1000):
-            raise ValueError('回收紀錄路徑或身分無效')
-        original_stem = os.path.splitext(os.path.basename(relative))[0]
-        pattern = re.compile(re.escape(original_stem) + r'(?:\.(?:ja|en|zh|zh-tw|zh-cn))?\.(?:srt|ass|ssa|vtt|jpg|jpeg|png|webp)$', re.I)
-        names = []
-        for item in sidecars:
-            if (not isinstance(item, list) or len(item) != 2 or not valid_name(item[0])
-                    or not pattern.fullmatch(item[0]) or not valid_identity(item[1])):
-                raise ValueError('回收附檔紀錄無效')
-            names.append(item[0].casefold())
-        if len(names) != len(set(names)):
-            raise ValueError('回收附檔紀錄重複')
-        restore_stem = record.get('restore_stem')
-        if restore_stem is not None and (not valid_name(restore_stem) or
-                not re.fullmatch(re.escape(original_stem) + r'(?: \(\d+\))?', restore_stem)):
-            raise ValueError('還原檔名無效')
+        record = _read_record(fs, folder, root, location)
+        relative, sidecars = record['relative_path'], record.get('sidecars', [])
         directory = root
         for part in relative.split(os.sep)[:-1]:
             directory = os.path.join(directory, part)
@@ -308,7 +326,82 @@ def recovery_records(root, *, location=None):
             if record.get('location') == (location or root) and any(
                     fs.isfile(os.path.join(folder, name)) for name in
                     ['video'] + [f'sidecar-{i}' for i in range(len(record.get('sidecars', [])))]):
-                records.append({'operation_id': operation, 'relative_path': record['relative_path']})
+                created = record.get('created_at')
+                expires = None
+                try:
+                    timestamp = datetime.fromisoformat(created)
+                    if timestamp.tzinfo and record.get('complete') is True and record.get('auto_cleanup') is True and retention_days() is not None:
+                        expires = (timestamp.astimezone(timezone.utc) + timedelta(days=retention_days())).isoformat()
+                except (TypeError, ValueError, OverflowError):
+                    pass
+                records.append({'operation_id': operation, 'relative_path': record['relative_path'],
+                                'created_at': created, 'expires_at': expires,
+                                'sidecars': [item[0] for item in record.get('sidecars', [])],
+                                'complete': record.get('complete') is True})
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
     return records
+
+
+def retention_days():
+    from uav_downloader.daemon import nas
+    try:
+        with (nas._directory() / 'recycle-retention.json').open(encoding='utf-8') as source:
+            value = json.load(source)
+    except FileNotFoundError:
+        return 7
+    if value == {'mode': 'manual'}:
+        return None
+    if value == {'mode': '7'}:
+        return 7
+    raise ValueError('回收保留設定無效')
+
+
+def delete_recycled(root, operation_id, *, location=None, expired_only=False, now=None):
+    if not isinstance(operation_id, str) or len(operation_id) != 32 or any(c not in '0123456789abcdef' for c in operation_id):
+        raise ValueError('回收紀錄無效')
+    root = os.path.abspath(root)
+    fs = storage_fs(root)
+    if not fs.remote:
+        raise ValueError('此儲存位置不支援安全刪除')
+    with _exclusive():
+        return _delete_recycled_locked(root, operation_id, location=location, expired_only=expired_only, now=now)
+
+
+def _delete_recycled_locked(root, operation_id, *, location=None, expired_only=False, now=None):
+    fs = storage_fs(root)
+    folder = os.path.join(root, '.uav-trash', operation_id)
+    for path in (os.path.join(root, '.uav-trash'), folder):
+        if fs.islink(path) or getattr(fs.stat(path, follow_symlinks=False), 'st_reparse_tag', 0):
+            raise ValueError('回收目錄不可經過符號連結')
+    record = _read_record(fs, folder, root, location)
+    if expired_only:
+        days = retention_days()
+        if days is None or record.get('complete') is not True or record.get('auto_cleanup') is not True:
+            return False
+        try:
+            created = datetime.fromisoformat(record.get('created_at'))
+            current = now or datetime.now(timezone.utc)
+            if created.tzinfo is None or current.tzinfo is None or current < created + timedelta(days=days):
+                return False
+        except (ValueError, TypeError, OverflowError):
+            return False
+    entries = [('video', record['identity'])] + [
+        (f'sidecar-{number}', item[1]) for number, item in enumerate(record.get('sidecars', []))]
+    for name, identity in entries:
+        path = os.path.join(folder, name)
+        if fs.exists(path):
+            fs.delete_checked(path, identity)
+            if fs.exists(path):
+                raise ValueError('刪除結果無法確認，請重新檢查')
+    return True
+
+
+def delete_copy(index, copy_id, token, root, *, location=None):
+    with _exclusive():
+        result = _recycle_locked(index, copy_id, token, root, location=location, auto_cleanup=False)
+        try:
+            _delete_recycled_locked(os.path.abspath(root), result['operation_id'], location=location)
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"永久刪除未完成，請檢查回收紀錄：{result['operation_id']}") from exc
+        return result

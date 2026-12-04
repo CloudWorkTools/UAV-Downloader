@@ -26,9 +26,10 @@ def test_scan_selected_scope_and_reject_escape(tmp_path):
             pass
 
 
-def test_recycle_requires_configured_admin_token(tmp_path, monkeypatch):
+def test_recycle_requires_nas_session(tmp_path, monkeypatch):
     from unittest.mock import Mock
     import pytest
+    from uav_downloader.daemon import nas
 
     root = tmp_path / 'videos'
     root.mkdir()
@@ -39,17 +40,19 @@ def test_recycle_requires_configured_admin_token(tmp_path, monkeypatch):
     row = index.lookup('ABP-123')[0]
     service = DuplicateService(index, None)
     monkeypatch.setattr(service, 'roots', lambda: [{'id': 'nas', 'label': str(root)}])
-    monkeypatch.delenv('UAV_RECYCLE_ADMIN_TOKEN', raising=False)
+    monkeypatch.setattr(nas, 'load_settings', lambda **kw: {'mode': 'smb', 'host': 'fixed', 'share': 'share', 'directory': ''})
     with pytest.raises(PermissionError):
-        service.route('POST', '/api/duplicates/recycle', {'id': row['id'], 'admin_token': ''})
-    monkeypatch.setenv('UAV_RECYCLE_ADMIN_TOKEN', 'secret')
-    with pytest.raises(PermissionError):
-        service.route('POST', '/api/duplicates/recycle', {'id': row['id'], 'admin_token': 'wrong'})
+        service.route('POST', '/api/duplicates/recycle', {'id': row['id'], 'admin_token': 'old'})
+    import time
+    service.sessions['valid'] = (time.monotonic() + 60, ('smb', 'fixed', 'share', ''), {'username': 'user', 'password': 'private'})
     operation = Mock(return_value={'operation_id': 'test'})
     monkeypatch.setattr('uav_downloader.daemon.duplicate_recycle.recycle', operation)
-    result = service.route('POST', '/api/duplicates/recycle', {'id': row['id'], 'token': ['identity'], 'admin_token': 'secret'})
+    result = service.route('POST', '/api/duplicates/recycle', {'id': row['id'], 'token': ['identity'], 'session': 'valid'})
     assert result['operation_id'] == 'test'
     assert operation.call_args.kwargs['location'] == str(root)
+    service.route('POST', '/api/duplicates/logout', {'session': 'valid'})
+    with pytest.raises(PermissionError):
+        service.route('POST', '/api/duplicates/recycle', {'id': row['id'], 'session': 'valid'})
 
 
 def test_play_registers_existing_preview_source(tmp_path, monkeypatch):
@@ -92,3 +95,70 @@ def test_lookup_keeps_existing_index_and_history_unchanged(tmp_path, monkeypatch
     result = service.route('POST', '/api/duplicates/lookup', {'urls': [url]})
     assert result['matches'][url]['matches'][0]['confirmed']
     assert (video.read_bytes(), (tmp_path / 'db.sqlite').read_bytes(), history_path.read_bytes()) == before
+
+
+def test_login_uses_configured_share_and_expires_on_change(tmp_path, monkeypatch):
+    import pytest
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+    from uav_downloader.daemon import nas
+    service = DuplicateService(DuplicateIndex(tmp_path / 'db.sqlite'), None)
+    settings = {'enabled': True, 'mode': 'smb', 'host': 'configured', 'share': 'fixed', 'directory': ''}
+    seen = []
+    monkeypatch.setattr(nas, 'load_settings', lambda **kwargs: dict(settings))
+    monkeypatch.setattr(service, 'roots', lambda: [{'id': 'nas', 'label': 'smb://configured/fixed'}])
+    @contextmanager
+    def storage(config, root, **kwargs):
+        seen.append(dict(config))
+        yield
+    monkeypatch.setattr(nas, 'open_smb_storage', storage)
+    monkeypatch.setattr('uav_downloader.daemon.duplicate_http.storage_fs', lambda root: SimpleNamespace(listdir=lambda root: []))
+    token = service.login({'username': 'readonly', 'password': 'synthetic'})['session']
+    assert seen[0]['host'] == 'configured' and seen[0]['share'] == 'fixed'
+    assert service.session_credentials(token)['username'] == 'readonly'
+    with pytest.raises(ValueError):
+        service.login({'username': 'readonly', 'password': 'synthetic', 'host': 'other'})
+    settings['host'] = 'changed'
+    with pytest.raises(PermissionError):
+        service.session_credentials(token)
+
+
+def test_readonly_nas_can_login_but_cannot_purge(tmp_path, monkeypatch):
+    import os
+    import pytest
+    from uav_downloader.daemon import nas, duplicate_recycle
+    host = os.environ.get('UAV_TEST_SMB_HOST')
+    if not host:
+        pytest.skip('requires disposable SMB test server')
+    writable = {'enabled': True, 'mode': 'smb', 'host': host, 'share': 'check', 'directory': '',
+                'username': 'smbtest', 'password': 'smb-ci-only'}
+    readonly = dict(writable, share='read', username='smbreadonly', password='test-only-password')
+    location = nas.public_destination(readonly)
+    index = DuplicateIndex(tmp_path / 'db.sqlite')
+    root = nas.smb_destination()
+    monkeypatch.setattr(nas, '_directory', lambda: tmp_path)
+    with nas.open_smb_storage(writable, root) as fs:
+        video = os.path.join(root, 'ABP-998.mp4')
+        with fs.open(video, 'wb') as stream:
+            stream.write(b'disposable')
+        index.record(video, root, location=location)
+        row = index.lookup('ABP-998')[0]
+        token = duplicate_recycle.preview(index, row['id'], root, location=location)['token']
+        operation = duplicate_recycle.recycle(index, row['id'], token, root, location=location)
+    monkeypatch.setattr(nas, 'load_settings', lambda **kwargs: dict(readonly))
+    service = DuplicateService(index, None)
+    session = service.login({'username': 'smbreadonly', 'password': 'test-only-password'})['session']
+    with pytest.raises(OSError):
+        service.route('POST', '/api/duplicates/purge', {'root': 'nas', 'operation_id': operation['operation_id'], 'session': session})
+    with nas.open_smb_storage(writable, nas.smb_destination()) as fs:
+        assert fs.exists(os.path.join(fs.virtual_root, '.uav-trash', operation['operation_id'], 'video'))
+
+
+def test_cleanup_skips_missing_or_non_smb_nas(tmp_path, monkeypatch):
+    from uav_downloader.daemon import nas
+    service = DuplicateService(DuplicateIndex(tmp_path / 'db.sqlite'), None)
+    monkeypatch.setattr(nas, '_directory', lambda: tmp_path)
+    monkeypatch.setattr(nas, 'load_settings', lambda **kwargs: {'enabled': False, 'mode': 'smb'})
+    service.cleanup_expired()
+    monkeypatch.setattr(nas, 'load_settings', lambda **kwargs: {'enabled': True, 'mode': 'direct'})
+    service.cleanup_expired()

@@ -116,23 +116,27 @@ install_firecrawl = len(sys.argv) < 7 or sys.argv[6] == '1'
 staging_dir = sys.argv[7] if len(sys.argv) > 7 else ''
 root = pathlib.Path(root)
 name = 'uav-downloader'
-recycle_env = None
-try:
-    descriptor = os.open(root / 'recycle-admin.env', os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-except FileNotFoundError:
-    pass
-else:
+recycle_envs = []
+for filename, key, minimum in (('recycle-admin.env', 'UAV_RECYCLE_ADMIN_TOKEN', 1),
+                                ('recycle-proxy.env', 'UAV_RECYCLE_HTTPS_PROXY_KEY', 32),
+                                ('recycle-daemon.env', 'UAV_DAEMON_TOKEN', 32)):
+    try:
+        descriptor = os.open(root / filename, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except FileNotFoundError:
+        continue
     with os.fdopen(descriptor, 'rb') as source:
         info = os.fstat(source.fileno())
         if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o077:
-            raise ValueError('Invalid recycle admin env file ownership or permissions')
+            raise ValueError('Invalid recycle env file ownership or permissions')
         content = source.read(4097)
-        if not re.fullmatch(rb'UAV_RECYCLE_ADMIN_TOKEN=[A-Za-z0-9_-]{1,512}\n?', content):
-            raise ValueError('Invalid recycle admin env file contents')
-        recycle_env = tempfile.TemporaryFile()
-        recycle_env.write(content)
-        recycle_env.flush()
-        recycle_env.seek(0)
+        pattern = re.escape(key.encode()) + rb'=[A-Za-z0-9_-]{' + str(minimum).encode() + rb',512}\n?'
+        if not re.fullmatch(pattern, content):
+            raise ValueError('Invalid recycle env file contents')
+        env_file = tempfile.TemporaryFile()
+        env_file.write(content)
+        env_file.flush()
+        env_file.seek(0)
+        recycle_envs.append(env_file)
 def docker(*args, **kwargs):
     return subprocess.run(['docker', *args], check=True, **kwargs)
 mount_args = []
@@ -181,10 +185,10 @@ try:
            '-e', 'APPDATA=/appdata',
            '-v', f'{root}/config:/config', '-v', f'{root}/downloads:/downloads',
            '-v', f'{root}/appdata:/appdata', *mount_args, *network_args,
-           *(['--env-file', f'/proc/self/fd/{recycle_env.fileno()}'] if recycle_env else []), image,
-           **({'pass_fds': (recycle_env.fileno(),)} if recycle_env else {}))
-    if recycle_env:
-        recycle_env.close()
+           *[arg for file in recycle_envs for arg in ('--env-file', f'/proc/self/fd/{file.fileno()}')], image,
+           **({'pass_fds': tuple(file.fileno() for file in recycle_envs)} if recycle_envs else {}))
+    for file in recycle_envs:
+        file.close()
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     for _ in range(60):
         try:
