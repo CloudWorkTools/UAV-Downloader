@@ -30,10 +30,11 @@ RECHECK -->|身分變更或無法鎖定| ERROR
 RECHECK -->|通過| RECYCLE
 RECYCLE -->|部分失敗| ERROR
 RECYCLE --> RECOVER
-RECYCLE --> RETENTION
-RETENTION -->|到期且完整| PURGE
+RECYCLE -->|一般回收完成| RETENTION
+RECYCLE -->|直接永久刪除| PURGE
+RETENTION -->|到期且完整，重查設定| BUSY
 RECOVER -->|使用者確認永久刪除| AUTH
-AUTH -->|永久刪除| PURGE
+BUSY -->|手動永久刪除| PURGE
 PURGE -->|失敗| ERROR
 ERROR --> RECOVER
 RECOVER --> RESTORE

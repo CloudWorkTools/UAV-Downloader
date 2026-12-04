@@ -51,7 +51,7 @@ class DuplicateService:
                 if now >= next_cleanup:
                     try:
                         self.cleanup_expired()
-                    except (OSError, ValueError):
+                    except Exception:
                         logging.warning('回收清理暫時無法執行')
                     next_cleanup = now + 3600
                 self.cleanup_stop.wait(60)

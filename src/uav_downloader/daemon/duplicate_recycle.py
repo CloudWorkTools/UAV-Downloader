@@ -259,6 +259,7 @@ def restore(index, operation_id, root, *, location=None):
                           if fs.exists(os.path.join(folder, f'sidecar-{i}'))]) if restore_stem else []
         retry_name = (fs.exists(os.path.join(folder, 'video')) and
                       any(fs.exists(os.path.join(directory, name)) for name in pending_names))
+        changed = False
         if restore_stem is None or retry_name:
             restore_stem = None
             for number in range(10000):
@@ -272,6 +273,11 @@ def restore(index, operation_id, root, *, location=None):
             if restore_stem is None:
                 raise ValueError('無法建立還原檔名')
             record['restore_stem'] = restore_stem
+            changed = True
+        if record.get('auto_cleanup') is not False:
+            record['auto_cleanup'] = False
+            changed = True
+        if changed:
             temporary = os.path.join(folder, 'record-' + uuid.uuid4().hex + '.json')
             with fs.open(temporary, 'x', encoding='utf-8') as output:
                 json.dump(record, output, ensure_ascii=False)
@@ -313,6 +319,12 @@ def recovery_records(root, *, location=None):
         raise ValueError('無法安全讀取回收目錄')
     if not fs.exists(trash):
         return []
+    try:
+        days = retention_days()
+        retention_unknown = False
+    except (OSError, ValueError):
+        days = None
+        retention_unknown = True
     records = []
     for operation in fs.listdir(trash):
         if len(operation) != 32 or any(c not in '0123456789abcdef' for c in operation):
@@ -330,12 +342,13 @@ def recovery_records(root, *, location=None):
                 expires = None
                 try:
                     timestamp = datetime.fromisoformat(created)
-                    if timestamp.tzinfo and record.get('complete') is True and record.get('auto_cleanup') is True and retention_days() is not None:
-                        expires = (timestamp.astimezone(timezone.utc) + timedelta(days=retention_days())).isoformat()
+                    if timestamp.tzinfo and record.get('complete') is True and record.get('auto_cleanup') is True and days is not None:
+                        expires = (timestamp.astimezone(timezone.utc) + timedelta(days=days)).isoformat()
                 except (TypeError, ValueError, OverflowError):
                     pass
                 records.append({'operation_id': operation, 'relative_path': record['relative_path'],
                                 'created_at': created, 'expires_at': expires,
+                                'retention_unknown': bool(retention_unknown and created and record.get('complete') is True and record.get('auto_cleanup') is True),
                                 'sidecars': [item[0] for item in record.get('sidecars', [])],
                                 'complete': record.get('complete') is True})
         except (OSError, ValueError, KeyError, TypeError, AttributeError):

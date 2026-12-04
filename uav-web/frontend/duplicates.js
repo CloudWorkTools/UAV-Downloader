@@ -148,8 +148,10 @@ window.duplicates = (() => {
   }
   async function bind() {
     try {
-      const retention = await request('retention');
-      el('retention').textContent = retention.days == null ? '回收區：手動清理' : `回收區：完整紀錄保留 ${retention.days} 天後自動清理`;
+      try {
+        const retention = await request('retention');
+        el('retention').textContent = retention.days == null ? '回收區：手動清理' : `回收區：完整紀錄保留 ${retention.days} 天後自動清理`;
+      } catch { el('retention').textContent = '回收保留設定無法讀取，自動清理已暫停；請聯絡管理者。'; }
       el('logout').addEventListener('click', async () => { try { await request('logout', {session}); } finally { session = ''; sessionExpiry = 0; el('logout').hidden = true; } });
       const data = await request('roots');
       for (const root of data.roots) {
@@ -184,7 +186,7 @@ window.duplicates = (() => {
             const row = document.createElement('div');
             row.className = 'flex flex-wrap items-center gap-2 break-all text-sm';
             const name = document.createElement('span');
-            name.textContent = record.relative_path + (record.expires_at ? `；到期：${new Date(record.expires_at).toLocaleString('zh-TW', {timeZone:'Asia/Taipei', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false})}（台北時間）` : '；不會自動清理');
+            name.textContent = record.relative_path + (record.expires_at ? `；到期：${new Date(record.expires_at).toLocaleString('zh-TW', {timeZone:'Asia/Taipei', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false})}（台北時間）` : record.retention_unknown ? '；清理時間待確認' : '；不會自動清理');
             const fullPath = el('root-path').textContent.replace(/\/$/, '') + '/' + record.relative_path;
             const detail = `${fullPath}\n其他副本數無法確認。\n專屬附檔：${record.sidecars?.join('、') || '無'}。`;
             row.append(name, button('還原', () => confirmOperation('確認還原', detail, async session => {

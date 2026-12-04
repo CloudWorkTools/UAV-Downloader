@@ -162,3 +162,27 @@ def test_cleanup_skips_missing_or_non_smb_nas(tmp_path, monkeypatch):
     service.cleanup_expired()
     monkeypatch.setattr(nas, 'load_settings', lambda **kwargs: {'enabled': True, 'mode': 'direct'})
     service.cleanup_expired()
+
+
+def test_cleanup_worker_survives_unexpected_errors(tmp_path, monkeypatch):
+    service = DuplicateService(DuplicateIndex(tmp_path / 'db.sqlite'), None)
+    class TwoCycles:
+        count = 0
+        def is_set(self):
+            return self.count >= 2
+        def wait(self, _seconds):
+            self.count += 1
+        def set(self):
+            self.count = 2
+    service.cleanup_stop = TwoCycles()
+    attempts = []
+    def fail_once():
+        attempts.append(1)
+        if len(attempts) == 1:
+            raise RuntimeError('synthetic failure')
+    monkeypatch.setattr(service, 'cleanup_expired', fail_once)
+    clock = iter((0, 3600))
+    monkeypatch.setattr('uav_downloader.daemon.duplicate_http.time.monotonic', lambda: next(clock))
+    service.start_cleanup()
+    service.cleanup_thread.join(timeout=2)
+    assert len(attempts) == 2

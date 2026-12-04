@@ -54,11 +54,11 @@ python3 scripts/deploy_remote.py --ci-run <successful-run-id> | tee /tmp/uav-dep
 
 ## 回收保留及 HTTPS 入口
 
-完整回收紀錄預設保留七天，背景工作約每小時檢查一次。部署管理者可在遠端部署根目錄的 `config/recycle-retention.json` 寫入 `{"mode":"manual"}`，改為手動逐筆刪除；寫入 `{"mode":"7"}` 可恢復七天模式。改動以原子取代完成。手動模式不會中斷已經開始的單筆操作。沒有建立時間或尚未完成的舊紀錄不會自動清理。
+完整回收紀錄預設保留七天，背景工作約每小時檢查一次。部署管理者可在遠端部署根目錄的 `config/recycle-retention.json` 寫入 `{"mode":"manual"}`，改為手動逐筆刪除；寫入 `{"mode":"7"}` 可恢復七天模式。改動以原子取代完成。手動模式不會中斷已經開始的單筆操作。設定無法讀取或格式不符時，自動清理停止，頁面仍可查看並手動處理紀錄。下載或字幕任務使用中時，背景清理稍後重試。沒有建立時間或尚未完成的舊紀錄不會自動清理。
 
 NAS 登入和修改操作需要 HTTPS 反向代理。部署管理者在部署根目錄建立兩個私密檔案 `recycle-proxy.env` 和 `recycle-daemon.env`，各由部署帳號持有且權限為 `600`，分別只放一行 `UAV_RECYCLE_HTTPS_PROXY_KEY=<密鑰>` 和 `UAV_DAEMON_TOKEN=<密鑰>`；密鑰須各自為至少 32 個 URL-safe 字元。部署時驗證後注入服務，未設定時 NAS 修改操作停用。
 
-在 HTTPS 代理設定中移除使用者送入的 `X-UAV-HTTPS-Proxy-Key`，並由代理覆寫為與 `recycle-proxy.env` 相同的密鑰。限制後端 Web 監聽埠只能由可信代理存取，不能讓外部直接存取；daemon 維持 loopback 並使用 `UAV_DAEMON_TOKEN`。不要把私密檔案或密鑰加入 Git。既有 `recycle-admin.env` 不再作為 NAS 使用者登入憑證。
+HTTPS 代理須保留原始 Host，並在代理設定中移除使用者送入的 `X-UAV-HTTPS-Proxy-Key`，並由代理覆寫為與 `recycle-proxy.env` 相同的密鑰。限制後端 Web 監聽埠只能由可信代理存取，不能讓外部直接存取；daemon 維持 loopback 並使用 `UAV_DAEMON_TOKEN`。不要把私密檔案或密鑰加入 Git。既有 `recycle-admin.env` 不再作為 NAS 使用者登入憑證。
 
 ## 鎖內切換與回復
 

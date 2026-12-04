@@ -8,4 +8,4 @@
 
 截圖為隔離測試資料；不構成真實 NAS、生產環境、鍵盤或輔助技術驗收。取消後未送出永久刪除請求及非 HTTPS 擋登入的執行結果由製作者回報，非由本審查重跑。
 
-完整 14 張隔離候選畫面保存在 `/tmp/uav-retention-independent-review/`；使用者文件採用其中兩張截圖。
+完整 14 張隔離候選畫面保存在 `/tmp/uav-retention-independent-review/`；後續版本的審查與文件截圖見 `review-v2.md`。
