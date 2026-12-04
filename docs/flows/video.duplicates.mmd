@@ -11,9 +11,10 @@ BUSY["下載或字幕任務使用中時停止"]
 RECHECK["SMB 同一控制代碼核對身分並拒絕其他寫入或刪除"]
 RECYCLE["先記錄原路徑與附檔，再依序重新命名至回收區"]
 RECOVER["列出仍有檔案的回收紀錄"]
-RESTORE["驗證紀錄並使用同一控制代碼還原；遇同名另選名稱；影片尚未還原時可重試選新名稱，部分還原後的衝突需先排除"]
+RESTORE["先持久停用自動清理，再驗證紀錄並使用同一控制代碼還原；遇同名另選名稱；影片尚未還原時可重試選新名稱，部分還原後的衝突需先排除"]
 PURGE["逐項核對並永久刪除；手動使用登入者 SMB 權限，排程使用服務帳號；未完成時保留紀錄供檢查"]
 RETENTION["完整回收紀錄預設七天到期；部署端可設手動，背景重讀設定與身分"]
+BACKGROUND["背景逐筆重查 NAS 設定與使用狀態"]
 ERROR["回報錯誤；已移入回收區的檔案保留供還原"]
 ROOT --> SCAN
 SCAN -->|取消或失敗| PARTIAL
@@ -32,7 +33,9 @@ RECYCLE -->|部分失敗| ERROR
 RECYCLE --> RECOVER
 RECYCLE -->|一般回收完成| RETENTION
 RECYCLE -->|直接永久刪除| PURGE
-RETENTION -->|到期且完整，重查設定| BUSY
+RETENTION -->|到期且完整| BACKGROUND
+BACKGROUND -->|空閒且設定未變| PURGE
+BACKGROUND -->|忙碌或設定變更：稍後重試| RETENTION
 RECOVER -->|使用者確認永久刪除| AUTH
 BUSY -->|手動永久刪除| PURGE
 PURGE -->|失敗| ERROR

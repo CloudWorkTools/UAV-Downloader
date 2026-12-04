@@ -4,7 +4,7 @@ import threading
 import secrets
 import time
 import logging
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 
 from uav_downloader.core import config
 from uav_downloader.core.storage import storage_fs
@@ -27,17 +27,22 @@ class DuplicateService:
         from uav_downloader.daemon import duplicate_recycle
         if duplicate_recycle.retention_days() is None:
             return
-        settings = nas.load_settings()
-        if not settings.get('enabled') or settings.get('mode') not in ('smb', 'upload'):
-            return
-        with self.root('nas') as (root, location):
+        with ExitStack() as stack:
+            with nas._lock:
+                settings = nas.load_settings(secret=True)
+                if not settings.get('enabled') or settings.get('mode') not in ('smb', 'upload'):
+                    return
+                root, location = stack.enter_context(self.root('nas'))
             if not storage_fs(root).remote:
                 return
             for record in duplicate_recycle.recovery_records(root, location=location):
                 if self.cleanup_stop.is_set():
                     break
                 try:
-                    duplicate_recycle.delete_recycled(root, record['operation_id'], location=location, expired_only=True)
+                    with nas._lock:
+                        if nas.load_settings(secret=True) != settings:
+                            break
+                        duplicate_recycle.delete_recycled(root, record['operation_id'], location=location, expired_only=True)
                 except (OSError, ValueError):
                     logging.warning('回收紀錄清理失敗，稍後重試')
 

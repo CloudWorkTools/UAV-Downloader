@@ -164,6 +164,35 @@ def test_cleanup_skips_missing_or_non_smb_nas(tmp_path, monkeypatch):
     service.cleanup_expired()
 
 
+def test_cleanup_stops_when_nas_settings_change_between_records(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+    from uav_downloader.daemon import nas, duplicate_recycle, duplicate_http
+
+    service = DuplicateService(DuplicateIndex(tmp_path / 'db.sqlite'), None)
+    settings = {'enabled': True, 'mode': 'smb', 'host': 'old', 'password': 'old-secret'}
+    monkeypatch.setattr(nas, 'load_settings', lambda **kwargs: dict(settings))
+    monkeypatch.setattr(duplicate_recycle, 'retention_days', lambda: 7)
+    monkeypatch.setattr(duplicate_http, 'storage_fs', lambda root: SimpleNamespace(remote=True))
+
+    @contextmanager
+    def root(_root):
+        yield '/synthetic', 'smb://old/share'
+
+    def records(*args, **kwargs):
+        yield {'operation_id': 'first'}
+        with nas._lock:
+            settings['host'] = 'new'
+        yield {'operation_id': 'second'}
+
+    deleted = []
+    monkeypatch.setattr(service, 'root', root)
+    monkeypatch.setattr(duplicate_recycle, 'recovery_records', records)
+    monkeypatch.setattr(duplicate_recycle, 'delete_recycled', lambda root, operation, **kwargs: deleted.append(operation))
+    service.cleanup_expired()
+    assert deleted == ['first']
+
+
 def test_cleanup_worker_survives_unexpected_errors(tmp_path, monkeypatch):
     service = DuplicateService(DuplicateIndex(tmp_path / 'db.sqlite'), None)
     class TwoCycles:
@@ -182,7 +211,9 @@ def test_cleanup_worker_survives_unexpected_errors(tmp_path, monkeypatch):
             raise RuntimeError('synthetic failure')
     monkeypatch.setattr(service, 'cleanup_expired', fail_once)
     clock = iter((0, 3600))
-    monkeypatch.setattr('uav_downloader.daemon.duplicate_http.time.monotonic', lambda: next(clock))
+    from types import SimpleNamespace
+    from uav_downloader.daemon import duplicate_http
+    monkeypatch.setattr(duplicate_http, 'time', SimpleNamespace(monotonic=lambda: next(clock)))
     service.start_cleanup()
     service.cleanup_thread.join(timeout=2)
     assert len(attempts) == 2
