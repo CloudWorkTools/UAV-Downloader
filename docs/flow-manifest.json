@@ -1452,6 +1452,10 @@
         {
           "node": "RETENTION",
           "path": "src/uav_downloader/daemon/duplicate_http.py"
+        },
+        {
+          "node": "BACKGROUND",
+          "path": "src/uav_downloader/daemon/duplicate_http.py"
         }
       ],
       "policy_inputs": [
