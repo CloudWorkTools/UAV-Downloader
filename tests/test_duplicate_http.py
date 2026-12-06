@@ -202,14 +202,16 @@ def test_task_delete_validates_ownership_and_removes_only_after_smb_delete(tmp_p
     manager = TaskManager(state_path=tmp_path / 'tasks.json')
     service = DuplicateService(manager.duplicate_index, None, manager)
     task = DownloadTask('task_owner', 'https://example.invalid/ABP-987', nas.smb_destination(),
-                        name='ABP-987', status='completed', nas_settings=settings)
+                        name='ÄBP-987', status='completed', nas_settings=settings)
     manager._tasks[task.task_id] = task
-    path = os.path.join(task.dest, 'ABP-987.mp4')
-    sidecar = os.path.join(task.dest, 'ABP-987.zh.srt')
+    path = os.path.join(task.dest, 'ÄBP-987.mp4')
+    sidecar = os.path.join(task.dest, 'ÄBP-987.zh.srt')
+    manifest = os.path.join(task.dest, 'ÄBP-987.uav-subtitles.json')
+    translated = os.path.join(task.dest, 'ÄBP-987.zh.uav-test-2.srt')
     unrelated = os.path.join(task.dest, 'ABP-988.mp4')
     with nas.open_smb_storage(settings, task.dest) as fs:
         task.files = DownloadFiles(task.dest, task.task_id)
-        for name in (path, sidecar, unrelated):
+        for name in (path, sidecar, unrelated, manifest, translated):
             with fs.open(name, 'wb') as stream:
                 stream.write(b'disposable')
         task.files.published.append(path)
@@ -221,13 +223,22 @@ def test_task_delete_validates_ownership_and_removes_only_after_smb_delete(tmp_p
         preview_route = '/api/duplicates/task-delete/preview'
         delete_route = '/api/duplicates/task-delete'
         preview = service.route('POST', preview_route, body)
-        assert preview['sidecars'] == ['ABP-987.zh.srt']
+        assert preview['sidecars'] == ['ÄBP-987.uav-subtitles.json', 'ÄBP-987.zh.srt', 'ÄBP-987.zh.uav-test-2.srt']
+        other = DownloadTask('task_other', task.url, nas.smb_destination(),
+                             name='äbp-987', status='completed', nas_settings=settings)
+        manager._tasks[other.task_id] = other
+        with pytest.raises(ValueError, match='另有任務'):
+            service.route('POST', preview_route, body)
+        del manager._tasks[other.task_id]
 
         manager.duplicate_index.record(path, task.dest, task.url, location=location, task_id='task_other')
         with pytest.raises(ValueError, match='由此任務建立'):
             service.route('POST', preview_route, body)
         manager.duplicate_index.record(path, task.dest, task.url, location=location, task_id=task.task_id)
         manager.duplicate_index.record(path, task.dest, location=location)
+        task.subtitles_only = True
+        task.files = None
+        assert manager.list_tasks()[0]['can_delete_output'] is True
         preview = service.route('POST', preview_route, body)
         body.update(id=preview['id'], token=preview['token'])
         with pytest.raises(PermissionError):
@@ -244,7 +255,8 @@ def test_task_delete_validates_ownership_and_removes_only_after_smb_delete(tmp_p
         assert task.task_id in manager._tasks and fs.isfile(path)
         body['token'] = service.route('POST', preview_route, body)['token']
         assert service.route('POST', delete_route, body) == {'success': True}
-        assert not fs.exists(path) and not fs.exists(sidecar) and fs.isfile(unrelated)
+        assert all(not fs.exists(name) for name in (path, sidecar, manifest, translated))
+        assert fs.isfile(unrelated)
     assert not TaskManager(state_path=tmp_path / 'tasks.json')._tasks
 
 

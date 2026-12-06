@@ -12,6 +12,7 @@ from uav_downloader.core import config
 from uav_downloader.core.storage import storage_fs
 from uav_downloader.core.history import get_history_manager
 from uav_downloader.daemon import nas
+from uav_downloader.daemon.download_files import DownloadFiles
 
 
 class DuplicateService:
@@ -227,7 +228,8 @@ class DuplicateService:
                     # Older tasks only stored the paths they created.
                     started = datetime.fromisoformat(task.created_at).timestamp()
                     completed = datetime.fromisoformat(task.updated_at).timestamp()
-                    if (os.path.join(task.dest, filename) not in task.files.published
+                    if (task.subtitles_only or not isinstance(task.files, DownloadFiles)
+                            or os.path.join(task.dest, filename) not in task.files.published
                             or not started <= row['mtime_ns'] / 1_000_000_000 <= completed):
                         raise ValueError('無法確認現有檔案由此任務建立')
                 if preview:

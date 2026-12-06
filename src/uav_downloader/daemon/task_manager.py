@@ -17,6 +17,7 @@ from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
+from urllib.parse import unquote
 
 from uav_downloader import sites as M3U8Sites
 from uav_downloader.core import config
@@ -139,6 +140,13 @@ class DownloadTask:
                 and isinstance(self.files, DownloadFiles) and bool(self.name)
                 and self.progress_unit == 'segments' and self.downloaded_segments > 0
                 and getattr(self.job, '_progress_unit', None) not in ('bytes', 'postprocess'))
+
+    def can_delete_output(self, indexed=False):
+        return bool(self.status == 'completed' and not self.force_merged_file
+                and self.nas_settings.get('enabled') and self.nas_settings.get('mode') == 'smb'
+                and not self.nas_settings.get('_staging_upload')
+                and (indexed or not self.subtitles_only and isinstance(self.files, DownloadFiles))
+                and self.name and '/' not in self.name and '\\' not in self.name)
 
     def to_dict(self) -> Dict[str, Any]:
         destination = self.dest
@@ -532,8 +540,13 @@ class TaskManager:
 
     def list_tasks(self) -> List[Dict[str, Any]]:
         with self._lock:
+            indexed = (self.duplicate_index.task_output_ids() if self.duplicate_index
+                       and any(task.can_delete_output(indexed=True) and not task.can_delete_output()
+                               for task in self._tasks.values()) else set())
             # Return ordered list, newest first
             return [dict(task.to_dict(), can_force_merge=task.can_force_merge(),
+                         can_delete_output=task.task_id not in self._active
+                         and task.can_delete_output(indexed=task.task_id in indexed),
                          force_merged_file=task.force_merged_file)
                     for task in reversed(list(self._tasks.values()))]
 
@@ -1090,19 +1103,14 @@ class TaskManager:
     def completed_smb_output(self, task_id):
         with self._lock:
             task = self._tasks.get(task_id)
-            if (not task or task_id in self._active or task.status != 'completed'
-                    or task.subtitles_only or task.force_merged_file):
+            if not task or task_id in self._active or not task.can_delete_output(indexed=True):
                 raise ValueError('此任務目前無法完整刪除')
             settings = task.nas_settings
-            if not settings.get('enabled') or settings.get('mode') != 'smb' or settings.get('_staging_upload'):
-                raise ValueError('完整刪除目前支援直接儲存至 SMB 的下載')
             filename = task.name + '.mp4'
-            if not task.name or '/' in filename or '\\' in filename or not isinstance(task.files, DownloadFiles):
-                raise ValueError('無法確認此任務的成品')
-            destination = nas.public_destination(settings, filename).casefold()
+            destination = unquote(nas.public_destination(settings, filename)).casefold()
             if any(other is not task and other.name and other.status == 'completed'
                    and other.nas_settings.get('enabled') and other.nas_settings.get('mode') in ('smb', 'upload')
-                   and nas.public_destination(other.nas_settings, other.name + '.mp4').casefold() == destination
+                   and unquote(nas.public_destination(other.nas_settings, other.name + '.mp4')).casefold() == destination
                    for other in self._tasks.values()):
                 raise ValueError('另有任務指向同一成品，無法完整刪除')
             yield task, filename

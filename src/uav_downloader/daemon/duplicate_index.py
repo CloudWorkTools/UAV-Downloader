@@ -162,6 +162,11 @@ class DuplicateIndex:
                           (location, relative, source))
         return rows[0] if rows else None
 
+    def task_output_ids(self):
+        with self._lock, self._connect() as db:
+            return {row['task_id'] for row in db.execute(
+                "SELECT DISTINCT task_id FROM copies WHERE task_id != '' AND available=1")}
+
     def mark_missing(self, copy_id):
         with self._lock, self._connect() as db:
             db.execute('UPDATE copies SET available=0 WHERE id=?', (copy_id,))

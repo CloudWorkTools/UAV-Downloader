@@ -139,8 +139,8 @@
     {
       "path": "src/uav_downloader/daemon/task_manager.py",
       "kind": "python-module",
-      "md5": "b1eb515db292084bca997ab9b030e878",
-      "semantic_hash": "d66b4d333fa264912f0183ba794f462e03940a1ce9f74a6459816b9642011bac"
+      "md5": "dde26f10c147fb6fe2b3b2e5c96b2597",
+      "semantic_hash": "ae667bcd3626803fa11e3a70fcf2f3726bcf192f3e0557241c13750cb0bb4e4b"
     },
     {
       "path": "src/uav_downloader/metadata.py",
@@ -168,7 +168,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "04dbc0955c4410ff0320127fb2aea509"
+      "md5": "5b27cb7de0865992090fe401b30433b5"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -399,20 +399,20 @@
     {
       "path": "src/uav_downloader/daemon/duplicate_index.py",
       "kind": "python-module",
-      "md5": "1ea93e250cfa50a5e5862bda104ddef4",
-      "semantic_hash": "a66fdad7dc5ec48d4af3788af0e6bcc72da5e1399af82700cfc17ca34412a935"
+      "md5": "af30fc196a8d2993098fae9458ff9d7a",
+      "semantic_hash": "cdbe1ece18876db6432e68fa69c5d9bba23711cc608daa6ccbf61d87941b7c09"
     },
     {
       "path": "src/uav_downloader/daemon/duplicate_http.py",
       "kind": "python-module",
-      "md5": "14865a6dc0adebfbc651e34796839835",
-      "semantic_hash": "9b16e92adc06ae0230517c2f3ee760d78d198864c319d996f834b689d1563ae4"
+      "md5": "ec157ddcebeab3d6525a9cfc29202873",
+      "semantic_hash": "286738c93f62fd08fd68c9bf03fd38200e49544ecc19bebbef536845307f8ae3"
     },
     {
       "path": "src/uav_downloader/daemon/duplicate_recycle.py",
       "kind": "python-module",
-      "md5": "e3ac9963c419d1eded34f18a788ed40b",
-      "semantic_hash": "fd4c8c0a7ffee0295784a7599e46a1784e69650a93939b2023acf8a5c5005fde"
+      "md5": "8a7b322fcef3b87695960668c4407f0b",
+      "semantic_hash": "2eacbc93ed420e8cfc9580b53637e381211e77642f8f3683e3fb717fa9c0a839"
     },
     {
       "path": "uav-web/frontend/duplicates.js",
