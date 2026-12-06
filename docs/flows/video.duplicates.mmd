@@ -16,7 +16,13 @@ PURGE["逐項核對並永久刪除；手動使用登入者 SMB 權限，排程�
 RETENTION["完整回收紀錄預設七天到期；部署端可設手動，背景重讀設定與身分"]
 BACKGROUND["背景逐筆重查 NAS 設定與使用狀態"]
 ERROR["回報錯誤；已移入回收區的檔案保留供還原"]
+TASK["佇列完整刪除依任務 ID 查出成品。要求已完成、目前 SMB 目的地相符且檔案可核對歸屬"]
+REMOVETASK["確認 NAS 檔案已刪除後才持久移除佇列紀錄"]
 ROOT --> SCAN
+TASK -->|通過| PREVIEW
+TASK -->|未通過| ERROR
+PURGE -->|任務成品已刪除| REMOVETASK
+REMOVETASK -->|儲存失敗| ERROR
 SCAN -->|取消或失敗| PARTIAL
 SCAN -->|完成| GROUP
 GROUP --> HASH

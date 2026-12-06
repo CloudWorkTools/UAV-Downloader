@@ -18,7 +18,12 @@ TUI["Ink 循序發送 GET /api/download/tasks"]
 READONLY["顯示唯讀清單；連線失敗保留最近一次快照"]
 SOURCE --> WEB
 SOURCE --> TUI
+DELETE["已完成的直接 SMB 下載可選完整刪除。確認影片與專屬附檔後登入 NAS，再永久刪除並移除紀錄"]
+DELETEERROR["預覽或刪除失敗時顯示原因並保留任務紀錄"]
 WEB --> CAPACITY
+WEB --> DELETE
+DELETE -->|失敗| DELETEERROR
+DELETE -->|成功| WEB
 WEB --> APPEARANCE
 WEB --> SCENE_STATE
 APPEARANCE -->|任一分頁使用新版| SCENE

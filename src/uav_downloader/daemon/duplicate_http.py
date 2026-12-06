@@ -5,17 +5,21 @@ import secrets
 import time
 import logging
 from contextlib import contextmanager, ExitStack
+from datetime import datetime
+from urllib.parse import quote
 
 from uav_downloader.core import config
 from uav_downloader.core.storage import storage_fs
 from uav_downloader.core.history import get_history_manager
 from uav_downloader.daemon import nas
+from uav_downloader.daemon.download_files import DownloadFiles
 
 
 class DuplicateService:
-    def __init__(self, index, files):
+    def __init__(self, index, files, task_manager=None):
         self.index = index
         self.files = files
+        self.task_manager = task_manager
         self.lock = threading.RLock()
         self.cancel = threading.Event()
         self.cleanup_stop = threading.Event()
@@ -198,6 +202,47 @@ class DuplicateService:
             with self.lock:
                 self.status.update(state='failed', error=str(exc))
 
+    def task_delete(self, body, *, preview):
+        from uav_downloader.daemon import duplicate_recycle
+        task_id = body.get('task_id')
+        if not isinstance(task_id, str) or not task_id or len(task_id) > 64 or self.task_manager is None:
+            raise ValueError('下載任務無效')
+        with self.task_manager.completed_smb_output(task_id) as (task, filename), nas._lock:
+            current = nas.load_settings()
+            if not current.get('enabled') or current.get('mode') != 'smb':
+                raise ValueError('NAS 設定已變更，無法完整刪除')
+            settings = task.nas_settings
+            folder = settings.get('_subtitle_relative_path', '')
+            relative = os.path.join(folder, filename)
+            parts = relative.split(os.sep)
+            expected = nas.public_destination(current) + '/' + '/'.join(quote(part, safe='') for part in parts)
+            if (any(part in ('', '.', '..') or '\\' in part for part in parts)
+                    or expected != nas.public_destination(settings, filename)):
+                raise ValueError('NAS 設定已變更，無法完整刪除')
+            credentials = None if preview else self.session_credentials(body.get('session'))
+            with self.root('nas', credentials=credentials) as (root, location):
+                row = self.index.published_copy(location, relative, task.url)
+                if not row or (row['task_id'] and row['task_id'] != task_id):
+                    raise ValueError('無法確認現有檔案由此任務建立')
+                if not row['task_id']:
+                    # Older tasks only stored the paths they created.
+                    started = datetime.fromisoformat(task.created_at).timestamp()
+                    completed = datetime.fromisoformat(task.updated_at).timestamp()
+                    if (task.subtitles_only or not isinstance(task.files, DownloadFiles)
+                            or os.path.join(task.dest, filename) not in task.files.published
+                            or not started <= row['mtime_ns'] / 1_000_000_000 <= completed):
+                        raise ValueError('無法確認現有檔案由此任務建立')
+                if preview:
+                    return duplicate_recycle.preview(self.index, row['id'], root, location=location)
+                if body.get('id') != row['id']:
+                    raise ValueError('影片已變更，請重新預覽')
+                duplicate_recycle.delete_copy(self.index, row['id'], body.get('token'), root, location=location)
+            try:
+                self.task_manager.remove_task(task_id)
+            except OSError:
+                raise ValueError('檔案已永久刪除，紀錄儲存失敗，請再選「移除紀錄」') from None
+            return {'success': True}
+
     def route(self, method, path, body):
         if method == 'GET' and path == '/api/duplicates/roots':
             return {'roots': self.roots()}
@@ -263,6 +308,8 @@ class DuplicateService:
         if method == 'GET' and path == '/api/duplicates/retention':
             from uav_downloader.daemon.duplicate_recycle import retention_days
             return {'days': retention_days()}
+        if method == 'POST' and path in ('/api/duplicates/task-delete/preview', '/api/duplicates/task-delete'):
+            return self.task_delete(body, preview=path.endswith('/preview'))
         if method == 'POST' and path in ('/api/duplicates/recycle/preview', '/api/duplicates/recycle', '/api/duplicates/restore', '/api/duplicates/recovery', '/api/duplicates/delete', '/api/duplicates/purge'):
             from uav_downloader.daemon import duplicate_recycle
             if path in ('/api/duplicates/recycle/preview', '/api/duplicates/recycle', '/api/duplicates/delete'):

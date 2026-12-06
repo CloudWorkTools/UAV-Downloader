@@ -75,6 +75,12 @@ def _validated(index, copy_id, root, location):
     return root, row, current, expected
 
 
+def _sidecar_pattern(stem):
+    language = r'\.(?:ja|en|zh|zh-tw|zh-cn)'
+    suffix = rf'(?:{language})?\.(?:srt|ass|ssa|vtt|jpg|jpeg|png|webp)|{language}\.uav-[a-z0-9_-]+\.srt|\.uav-subtitles\.json'
+    return re.compile(re.escape(stem) + '(?:' + suffix + ')', re.I)
+
+
 def _sidecars(fs, path):
     directory, name = os.path.split(path)
     stem = os.path.splitext(name)[0].casefold()
@@ -86,9 +92,9 @@ def _sidecars(fs, path):
     longer_stems = [os.path.splitext(item)[0].casefold() for item in names
                     if os.path.splitext(item)[1].casefold() in video_extensions
                     and os.path.splitext(item)[0].casefold().startswith(stem + '.')]
-    pattern = re.compile(re.escape(stem) + r'(?:\.(?:ja|en|zh|zh-tw|zh-cn))?\.(?:srt|ass|ssa|vtt|jpg|jpeg|png|webp)$', re.I)
+    pattern = _sidecar_pattern(stem)
     return sorted(item for item in names if
-                  (pattern.fullmatch(item) and
+                  (pattern.fullmatch(item.casefold()) and
                    not any(item.casefold().startswith(other + '.') for other in longer_stems) and
                    not (longer_stems and os.path.splitext(item)[1].casefold() in {'.jpg', '.jpeg', '.png', '.webp'}) and
                    not fs.islink(os.path.join(directory, item)) and
@@ -216,11 +222,11 @@ def _read_record(fs, folder, root, location):
             or len(sidecars) > 1000):
         raise ValueError('回收紀錄路徑或身分無效')
     original_stem = os.path.splitext(os.path.basename(relative))[0]
-    pattern = re.compile(re.escape(original_stem) + r'(?:\.(?:ja|en|zh|zh-tw|zh-cn))?\.(?:srt|ass|ssa|vtt|jpg|jpeg|png|webp)$', re.I)
+    pattern = _sidecar_pattern(original_stem.casefold())
     names = []
     for item in sidecars:
         if (not isinstance(item, list) or len(item) != 2 or not valid_name(item[0])
-                or not pattern.fullmatch(item[0]) or not valid_identity(item[1])):
+                or not pattern.fullmatch(item[0].casefold()) or not valid_identity(item[1])):
             raise ValueError('回收附檔紀錄無效')
         names.append(item[0].casefold())
     if len(names) != len(set(names)):

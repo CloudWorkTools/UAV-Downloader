@@ -112,6 +112,22 @@
     #download-batch-dialog { padding: 0; overflow: hidden; }
     #download-batch-form { display: flex; flex-direction: column; max-height: min(46rem, calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); }
     .batch-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px; }
+    #batch-duplicates { border: 1px solid var(--uav-line); border-radius: 8px; }
+    #batch-lookup-status:not(:empty) { padding: 8px 12px; overflow-wrap: anywhere; }
+    #batch-duplicate-table { width: 100%; table-layout: fixed; }
+    #batch-duplicate-table th, #batch-duplicate-table td { border-bottom: 1px solid var(--uav-line); text-align: left; vertical-align: top; padding: 6px 8px; }
+    #batch-duplicate-table thead { position: sticky; top: 0; background: #1a1a22; }
+    #batch-duplicate-table th { color: var(--uav-muted); }
+    #batch-duplicate-table tr:last-child td { border-bottom: 0; }
+    #batch-duplicate-table th:first-child { width: 3.5rem; text-align: center; }
+    #batch-duplicate-table th:last-child { width: 6rem; }
+    #batch-duplicate-table td { overflow-wrap: anywhere; }
+    #batch-duplicate-table td:first-child { padding: 0; }
+    .batch-choice { display: grid; min-height: 44px; place-items: center; cursor: pointer; }
+    .batch-download-state small { display: block; color: var(--uav-muted); }
+    #batch-duplicate-table details { margin-top: 4px; }
+    #batch-duplicate-table summary { cursor: pointer; color: var(--uav-muted); }
+    #batch-duplicate-table details div { margin: 6px 0; }
     .batch-footer { padding: 12px 20px; border-top: 1px solid var(--uav-line); }
     #batch-status:not(:empty) { max-height: min(18dvh, 6rem); margin-bottom: 8px; overflow-y: auto; overflow-wrap: anywhere; }
 
@@ -902,6 +918,14 @@
     <form id="download-batch-form">
       <div class="batch-body space-y-4">
         <h2 id="batch-title" class="text-lg font-semibold">下載 <span id="batch-count"></span> 部影片</h2>
+        <section id="batch-duplicates" class="text-sm" aria-label="下載前查重">
+          <p id="batch-lookup-status" role="status"></p>
+          <table id="batch-duplicate-table" aria-label="影片下載狀態" hidden>
+            <thead><tr><th scope="col">下載</th><th scope="col">影片網址</th><th scope="col">下載狀態</th></tr></thead>
+            <tbody id="batch-duplicate-rows"></tbody>
+          </table>
+        </section>
+        <video id="batch-player" controls playsinline preload="metadata" class="max-h-72 w-full rounded bg-black" hidden></video><p id="batch-player-status" role="status" class="text-sm text-amber-300"></p>
         <fieldset class="space-y-3">
           <legend class="mb-2">儲存方式</legend>
           <p class="text-xs text-gray-400">此瀏覽器會記住上次選擇，下次自動預選。</p>
@@ -917,8 +941,6 @@
           </div>
         </fieldset>
         <p class="text-sm storage-path">本次儲存位置：<output id="batch-destination"></output></p>
-        <section id="batch-duplicates" class="space-y-2 rounded border border-[#3e3e4e] p-3 text-sm" aria-label="下載前查重"><p>正在檢查已有影片…</p></section>
-        <video id="batch-player" controls playsinline preload="metadata" class="max-h-72 w-full rounded bg-black" hidden></video><p id="batch-player-status" role="status" class="text-sm text-amber-300"></p>
         <fieldset id="batch-conflict" hidden class="space-y-3 border border-[#3e3e4e] rounded p-3">
           <legend>同名資料夾已存在</legend>
           <label class="block">處理方式<select id="batch-policy" class="block w-full bg-[#282832] rounded p-2 mt-1"><option value="new">建立新資料夾（建議）</option><option value="merge">存入既有資料夾，略過已有影片</option><option value="overwrite">覆寫同名檔案，保留其他檔案</option></select></label>
@@ -1844,9 +1866,10 @@
                 ${statusBadge}
                 <details class="relative" ontoggle="if (!this.open && this.isConnected) renderTasks(latestDownloadTasks)">
                   <summary class="cursor-pointer px-2 py-1 text-xs text-gray-300 rounded border border-[#3e3e4e]">操作</summary>
-                  <div onclick="if (event.target.closest('button')) this.closest('details').open = false" class="absolute right-0 top-full mt-1 z-20 w-40 p-2 flex flex-col gap-2 bg-[#1a1a22] border border-[#3e3e4e] rounded-lg shadow-xl">
+                  <div onclick="if (event.target.closest('button')) this.closest('details').open = false" class="sm:absolute right-0 top-full mt-1 z-20 w-40 p-2 flex flex-col gap-2 bg-[#1a1a22] border border-[#3e3e4e] rounded-lg shadow-xl">
                 ${taskSelection.canAction(t, 'edit') ? `<button onclick="taskSelection.edit('${t.task_id}')" class="h-8 px-2.5 text-xs bg-[#282832] border border-[#3e3e4e] rounded">設定</button>` : ''}
                 ${t.can_force_merge ? `<button onclick="taskSelection.forceMerge(['${t.task_id}'])" class="h-8 px-2.5 text-xs bg-[#282832] border border-[#3e3e4e] rounded">強制合併</button>` : ''}
+                ${t.can_delete_output ? `<button onclick="deleteCompletedDownload('${t.task_id}')" class="h-8 px-2.5 text-xs bg-rose-600/20 text-rose-200 rounded">完整刪除</button>` : ''}
                 ${[ ['start_now', '立即下載'], ['pause', '暫停'], ['resume', '繼續'], ['retry', t.status === 'cancelled' ? '重新開始' : '重試'], ['remove', '移除紀錄'] ].filter(([action]) => taskSelection.canAction(t, action)).map(([action, label]) => `<button onclick="taskAction('${action}', '${t.task_id}')" title="${action === 'start_now' ? '立即執行此任務，不受同時下載數上限限制' : ''}" ${busyTaskActions.has(t.task_id) ? 'disabled' : ''} class="h-8 px-2.5 text-xs bg-[#282832] border border-[#3e3e4e] rounded disabled:opacity-40">${label}</button>`).join('')}
                 ${t.status === 'completed' && !t.force_merged_file && (t.error?.startsWith('影片已完成，但字幕生成失敗') || ['en', 'zh', 'all'].includes(t.subtitle_mode)) ? `<button onclick="taskAction('retry_subtitles', '${t.task_id}')" ${busyTaskActions.has(t.task_id) ? 'disabled' : ''} class="h-8 px-2.5 text-xs bg-[#282832] border border-[#3e3e4e] rounded disabled:opacity-40">${t.error?.startsWith('影片已完成，但字幕生成失敗') ? '重試字幕' : '重新產生字幕'}</button>` : ''}
                 ${taskSelection.canCancel(t) ?
@@ -1925,6 +1948,24 @@
       } finally {
         removingDuplicates = false;
         button.disabled = latestDownloadTasks.length < 2 && !latestDownloadTasks.some(task => task.status === 'skipped');
+      }
+    }
+
+    async function deleteCompletedDownload(taskId) {
+      const status = document.getElementById('queue-action-status');
+      if (busyTaskActions.has(taskId)) return;
+      busyTaskActions.add(taskId);
+      status.textContent = '正在確認任務成品…';
+      try {
+        await duplicates.deleteTask(taskId, () => {
+          renderTasks(latestDownloadTasks.filter(task => task.task_id !== taskId));
+          status.textContent = '已永久刪除成品並移除紀錄。';
+        });
+        status.textContent = '';
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        busyTaskActions.delete(taskId);
       }
     }
 

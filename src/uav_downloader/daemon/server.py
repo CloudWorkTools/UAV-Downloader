@@ -245,7 +245,8 @@ class DaemonRequestHandler(BaseHTTPRequestHandler):
         if path.startswith('/api/duplicates/'):
             sensitive = path in ('/api/duplicates/login', '/api/duplicates/logout',
                                  '/api/duplicates/recycle', '/api/duplicates/restore',
-                                 '/api/duplicates/delete', '/api/duplicates/purge')
+                                 '/api/duplicates/delete', '/api/duplicates/purge',
+                                 '/api/duplicates/task-delete')
             if sensitive and (not self.auth_token or len(self.auth_token) < 32
                               or self.headers.get('Origin')
                               or not ipaddress.ip_address(self.client_address[0]).is_loopback):
@@ -563,7 +564,8 @@ class DaemonServer:
     def start(self) -> None:
         self.server = ThreadingHTTPServer((self.host, self.port), DaemonRequestHandler)
         from uav_downloader.daemon.duplicate_http import DuplicateService
-        self.server.duplicate_service = DuplicateService(self.task_manager.duplicate_index, self.subtitle_file_manager)
+        self.server.duplicate_service = DuplicateService(
+            self.task_manager.duplicate_index, self.subtitle_file_manager, self.task_manager)
         self.server.subtitle_file_manager = self.subtitle_file_manager
         self.server.subtitle_task_manager = self.subtitle_task_manager
         self.task_manager.start_dispatcher()

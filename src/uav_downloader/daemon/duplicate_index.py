@@ -60,7 +60,8 @@ class DuplicateIndex:
             if 'resolution' not in {row['name'] for row in db.execute('PRAGMA table_info(copies)')}:
                 db.execute("ALTER TABLE copies ADD COLUMN resolution TEXT NOT NULL DEFAULT ''")
             columns = {row['name'] for row in db.execute('PRAGMA table_info(copies)')}
-            for field, kind in [('duration_seconds', 'REAL'), ('width', 'INTEGER'), ('height', 'INTEGER')]:
+            for field, kind in [('duration_seconds', 'REAL'), ('width', 'INTEGER'), ('height', 'INTEGER'),
+                                ('task_id', "TEXT NOT NULL DEFAULT ''")]:
                 if field not in columns:
                     db.execute(f'ALTER TABLE copies ADD COLUMN {field} {kind}')
             db.execute('CREATE INDEX IF NOT EXISTS copies_code ON copies(code, available)')
@@ -79,7 +80,7 @@ class DuplicateIndex:
         value['path'] = _display(value['location'], value['relative_path'])
         return value
 
-    def record(self, path, root, source='', *, location=None, relative_prefix='', resolution=''):
+    def record(self, path, root, source='', *, location=None, relative_prefix='', resolution='', task_id=''):
         root, path = os.path.abspath(root), os.path.abspath(path)
         if os.path.commonpath((root, path)) != root or path == root:
             raise ValueError('影片不在指定根目錄內')
@@ -92,8 +93,8 @@ class DuplicateIndex:
             raise ValueError('影片相對路徑無效')
         location = location or root
         with self._lock, self._connect() as db:
-            db.execute('''INSERT INTO copies(location,relative_path,code,part,size,mtime_ns,available,checked,source,st_dev,st_ino,resolution)
-                VALUES(?,?,?,?,?,?,1,?,?,?,?,?) ON CONFLICT(location,relative_path) DO UPDATE SET
+            db.execute('''INSERT INTO copies(location,relative_path,code,part,size,mtime_ns,available,checked,source,st_dev,st_ino,resolution,task_id)
+                VALUES(?,?,?,?,?,?,1,?,?,?,?,?,?) ON CONFLICT(location,relative_path) DO UPDATE SET
                 code=excluded.code,part=excluded.part,
                 sample_hash=CASE WHEN copies.size=excluded.size AND copies.mtime_ns=excluded.mtime_ns AND copies.st_dev=excluded.st_dev AND copies.st_ino=excluded.st_ino THEN copies.sample_hash END,
                 sha256=CASE WHEN copies.size=excluded.size AND copies.mtime_ns=excluded.mtime_ns AND copies.st_dev=excluded.st_dev AND copies.st_ino=excluded.st_ino THEN copies.sha256 END,
@@ -102,8 +103,9 @@ class DuplicateIndex:
                 height=CASE WHEN copies.size=excluded.size AND copies.mtime_ns=excluded.mtime_ns AND copies.st_dev=excluded.st_dev AND copies.st_ino=excluded.st_ino THEN copies.height END,
                 size=excluded.size,mtime_ns=excluded.mtime_ns,st_dev=excluded.st_dev,st_ino=excluded.st_ino,available=1,checked=excluded.checked,
                 source=CASE WHEN excluded.source != '' THEN excluded.source WHEN copies.size=excluded.size AND copies.mtime_ns=excluded.mtime_ns AND copies.st_dev=excluded.st_dev AND copies.st_ino=excluded.st_ino THEN copies.source ELSE '' END,
+                task_id=CASE WHEN excluded.source != '' THEN excluded.task_id WHEN copies.size=excluded.size AND copies.mtime_ns=excluded.mtime_ns AND copies.st_dev=excluded.st_dev AND copies.st_ino=excluded.st_ino THEN copies.task_id ELSE '' END,
                 resolution=CASE WHEN excluded.source != '' THEN excluded.resolution WHEN copies.size=excluded.size AND copies.mtime_ns=excluded.mtime_ns AND copies.st_dev=excluded.st_dev AND copies.st_ino=excluded.st_ino THEN copies.resolution ELSE '' END''',
-                (location, relative, canonical_code(os.path.basename(path)), _part(os.path.basename(path)), size, mtime, time.time(), source, str(dev), str(ino), resolution or ''))
+                (location, relative, canonical_code(os.path.basename(path)), _part(os.path.basename(path)), size, mtime, time.time(), source, str(dev), str(ino), resolution or '', task_id))
 
     def scan(self, root, *, location=None, scope='', cancel=None, progress=None):
         root = os.path.abspath(root)
@@ -154,6 +156,16 @@ class DuplicateIndex:
     def get(self, copy_id):
         rows = self._rows('SELECT * FROM copies WHERE id=?', (copy_id,))
         return rows[0] if rows else None
+
+    def published_copy(self, location, relative, source):
+        rows = self._rows('SELECT * FROM copies WHERE location=? AND relative_path=? AND source=? AND available=1',
+                          (location, relative, source))
+        return rows[0] if rows else None
+
+    def task_output_ids(self):
+        with self._lock, self._connect() as db:
+            return {row['task_id'] for row in db.execute(
+                "SELECT DISTINCT task_id FROM copies WHERE task_id != '' AND available=1")}
 
     def mark_missing(self, copy_id):
         with self._lock, self._connect() as db:

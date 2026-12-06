@@ -9,6 +9,7 @@ from uav_downloader.core import config
 from uav_downloader.core.storage import storage_fs
 from uav_downloader.daemon import download_batch, nas
 from uav_downloader.daemon import task_manager as tm
+from uav_downloader.daemon.duplicate_http import DuplicateService
 
 
 nas.save_settings(dict(enabled=True, mode='smb', host='storage-check', share='check',
@@ -66,8 +67,23 @@ with nas.open_smb_storage(settings, root):
         for code in ('MIMK-290', 'MIMK-291'):
             with filesystem.open(os.path.join(target, code + '.mp4'), 'rb') as stream:
                 assert stream.read() == code.encode()
+        remove = tasks[0].task_id
+        path = os.path.join(target, 'MIMK-290.mp4')
+        subtitle_manifest = os.path.join(target, 'MIMK-290.uav-subtitles.json')
+        with filesystem.open(subtitle_manifest, 'xb') as stream:
+            stream.write(b'{}')
+        service = DuplicateService(restored.duplicate_index, None, restored)
+        view = service.route('POST', '/api/duplicates/task-delete/preview', {'task_id': remove})
+        session = service.login({'username': settings['username'], 'password': settings['password']})['session']
+        assert view['sidecars'] == ['MIMK-290.uav-subtitles.json']
+        assert service.route('POST', '/api/duplicates/task-delete',
+                             {'task_id': remove, 'id': view['id'], 'token': view['token'],
+                              'session': session}) == {'success': True}
+        assert not filesystem.exists(path) and not filesystem.exists(subtitle_manifest)
+        assert filesystem.exists(os.path.join(target, 'MIMK-291.mp4'))
+        assert tm.TaskManager(state_path=manager._state_path).get_task(remove) is None
     finally:
         if filesystem.exists(target):
             filesystem.rmtree(target)
     assert not filesystem.exists(target), 'SMB append acceptance left its test folder behind'
-print('batch append SMB: PASS (append, duplicates, concurrent publish, cancel, overwrite guard, reload, content, cleanup)')
+print('batch append SMB: PASS (append, duplicates, concurrent publish, cancel, overwrite guard, reload, content, complete deletion, cleanup)')

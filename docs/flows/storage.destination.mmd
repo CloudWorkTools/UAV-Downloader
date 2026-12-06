@@ -13,7 +13,11 @@ VERIFY["核對目的地；忙碌時僅允許無覆寫任務的合併追加"]
 CREATE["依策略建立目錄；upload 使用本機批次暫存；SMB 使用虛擬路徑"]
 CLOSE["離開範圍時取消註冊並關閉 SMB 連線"]
 ERROR["拋出驗證或儲存例外；已建立目錄不回復"]
+DELETE["直接 SMB 任務完整刪除前，比對目前設定的根目錄與任務所用的原始目的地，再使用登入帳號開啟 SMB 連線"]
+DELETEOPEN["開啟使用者的 SMB 工作階段"]
 OPTIONS -->|有效| SETTINGS
+DELETE -->|相符| DELETEOPEN
+DELETE -->|設定與目的地不符| ERROR
 OPTIONS -->|無效| ERROR
 SETTINGS --> MODE
 SETTINGS -->|讀取或解密失敗| ERROR

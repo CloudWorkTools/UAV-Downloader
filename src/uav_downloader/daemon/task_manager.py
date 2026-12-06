@@ -17,6 +17,7 @@ from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
+from urllib.parse import unquote
 
 from uav_downloader import sites as M3U8Sites
 from uav_downloader.core import config
@@ -139,6 +140,13 @@ class DownloadTask:
                 and isinstance(self.files, DownloadFiles) and bool(self.name)
                 and self.progress_unit == 'segments' and self.downloaded_segments > 0
                 and getattr(self.job, '_progress_unit', None) not in ('bytes', 'postprocess'))
+
+    def can_delete_output(self, indexed=False):
+        return bool(self.status == 'completed' and not self.force_merged_file
+                and self.nas_settings.get('enabled') and self.nas_settings.get('mode') == 'smb'
+                and not self.nas_settings.get('_staging_upload')
+                and (indexed or not self.subtitles_only and isinstance(self.files, DownloadFiles))
+                and self.name and '/' not in self.name and '\\' not in self.name)
 
     def to_dict(self) -> Dict[str, Any]:
         destination = self.dest
@@ -532,8 +540,13 @@ class TaskManager:
 
     def list_tasks(self) -> List[Dict[str, Any]]:
         with self._lock:
+            indexed = (self.duplicate_index.task_output_ids() if self.duplicate_index
+                       and any(task.can_delete_output(indexed=True) and not task.can_delete_output()
+                               for task in self._tasks.values()) else set())
             # Return ordered list, newest first
             return [dict(task.to_dict(), can_force_merge=task.can_force_merge(),
+                         can_delete_output=task.task_id not in self._active
+                         and task.can_delete_output(indexed=task.task_id in indexed),
                          force_merged_file=task.force_merged_file)
                     for task in reversed(list(self._tasks.values()))]
 
@@ -1079,8 +1092,30 @@ class TaskManager:
                 raise ValueError('此任務仍有暫存檔，請先取消並清除檔案後再移除紀錄')
             del self._tasks[task_id]
             if not defer_save:
-                self._save_tasks()
+                try:
+                    self._save_tasks()
+                except OSError:
+                    self._tasks[task_id] = task
+                    raise
             return True
+
+    @contextmanager
+    def completed_smb_output(self, task_id):
+        with self._lock:
+            if self._persistence_stopped or self._state_path is None:
+                raise ValueError('下載佇列目前無法儲存，請稍後重試')
+            task = self._tasks.get(task_id)
+            if not task or task_id in self._active or not task.can_delete_output(indexed=True):
+                raise ValueError('此任務目前無法完整刪除')
+            settings = task.nas_settings
+            filename = task.name + '.mp4'
+            destination = unquote(nas.public_destination(settings, filename)).casefold()
+            if any(other is not task and other.name and other.status == 'completed'
+                   and other.nas_settings.get('enabled') and other.nas_settings.get('mode') in ('smb', 'upload')
+                   and unquote(nas.public_destination(other.nas_settings, other.name + '.mp4')).casefold() == destination
+                   for other in self._tasks.values()):
+                raise ValueError('另有任務指向同一成品，無法完整刪除')
+            yield task, filename
 
     def _remove_requested_record(self, task, *, defer_save=False):
         if task.remove_after_cancel and task.status in ('completed', 'skipped', 'cancelled'):
@@ -1696,7 +1731,8 @@ class TaskManager:
                         location = nas.public_destination(base_settings)
                         if direct_smb:
                             self.duplicate_index.record(os.path.join(task.dest, task.name + '.mp4'), task.dest,
-                                                        task.url, location=location, relative_prefix=relative, resolution=task.resolution)
+                                                        task.url, location=location, relative_prefix=relative,
+                                                        resolution=task.resolution, task_id=task.task_id)
                         else:
                             remote_root = nas.smb_destination()
                             with nas.open_smb_storage(settings, remote_root, create_directory=False):

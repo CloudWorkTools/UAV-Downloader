@@ -133,14 +133,14 @@
     {
       "path": "src/uav_downloader/daemon/server.py",
       "kind": "python-module",
-      "md5": "d5e0e6d95abbb3388bacb2de0fece2b8",
-      "semantic_hash": "e79c9e18c24e8d377d5a271db61164d043df9604747ad3c04dae4d3f13810330"
+      "md5": "d621e7dd6e1a9224cdae5edaef532398",
+      "semantic_hash": "fb175b2a03c696c217b4084e726bcead02741393a60b3430721f1a98ce44c4e2"
     },
     {
       "path": "src/uav_downloader/daemon/task_manager.py",
       "kind": "python-module",
-      "md5": "8f7efe0b632ff96f47177c2296462ad5",
-      "semantic_hash": "520ea90e5d70650f5661eb5e2cb89b8a4e02c759b80a6df2bfffaea627a9f5df"
+      "md5": "ec45994e108d4c1c63593a2a228d21c2",
+      "semantic_hash": "5072aa48c59ccd0bff9697610824f18054232dea7373125bfdf67214cafb3589"
     },
     {
       "path": "src/uav_downloader/metadata.py",
@@ -162,13 +162,13 @@
       "path": "uav-web/frontend/download-batch.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "da7a93e9affaa6f802f241f82729fb14",
-      "semantic_hash": "2aaab7a49b3035c8241caad1145dcbc29b9bc13c9b70e6969c0b10f9d1564dd0"
+      "md5": "2229a6db0bbcbafeb4a5fbd08c577806",
+      "semantic_hash": "d47270598ae25f956169ff5c33e64125ba4d9c6ea175f3c2f76c00a3e662f223"
     },
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "3eda4a244a53f7aaa02a861993a019b7"
+      "md5": "5b27cb7de0865992090fe401b30433b5"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -188,8 +188,8 @@
       "path": "uav-web/src/routes.rs",
       "kind": "tree-sitter-module",
       "language": "rust",
-      "md5": "f2dc5c218c0cd589e2852dd0da3c0600",
-      "semantic_hash": "9efed172a2fc7babfc83d599f2cf979140be3e7ab9efec58e0c6a56cd1f06e94"
+      "md5": "2ec09732f10d2fb86841c7b0d3a3cb0e",
+      "semantic_hash": "658525fc4c24fbc5be0894611f83768d44d2b8282800ae47b091ce2baa999de4"
     },
     {
       "path": "uav-web/frontend/mobile-actions.js",
@@ -399,26 +399,26 @@
     {
       "path": "src/uav_downloader/daemon/duplicate_index.py",
       "kind": "python-module",
-      "md5": "5d0a56edda472ca3019e36de03234afc",
-      "semantic_hash": "27cb6008546f623796f6a6108cd3a49782543dfdffd41b132301cd8d42464f19"
+      "md5": "af30fc196a8d2993098fae9458ff9d7a",
+      "semantic_hash": "cdbe1ece18876db6432e68fa69c5d9bba23711cc608daa6ccbf61d87941b7c09"
     },
     {
       "path": "src/uav_downloader/daemon/duplicate_http.py",
       "kind": "python-module",
-      "md5": "b0f3a0b8b0b1c7bc02008847bc1d64ca",
-      "semantic_hash": "6e448e61f5d0668ecd4efdc5cf1a72d573d3b7b5dfdb27483d3da9b199702c7d"
+      "md5": "ec157ddcebeab3d6525a9cfc29202873",
+      "semantic_hash": "286738c93f62fd08fd68c9bf03fd38200e49544ecc19bebbef536845307f8ae3"
     },
     {
       "path": "src/uav_downloader/daemon/duplicate_recycle.py",
       "kind": "python-module",
-      "md5": "e3ac9963c419d1eded34f18a788ed40b",
-      "semantic_hash": "fd4c8c0a7ffee0295784a7599e46a1784e69650a93939b2023acf8a5c5005fde"
+      "md5": "8a7b322fcef3b87695960668c4407f0b",
+      "semantic_hash": "2eacbc93ed420e8cfc9580b53637e381211e77642f8f3683e3fb717fa9c0a839"
     },
     {
       "path": "uav-web/frontend/duplicates.js",
       "kind": "tree-sitter-module",
-      "md5": "3022f600ed403c659c17488f37c61cba",
-      "semantic_hash": "579ce55484be5946f26155883247f8d537c39378154e82fc18d61fab263b21e9",
+      "md5": "a949936017b69c25208d969e0781bd56",
+      "semantic_hash": "ded55c0004af305e6687a0671c7d9b539880c20e09956831a13b76874abe6933",
       "language": "javascript"
     }
   ],
@@ -846,6 +846,14 @@
         {
           "node": "CLEARED",
           "path": "src/uav_downloader/daemon/task_manager.py"
+        },
+        {
+          "node": "DELETE",
+          "path": "src/uav_downloader/daemon/duplicate_http.py"
+        },
+        {
+          "node": "DELETEOPEN",
+          "path": "src/uav_downloader/daemon/duplicate_http.py"
         }
       ],
       "policy_inputs": [
@@ -1347,6 +1355,14 @@
         {
           "node": "SCENE_SEASON",
           "path": "uav-web/frontend/appearance.css"
+        },
+        {
+          "node": "DELETE",
+          "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "DELETEERROR",
+          "path": "uav-web/frontend/duplicates.js"
         }
       ],
       "policy_inputs": [
@@ -1456,6 +1472,14 @@
         {
           "node": "BACKGROUND",
           "path": "src/uav_downloader/daemon/duplicate_http.py"
+        },
+        {
+          "node": "TASK",
+          "path": "src/uav_downloader/daemon/duplicate_http.py"
+        },
+        {
+          "node": "REMOVETASK",
+          "path": "src/uav_downloader/daemon/task_manager.py"
         }
       ],
       "policy_inputs": [
@@ -3489,6 +3513,55 @@
       "reviewer": "獨立審查代理 release_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/0b7dd047b73a21ec33477f9c2886e6e4a8b4b50ad1e1c8e94ed946fb03175292.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "e2c8900b9b6d21dccc4bf63a41c8263a3d7454dd06c7e7ec973fa863d8348cc5",
+      "reviewer": "獨立審查代理 release_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/e2c8900b9b6d21dccc4bf63a41c8263a3d7454dd06c7e7ec973fa863d8348cc5.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "d4bb72eaa5511570eee6b3b82db4d172e5d1bc37e2513707b85034b17e64f2e9",
+      "reviewer": "獨立審查代理 release_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/d4bb72eaa5511570eee6b3b82db4d172e5d1bc37e2513707b85034b17e64f2e9.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "4b5e8cfe6bf5edf91a24e42690f24e9b162c05242bbccf7838e15dce16316c18",
+      "reviewer": "獨立審查代理 release_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/4b5e8cfe6bf5edf91a24e42690f24e9b162c05242bbccf7838e15dce16316c18.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "5017006af08c3f235946870be55ebf9719aa2858d4e63b43bae37098ad87b6da",
+      "reviewer": "獨立審查代理 release_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/5017006af08c3f235946870be55ebf9719aa2858d4e63b43bae37098ad87b6da.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "1b89c8bf58160ca02fb57b1219bd0a407deb1a278e35561513eb92fa4d7936e0",
+      "reviewer": "獨立審查代理 release_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/1b89c8bf58160ca02fb57b1219bd0a407deb1a278e35561513eb92fa4d7936e0.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "9974ead05e5f1d983ea710c875d2ebc985731968838733de2bf2d39d9e4783fa",
+      "reviewer": "獨立審查代理 release_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/9974ead05e5f1d983ea710c875d2ebc985731968838733de2bf2d39d9e4783fa.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "da988432db835ee2e11411cc81b81acc701de261b2f4f542dd321d95e0c8877b",
+      "reviewer": "獨立審查代理 release_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/da988432db835ee2e11411cc81b81acc701de261b2f4f542dd321d95e0c8877b.json"
     }
   ],
   "policy_inputs": [

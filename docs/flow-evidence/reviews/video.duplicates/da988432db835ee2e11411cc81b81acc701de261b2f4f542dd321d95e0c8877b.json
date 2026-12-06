@@ -1,0 +1,63 @@
+{
+  "candidate": "e7a975f5b5cd6b2823fe0055360ad88716abb04f",
+  "base": "d1b6a12cb411034ab369d930dd211dd4b62b38da",
+  "reviewer": "\u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow_review",
+  "newly_read_paths": [
+    "docs/agents/review-efficiency.md",
+    "docs/agents/flow-docs-sync.md",
+    "docs/flow-manifest.json",
+    "docs/flows/contracts.md",
+    "docs/flows/download.batch.mmd",
+    "docs/flows/download.execute.mmd",
+    "docs/flows/queue.enqueue.mmd",
+    "docs/flows/queue.presentation.mmd",
+    "docs/flows/storage.destination.mmd",
+    "docs/flows/video.duplicates.mmd",
+    "scripts/check_web.sh",
+    "src/uav_downloader/daemon/duplicate_http.py",
+    "src/uav_downloader/daemon/duplicate_index.py",
+    "src/uav_downloader/daemon/duplicate_recycle.py",
+    "src/uav_downloader/daemon/server.py",
+    "src/uav_downloader/daemon/task_manager.py",
+    "tests/download_batch.cjs",
+    "tests/test_duplicate_http.py",
+    "tools/smb-ci/check_batch_append.py",
+    "uav-web/frontend/download-batch.js",
+    "uav-web/frontend/duplicates.js",
+    "uav-web/frontend/index.html",
+    "uav-web/src/routes.rs"
+  ],
+  "reused_evidence": [
+    "\u6cbf\u7528\u524d\u5169\u8f2a\u5c0d\u6279\u6b21\u8868\u683c\u72c0\u614b\u3001\u4e0b\u8f09\u52fe\u9078\u3001\u63d0\u4ea4\u9632\u91cd\u3001HTTPS \u8207 NAS \u6b0a\u9650\u3001\u6a94\u6848\u8eab\u5206\u6838\u5c0d\u3001\u90e8\u5206\u522a\u9664\u53ca\u56de\u6536\u7d00\u9304\u7684\u4f86\u6e90\u5be9\u67e5\u3002",
+    "\u6cbf\u7528 v2 \u5c0d SMB Unicode \u540c\u540d\u6bd4\u8f03\u3001\u5b57\u5e55\u4f86\u6e90\u7d00\u9304\u8207\u53e6\u5b58\u5b57\u5e55\u3001\u4f47\u5217\u522a\u9664\u8cc7\u683c\u8207\u5b57\u5e55\u91cd\u8dd1\u5f8c\u7684\u7d22\u5f15\u6b78\u5c6c\uff0c\u4ee5\u53ca\u6b63\u5f0f\u6620\u50cf Samba \u6e2c\u8a66\u5165\u53e3\u7684\u6838\u5c0d\u3002",
+    "v2 \u7684\u6279\u6b21 Node \u6e2c\u8a66\u7531\u5be9\u67e5\u8005\u7368\u7acb\u91cd\u8dd1\u901a\u904e\u3002\u6cbf\u7528\u6e96\u5099\u7aef\u4ea4\u63a5\u7684 v2 \u771f Samba 129 \u9805\u53ca\u6b63\u5f0f\u6620\u50cf\u56de\u6b78\u901a\u904e\u7d50\u679c\u3002v3 \u7684\u56de\u6b78\u7531\u6e96\u5099\u7aef\u57f7\u884c\u3002",
+    "v3 \u589e\u91cf\u5728\u540c\u4e00\u4efb\u52d9\u9396\u5167\u62d2\u7d55\u5df2\u505c\u6b62\u6301\u4e45\u5316\u6216\u7121\u72c0\u614b\u6a94\u7684\u64cd\u4f5c\u3002\u95dc\u9589\u670d\u52d9\u8207\u522a\u9664\u4f7f\u7528\u540c\u4e00\u9396\uff0c\u6301\u4e45\u5316\u5df2\u505c\u6b62\u7684\u8acb\u6c42\u7121\u6cd5\u9032\u5165 SMB \u5beb\u5165\u3002"
+  ],
+  "additional_reads": [
+    {
+      "path": "src/uav_downloader/daemon/nas.py",
+      "reason": "\u6838\u5c0d SMB \u8def\u5f91\u7de8\u78bc\u3001\u76ee\u524d\u8a2d\u5b9a\u8207\u767b\u5165\u5e33\u865f\u7684\u4f7f\u7528\u7bc4\u570d\u3002"
+    },
+    {
+      "path": "src/uav_downloader/core/smb_storage.py",
+      "reason": "\u6838\u5c0d\u55ae\u4e00 SMB \u63a7\u5236\u4ee3\u78bc\u7684\u8eab\u5206\u8207\u522a\u9664\u6b0a\u9650\u3002"
+    },
+    {
+      "path": "src/uav_downloader/daemon/subtitle_files.py",
+      "reason": "\u6838\u5c0d\u5b57\u5e55\u4f86\u6e90\u7d00\u9304\u548c\u53e6\u5b58\u5b57\u5e55\u7684\u6a94\u540d\u8207\u767c\u4f48\u908a\u754c\u3002"
+    },
+    {
+      "path": "src/uav_downloader/daemon/download_files.py",
+      "reason": "\u6838\u5c0d\u820a\u7248\u5de5\u4f5c\u8a18\u9304\u4e2d\u7684\u5df2\u767c\u5e03\u6210\u54c1\u8def\u5f91\u3002"
+    },
+    {
+      "path": "scripts/check_smb_batch_container.sh",
+      "reason": "\u78ba\u8a8d\u6b63\u5f0f\u61c9\u7528\u7a0b\u5f0f\u6620\u50cf\u7684\u9694\u96e2 Samba \u6e2c\u8a66\u5be6\u969b\u547c\u53eb\u6279\u6b21\u5b8c\u6574\u522a\u9664\u60c5\u5883\u3002"
+    }
+  ],
+  "token_usage": "unavailable",
+  "feature": "video.duplicates",
+  "fingerprint": "da988432db835ee2e11411cc81b81acc701de261b2f4f542dd321d95e0c8877b",
+  "verdict": "pass",
+  "findings": []
+}

@@ -20,42 +20,68 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
   async function checkDuplicates() {
     const version = ++duplicateRevision;
     const selected = [...urls];
-    const target = field('duplicates');
-    target.textContent = '正在檢查已有影片…';
+    const target = field('duplicate-rows');
+    const status = field('lookup-status');
+    field('duplicate-table').hidden = true;
+    field('player-status').textContent = '';
+    target.replaceChildren();
+    status.textContent = '正在檢查已有影片…';
     try {
       const response = await fetch('/api/duplicates/lookup', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({urls:selected})});
       const data = await response.json();
       if (!response.ok) throw Error(data.error || '查重失敗');
       if (version !== duplicateRevision || !dialog.open) return;
-      target.replaceChildren();
       for (const url of selected) {
         const result = data.matches[url] || {matches:[], skip:false};
-        const row = document.createElement('div');
-        row.className = 'space-y-1 border-t border-[#3e3e4e] pt-2';
-        const title = document.createElement('p');
-        title.className = 'break-all';
-        title.textContent = `${url}：${result.skip ? '已有完整版本，預設略過' : result.matches?.length ? '疑似已有副本' : result.history ? '曾下載，現有檔案待確認' : '未找到已索引的副本'}`;
-        row.append(title);
+        const matches = result.matches || [];
+        const downloaded = result.skip || matches.some(match => match.confirmed && match.source === url);
+        const uncertain = matches.length > 0 || result.history;
+        const row = target.insertRow();
+        const choice = row.insertCell();
         const label = document.createElement('label');
-        label.className = 'flex min-h-10 items-center gap-2';
+        label.className = 'batch-choice';
         const checkbox = document.createElement('input');
         checkbox.type = 'checkbox';
         checkbox.className = 'h-5 w-5 accent-brand-600';
         checkbox.checked = !result.skip;
         checkbox.dataset.downloadUrl = url;
         checkbox.dataset.duplicateSkip = String(!!result.skip);
-        label.append(checkbox, document.createTextNode(result.skip ? '仍要下載' : '下載這部'));
-        row.append(label);
-        for (const match of result.matches || []) {
+        checkbox.setAttribute('aria-label', `${result.skip ? '仍要下載' : '下載'} ${url}`);
+        label.append(checkbox);
+        choice.append(label);
+
+        const source = row.insertCell();
+        source.textContent = url;
+        const state = row.insertCell();
+        state.className = 'batch-download-state';
+        state.textContent = downloaded ? '已下載' : uncertain ? '無法確認' : '尚未下載';
+        if (result.skip) {
+          const hint = document.createElement('small');
+          hint.textContent = '預設略過';
+          state.append(hint);
+        } else if (!downloaded && result.history) {
+          const hint = document.createElement('small');
+          hint.textContent = '有下載紀錄';
+          state.append(hint);
+        }
+        if (!matches.length) continue;
+
+        const details = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = `檔案明細（${matches.length}）`;
+        details.append(summary);
+        source.append(details);
+        for (const match of matches) {
+          const file = document.createElement('div');
           const path = document.createElement('p');
           path.className = 'break-all text-xs text-gray-400';
           path.textContent = `${window.formatStoragePath(match.path)}${match.confirmed ? '' : '（狀態待確認）'}`;
-          row.append(path);
+          file.append(path);
           const copy = document.createElement('button');
           copy.type = 'button'; copy.className = 'mr-2 min-h-10 rounded border border-[#3e3e4e] px-3';
           copy.textContent = '複製路徑';
           copy.onclick = () => navigator.clipboard.writeText(window.formatStoragePath(match.path)).catch(error => {field('player-status').textContent = error.message;});
-          row.append(copy);
+          file.append(copy);
           if (match.confirmed) {
             const play = document.createElement('button');
             play.type = 'button'; play.className = 'min-h-10 rounded border border-[#3e3e4e] px-3'; play.textContent = '播放這份';
@@ -69,20 +95,23 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
                 const player = field('player'); player.hidden = false;
                 player.src = '/api/subtitles/videos/' + encodeURIComponent(value.video_id) + '/media';
                 player.load();
+                player.scrollIntoView({block:'nearest'});
                 field('player-status').textContent = '瀏覽器若無法播放，可複製路徑至慣用播放器。';
                 await player.play();
               } catch (error) { if (version === playbackRevision && dialog.open) field('player-status').textContent = error.message; }
             };
-            row.append(play);
+            file.append(play);
           }
+          details.append(file);
         }
-        target.append(row);
       }
+      field('duplicate-table').hidden = false;
+      status.textContent = '';
       duplicateReady = true;
       if (preview) field('submit').disabled = !preview.can_submit;
     } catch (error) {
       if (version !== duplicateRevision || !dialog.open) return;
-      target.textContent = `無法檢查已有影片：${error.message}。請重新開啟確認視窗。`;
+      status.textContent = `無法檢查已有影片：${error.message}。請重新開啟確認視窗。`;
     }
   }
   const settle = success => { ++revision; const done = resolve; resolve = null; if (done) done(success); };
