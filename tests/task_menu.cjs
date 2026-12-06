@@ -13,7 +13,8 @@ try {
   fs.writeFileSync(page, fixture + '<script>' +
     fs.readFileSync('uav-web/frontend/download-batch.js', 'utf8') +
     fs.readFileSync('uav-web/frontend/video-selection.js', 'utf8') +
-    fs.readFileSync('uav-web/frontend/task-selection.js', 'utf8') + script + `
+    fs.readFileSync('uav-web/frontend/task-selection.js', 'utf8') +
+    fs.readFileSync('uav-web/frontend/queue-summary.js', 'utf8') + script + `
     const check = (condition, message) => { if (!condition) throw new Error(message); };
     (async () => {
       const task = {task_id:'menu-test', status:'downloading', name:'Test video', progress:10, total_segments:100};
@@ -31,13 +32,29 @@ try {
       await new Promise(resolve => setTimeout(resolve, 0));
       const button = menu.querySelector('button');
       button.focus();
-      for (let progress = 11; progress <= 20; progress++) renderTasks([{...task, progress}]);
+      for (let progress = 11; progress <= 20; progress++) renderTasks([{...task, progress}], true);
       check(menu.isConnected && menu.open, 'Background update replaced or closed the open menu');
       check(document.activeElement === button, 'Background update lost keyboard focus');
       check(latestDownloadTasks[0].progress === 20, 'Latest task snapshot was lost');
       menu.querySelector('summary').click();
       await new Promise(resolve => setTimeout(resolve, 30));
       check(document.getElementById('tasks-container').textContent.includes('20%'), 'Closing menu did not apply latest progress');
+      const completed = {...task, task_id:'finished', status:'completed', can_delete_output:true};
+      renderTasks([task, completed]);
+      const completedBox = document.querySelector('input[data-task-id=finished]');
+      completedBox.click();
+      check(!deleteSelected.disabled, 'Visible completed selection should enable complete deletion');
+      const filterMenu = document.querySelector('#tasks-container details');
+      filterMenu.querySelector('summary').click();
+      document.querySelector('[data-queue-group=active]').click();
+      check(!filterMenu.open && !filterMenu.isConnected, 'Changing filters must close and replace the row menu');
+      check(deleteSelected.disabled, 'A selected output outside the new filter cannot be deleted');
+      check(!document.querySelector('input[data-task-id=finished]'), 'The new filter must apply synchronously');
+      document.querySelector('#queue-summary-filter button').click();
+      check(!deleteSelected.disabled, 'Removing the filter must re-enable the visible selected output');
+      document.querySelector('#tasks-container details').querySelector('summary').click();
+      renderTasks([task]);
+      check(deleteSelected.disabled && !taskSelection.has('finished'), 'An acknowledged removal must update selection even with a row menu open');
       let requestedAction = '';
       let actionRequests = 0;
       window.fetch = async (_url, options) => {
@@ -53,7 +70,7 @@ try {
       check(!document.querySelector('#tasks-container details[open]'), 'Choosing an action left the menu open');
       const lastMenu = document.querySelector('#tasks-container details');
       lastMenu.querySelector('summary').click();
-      renderTasks([]);
+      renderTasks([], true);
       check(lastMenu.isConnected, 'Task removal interrupted the open menu');
       lastMenu.querySelector('summary').click();
       await new Promise(resolve => setTimeout(resolve, 30));

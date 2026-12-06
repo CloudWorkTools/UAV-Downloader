@@ -6,8 +6,10 @@ window.duplicates = (() => {
     sessionExpiry = 0;
     el('logout').hidden = true;
   }
-  function confirmOperation(title, detail, action, supported = true, unavailable = '此儲存位置目前不支援安全回收。', refreshGroups = true) {
+  function confirmOperation(title, detail, action, supported = true, unavailable = '此儲存位置目前不支援安全回收。') {
+    const revision = ++confirmRevision;
     const dialog = el('confirm'), form = dialog.querySelector('form');
+    const isCurrent = () => dialog.open && revision === confirmRevision;
     const fields = el('login-fields'), username = el('username'), password = el('password');
     if (Date.now() >= sessionExpiry) session = '';
     fields.hidden = !supported || !!session || window.location.protocol !== 'https:';
@@ -28,26 +30,38 @@ window.duplicates = (() => {
       if (title === '確認永久刪除') el('confirm-cancel').focus();
     }
     let busy = false;
-    dialog.oncancel = event => { if (busy) event.preventDefault(); };
+    const close = () => {
+      if (!isCurrent() || busy) return;
+      ++confirmRevision;
+      password.value = '';
+      dialog.close();
+    };
+    dialog.oncancel = event => { event.preventDefault(); close(); };
+    dialog.onclose = () => {
+      if (dialog.open || revision !== confirmRevision) return;
+      ++confirmRevision;
+      password.value = '';
+    };
     form.onsubmit = async event => {
       event.preventDefault();
-      if (busy || !supported || el('confirm-submit').hidden || el('confirm-submit').disabled) return;
-      const revision = ++confirmRevision;
+      if (!isCurrent() || busy || !supported || el('confirm-submit').hidden || el('confirm-submit').disabled) return;
       if (window.location.protocol !== 'https:') return;
       el('confirm-submit').disabled = true;
       try {
         if (!session) {
           const login = await request('login', {username: username.value, password: password.value});
+          if (!isCurrent()) return;
           session = login.session;
           sessionExpiry = Date.now() + login.expires_in * 1000;
           el('logout').hidden = false;
         }
         password.value = '';
-        if (!dialog.open || revision !== confirmRevision) return;
         busy = true;
         el('confirm-cancel').disabled = true;
         el('confirm-error').textContent = '處理中，請稍候…';
         const result = await action(session);
+        if (!isCurrent()) return;
+        busy = false;
         if (result) {
           el('confirm-title').textContent = '完整刪除結果';
           el('confirm-detail').textContent = result;
@@ -60,25 +74,32 @@ window.duplicates = (() => {
           el('confirm-cancel').setAttribute('aria-describedby', 'duplicate-confirm-detail');
           el('confirm-cancel').focus();
         } else {
-          dialog.close();
-          if (refreshGroups) await groups();
+          el('confirm-cancel').disabled = false;
+          close();
+          await refreshGroups();
         }
       } catch (error) {
+        if (!isCurrent()) return;
         if (error.status === 403) { clearSession(); fields.hidden = false; }
         el('confirm-error').textContent = error.message;
+      } finally {
+        if (isCurrent()) {
+          busy = false;
+          password.value = '';
+          el('confirm-cancel').disabled = false;
+          el('confirm-submit').disabled = !supported || window.location.protocol !== 'https:';
+        }
       }
-      finally { busy = false; password.value = ''; el('confirm-cancel').disabled = false; el('confirm-submit').disabled = !supported || window.location.protocol !== 'https:'; }
     };
-    el('confirm-cancel').onclick = () => { password.value = ''; dialog.close(); };
-    dialog.onclose = () => { ++confirmRevision; password.value = ''; };
+    el('confirm-cancel').onclick = close;
+    return isCurrent;
   }
   async function deleteTasks(tasks, report) {
-    const revision = ++confirmRevision;
-    confirmOperation('確認永久刪除', '', null, false, '正在確認任務成品…');
+    const isCurrent = confirmOperation('確認永久刪除', '', null, false, '正在確認任務成品…');
     const approved = [];
     const rejected = [];
     for (const task of tasks) {
-      if (!el('confirm').open || revision !== confirmRevision) return;
+      if (!isCurrent()) return;
       const label = task.name || task.url || task.task_id;
       if (!task.can_delete_output) {
         rejected.push(`${label}：目前不符合完整刪除條件`);
@@ -95,13 +116,14 @@ window.duplicates = (() => {
         rejected.push(`${label}：${error.message}`);
       }
     }
-    if (!el('confirm').open || revision !== confirmRevision) return;
+    if (!isCurrent()) return;
     const details = approved.map(({preview}) =>
       `${window.formatStoragePath(preview.path)}\n專屬附檔：${preview.sidecars?.join('、') || '無'}`);
     const detail = [
       `可完整刪除 ${approved.length} 項｜略過 ${rejected.length} 項`,
-      ...(approved.length ? ['將永久刪除下列影片及專屬附檔，並移除下載佇列紀錄。刪除後無法還原。', ...details] : []),
-      ...(rejected.length ? [`略過項目\n${rejected.join('\n')}`] : [])
+      ...(approved.length ? ['將永久刪除下列影片及專屬附檔，並移除下載佇列紀錄。刪除後無法還原。'] : []),
+      ...(rejected.length ? [`略過項目\n${rejected.join('\n')}`] : []),
+      ...details,
     ].join('\n\n');
     confirmOperation('確認永久刪除', detail, async session => {
       const deleted = [];
@@ -136,8 +158,9 @@ window.duplicates = (() => {
         ...errors,
       ].join('\n');
       const refreshMessage = await report({deleted, refresh: !!unknown});
+      if (deleted.length) void refreshGroups();
       return message + refreshMessage;
-    }, !!approved.length, '目前沒有可完整刪除的項目。', false);
+    }, !!approved.length, '目前沒有可完整刪除的項目。');
   }
   async function request(path, body) {
     const response = await fetch('/api/duplicates/' + path, body === undefined ? {} : {
@@ -159,6 +182,10 @@ window.duplicates = (() => {
       try { await action(); } catch (error) { el('status').textContent = error.message; }
     });
     return item;
+  }
+  async function refreshGroups() {
+    try { await groups(); }
+    catch (error) { el('status').textContent = error.message; }
   }
   async function groups(state) {
     const data = await request('groups');
