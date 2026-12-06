@@ -20,8 +20,60 @@ function isReadOnlyPreview(request, origin) {
   }
 }
 
-// Exercise the shipped application; only the in-memory browse results are seeded.
-async function checkMobileActions(url, evidence) {
+async function checkStagingConfirmation(c, resize, click, capture) {
+  const dialog = '#staging-force-clear-dialog';
+  await c.evaluate(`(() => {
+    const fetchPage = window.fetch;
+    window.stagingFixtureWrite = false;
+    window.fetch = (url, options) => {
+      if (url === '/api/download/action') {
+        const {action} = JSON.parse(options.body);
+        if (action === 'staging_status') {
+          return Promise.resolve(Response.json({success:true, enabled:true, path:'/fixture-staging',
+            available_bytes:6000000000, total_bytes:12000000000, waiting_count:0, failed:[]}));
+        }
+        if (action !== 'nas_space') {
+          window.stagingFixtureWrite = true;
+          return Promise.resolve(Response.json({success:false}, {status:400}));
+        }
+      }
+      return fetchPage(url, options);
+    };
+  })()`);
+  await click('#tab-btn-queue');
+  await c.until('!document.querySelector("#staging-panel").hidden');
+  for (const [name, width, height] of [['desktop', 1440, 960], ['mobile', 375, 812], ['narrow', 320, 568]]) {
+    await resize(width, height);
+    await c.byId('staging-force-clear', 'element.focus()');
+    await click('#staging-force-clear');
+    await c.until(`document.querySelector('${dialog}').open`);
+    await c.waitForStyles('#staging-force-clear-description > p', {backgroundColor:'rgb(56, 31, 43)'});
+    await c.waitForStyles(`${dialog} form`, {display:'flex'});
+    assert.ok(await c.evaluate(`(() => {
+      const dialog = document.querySelector('${dialog}');
+      const cancel = dialog.querySelector('[value=cancel]');
+      const controls = [dialog, ...dialog.querySelectorAll('button')];
+      return document.activeElement === cancel && dialog.scrollWidth <= dialog.clientWidth && controls.every(element => {
+        const {left, right, top, bottom, width, height} = element.getBoundingClientRect();
+        return width > 0 && height > 0 && left >= 0 && right <= innerWidth && top >= 0 && bottom <= innerHeight;
+      });
+    })()`), `staging confirmation must fit and focus Cancel at ${width}×${height}`);
+    await capture(`staging-confirm-${name}.png`);
+    if (name === 'desktop') {
+      await c.command('Input.dispatchKeyEvent', {type:'keyDown', key:'Escape', code:'Escape', windowsVirtualKeyCode:27});
+      await c.command('Input.dispatchKeyEvent', {type:'keyUp', key:'Escape', code:'Escape', windowsVirtualKeyCode:27});
+    } else {
+      await click(`${dialog} [value=cancel]`);
+    }
+    await c.until(`!document.querySelector('${dialog}').open && document.activeElement.id === 'staging-force-clear'`);
+  }
+  await c.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+  assert.equal(await c.evaluate('window.stagingFixtureWrite'), false, 'cancel and Escape must not attempt a download write');
+  console.log('Staging confirmation at 1440, 375 and 320 CSS pixels: PASS');
+}
+
+// Exercise the shipped application with in-memory browse results and staging capacity.
+async function checkMobileActions(url, evidence, stagingOnly = false) {
   assert.ok(url, 'a running ephemeral application URL is required');
   const chrome = spawn(process.env.CHROME_BIN || 'google-chrome',
     ['--headless', '--no-sandbox', '--disable-gpu', '--remote-debugging-pipe'],
@@ -29,9 +81,15 @@ async function checkMobileActions(url, evidence) {
   const c = new Cdp(chrome);
   const capture = async name => {
     if (!evidence) return;
-    await c.until('getComputedStyle(document.querySelector("#duplicate-username")).minHeight === "40px"');
+    await c.waitForStyles('#duplicate-username', {minHeight:'40px'});
     const {data} = await c.command('Page.captureScreenshot', {format:'png'});
     await writeFile(join(evidence, name), Buffer.from(data, 'base64'));
+  };
+  const assertReadOnly = () => {
+    const writes = c.eventLog.filter(event => event.method === 'Network.requestWillBeSent')
+      .map(event => event.params.request).filter(request => !['GET', 'HEAD', 'OPTIONS'].includes(request.method));
+    assert.ok(writes.every(request => isReadOnlyPreview(request, new URL(url).origin)),
+      'acceptance must only preview/read space; never submit or mutate tasks/settings');
   };
   const click = selector => c.evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
   const launcher = '#mobile-action-fab';
@@ -108,6 +166,11 @@ async function checkMobileActions(url, evidence) {
     });
     await c.command('Page.navigate', {url});
     await c.until('document.readyState !== "loading"', 45000);
+    if (stagingOnly) {
+      await checkStagingConfirmation(c, resize, click, capture);
+      assertReadOnly();
+      return;
+    }
     await c.command('Emulation.setDeviceMetricsOverride', {width:390, height:844, deviceScaleFactor:1, mobile:true});
     await c.until('document.querySelector("#mobile-action-fab") && !document.querySelector("#mobile-action-fab").hidden');
     await c.until('document.querySelector("#mobile-action-fab img").complete && document.querySelector("#mobile-action-fab img").naturalWidth > 0');
@@ -248,12 +311,13 @@ async function checkMobileActions(url, evidence) {
     await c.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
     await openMagic(true);
     await pointerClick(launcher);
-    const writes = c.eventLog.filter(event => event.method === 'Network.requestWillBeSent')
-      .map(event => event.params.request).filter(request => !['GET', 'HEAD', 'OPTIONS'].includes(request.method));
-    assert.ok(writes.every(request => isReadOnlyPreview(request, new URL(url).origin)),
-      'acceptance must only preview/read space; never submit or mutate tasks/settings');
+    await checkStagingConfirmation(c, resize, click, capture);
+    assertReadOnly();
     console.log('Full application mobile actions, selection, dialogs and desktop magic menu: PASS');
   } finally { c.close(); chrome.kill(); }
 }
 module.exports = {checkMobileActions, isReadOnlyPreview};
-if (require.main === module) checkMobileActions(process.argv[2], process.argv[3]).catch(error => {console.error(error); process.exitCode = 1;});
+if (require.main === module) {
+  const [url, evidence, mode] = process.argv.slice(2);
+  checkMobileActions(url, evidence, mode === '--staging-only').catch(error => {console.error(error); process.exitCode = 1;});
+}

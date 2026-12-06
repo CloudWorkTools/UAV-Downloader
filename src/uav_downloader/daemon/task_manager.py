@@ -787,15 +787,29 @@ class TaskManager:
         return copy_directory(source, target.workdir)
 
     @staticmethod
-    def _workspace_bytes(path, segments_only=False, *, merged_only=False, remux_leftovers=False, output_part=None):
+    def _workspace_bytes(path, segments_only=False, *, merged_only=False, remux_leftovers=False,
+                         output_part=None, staging_task=None):
+        def unreadable(error):
+            raise error
+
+        segment_dir = ''
+        if staging_task is not None:
+            site = M3U8Sites.validate_url(staging_task.url)
+            if site:
+                segment_dir = site.validate_url(staging_task.url)[:80]
         total = 0
         device = os.stat(path, follow_symlinks=False).st_dev
-        for root, dirs, files in os.walk(path, followlinks=False):
+        for root, dirs, files in os.walk(path, followlinks=False, onerror=unreadable if staging_task is not None else None):
             if any(os.path.islink(os.path.join(root, name))
                    or os.stat(os.path.join(root, name), follow_symlinks=False).st_dev != device
                    for name in dirs + files):
                 raise ValueError('暫存目錄包含符號連結或其他磁碟，無法安全處理')
             for name in files:
+                if staging_task is not None:
+                    full_path = os.path.join(root, name)
+                    file = Path(os.path.relpath(full_path, path))
+                    if not TaskManager._known_staging_file(file, staging_task.name, segment_dir) or not os.path.isfile(full_path):
+                        raise ValueError('暫存目錄包含無法確認歸屬的檔案')
                 if remux_leftovers:
                     in_remux = (os.path.basename(root) == os.path.dirname(HLS_MERGED_SOURCE)
                                 and name in ('merged.ts.part', 'out.mp4', 'ffmpeg.log'))
@@ -808,6 +822,19 @@ class TaskManager:
                     continue
                 total += os.stat(os.path.join(root, name), follow_symlinks=False).st_size
         return total
+
+    @staticmethod
+    def _known_staging_file(file, name, segment_dir):
+        parts = file.parts
+        if len(parts) == 1:
+            # A final MP4 can be another task's published output even when the title matches.
+            return bool(name) and file.name in (name + '.mp4.part', name + '.jpg')
+        if len(parts) == 2:
+            if parts[0] == '.direct-resume':
+                return file.name in ('source.json', 'video.part')
+            return parts[0] == segment_dir and bool(re.fullmatch(r'[0-9]{6,}\.mp4(?:\.part)?', file.name))
+        return (len(parts) == 3 and parts[0] == segment_dir and parts[1] == os.path.dirname(HLS_MERGED_SOURCE)
+                and file.name in ('merged.ts', 'merged.ts.part', 'out.mp4', 'ffmpeg.log'))
 
     @staticmethod
     def _staging_existing_path(path):
@@ -964,6 +991,7 @@ class TaskManager:
                         continue
                     failed.append({'task_id': task.task_id, 'name': task.name or task.url, 'staging_bytes': size, 'staging_dir': task.staging_dir, 'waiting': task.status == 'pending'})
             status['failed'] = failed
+            status['has_staging_tasks'] = any(self._has_staging_workspace(task) for task in self._tasks.values())
             return status
 
     def clear_staging(self, task_id):
@@ -977,17 +1005,79 @@ class TaskManager:
             if not workspace:
                 raise ValueError('無法確認暫存歸屬或已有輸出，請保留資料並重試')
             self._workspace_bytes(workspace)
-            shutil.rmtree(workspace)
-            task.files = None
-            task._staging_needed = 0
-            task.error = None
-            if task.status == 'pending':
-                task.status = 'paused'
-            if task_id in self._queue:
-                self._queue.remove(task_id)
-            task.progress = task.downloaded_segments = task.total_segments = 0
-            task.set_phase('暫存已清除；重試時須重新下載')
+            self._clear_task_staging(task, workspace)
             self._save_tasks()
+
+    @staticmethod
+    def _has_staging_workspace(task):
+        return (task.staging_dir and not task.subtitles_only
+                and isinstance(task.files, DownloadFiles) and os.path.lexists(task.files.workdir))
+
+    def _clear_task_staging(self, task, workspace):
+        if self._persistence_stopped:
+            raise ValueError('服務正在停止，暫存清除未執行')
+        if task.status in ('pending', 'merging'):
+            previous_status = task.status
+            task.status = 'paused'
+            try:
+                self._save_tasks()
+            except OSError:
+                task.status = previous_status
+                raise
+            if task.task_id in self._queue:
+                self._queue.remove(task.task_id)
+            task._force_merge_requested = False
+            task.set_phase('已暫停，等待清除暫存')
+            task.progress = task.downloaded_segments = task.total_segments = 0
+        shutil.rmtree(workspace)
+        if task.status in ('completed', 'skipped'):
+            # The saved file record also tracks published outputs and the forced-merge filename.
+            return
+        task.files = None
+        task._staging_needed = 0
+        task._force_merge_requested = False
+        task.error = None
+        if task.task_id in self._queue:
+            self._queue.remove(task.task_id)
+        task.progress = task.downloaded_segments = task.total_segments = 0
+        task.set_phase('暫存已清除；重試時須重新下載')
+
+    def force_clear_staging(self):
+        result = {'cleared_count': 0, 'skipped_count': 0, 'failed_count': 0}
+        with self._lock:
+            if self._persistence_stopped:
+                raise ValueError('服務正在停止，暫存清除未執行')
+            protected_roots = {os.path.realpath(path) for task in self._tasks.values()
+                               for path in (task.dest, task.staging_dir) if path}
+            for task in self._tasks.values():
+                if not self._has_staging_workspace(task):
+                    continue
+                if (task.task_id in self._active or task.cleanup_unverified
+                        or task.status not in ('paused', 'failed', 'cancelled', 'pending', 'merging', 'completed', 'skipped')):
+                    result['skipped_count'] += 1
+                    continue
+                workspace = (self._staging_workspace_identity(task) if task.status in ('completed', 'skipped')
+                             else self._staging_workspace(task))
+                if not workspace or any(path == workspace or path.startswith(workspace + os.sep)
+                                        for path in protected_roots):
+                    result['skipped_count'] += 1
+                    continue
+                try:
+                    self._workspace_bytes(workspace, staging_task=task)
+                    self._clear_task_staging(task, workspace)
+                except ValueError:
+                    result['skipped_count'] += 1
+                except OSError:
+                    logging.exception('無法清除任務 %s 的暫存', task.task_id)
+                    result['failed_count'] += 1
+                else:
+                    result['cleared_count'] += 1
+            try:
+                self._save_tasks()
+            except OSError:
+                logging.exception('無法儲存暫存清除後的下載工作紀錄')
+                result['warning'] = '無法儲存清除後的任務狀態。'
+        return result
 
     def start_now(self, task_id: str) -> bool:
         with self._lock:

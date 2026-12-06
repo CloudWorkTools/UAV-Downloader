@@ -15,7 +15,7 @@ description: 驗證影片庫的播放字幕結果、字幕語言切換、同語�
 SUBTITLE_PREVIEW_SCREENSHOTS="$(mktemp -d)" node .agents/skills/subtitle-preview-playback/scripts/check_preview.cjs
 ```
 
-在輸出的證據目錄檢視 `desktop-zh-TW.png` 與 `mobile-zh-TW.png`。確認影片畫面上只有一行較早結果的繁中台詞，並可看到「顯示字幕」選單。程式也會直接檢查 Chrome 的字幕軌、有效字幕及選單狀態。
+程式沿用 Web 測試的 `Cdp.waitForStyles`，等實際頁面樣式生效才操作播放器及擷取。在輸出的證據目錄檢視 `desktop-zh-TW.png` 與 `mobile-zh-TW.png`。確認影片畫面上只有一行較早結果的繁中台詞，並可看到「顯示字幕」選單。程式也會直接檢查 Chrome 的字幕軌、有效字幕及選單狀態。
 
 ## 驗證界線
 

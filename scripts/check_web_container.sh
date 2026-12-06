@@ -42,6 +42,9 @@ docker run --rm --network host --volume "$root:/workspace:ro" --workdir /workspa
 if [[ -n "$evidence" ]]; then
   test -s "$evidence/mobile-batch.png"
   test -s "$evidence/desktop-selection.png"
+  for viewport in desktop mobile narrow; do
+    test -s "$evidence/staging-confirm-$viewport.png"
+  done
   git -C "$root" rev-parse HEAD > "$evidence/candidate.txt"
   (cd "$evidence" && sha256sum ./*.png > screenshots.sha256)
 fi
