@@ -8,8 +8,10 @@ import re
 import shlex
 import subprocess
 import tempfile
+import urllib.parse
 
 from deploy_artifact import load_ci_image
+from deploy_web import probe_https
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEACHES_IMAGE = 'ghcr.io/speaches-ai/speaches@sha256:21e3df06d842fb7802ab470dd77c25f0e8c0d22950e8d8c6ae886e851af53ef8'
@@ -32,6 +34,16 @@ def load_config(path=None):
         raise ValueError('Invalid remote directory')
     if type(config['port']) is not int or not 1024 <= config['port'] <= 65535:
         raise ValueError('Invalid service port')
+    if 'https_origin' in config or 'https_proxy_port' in config:
+        origin = config.get('https_origin')
+        proxy_port = config.get('https_proxy_port')
+        if (not isinstance(origin, str)
+                or not re.fullmatch(r'https://[a-z0-9.-]+(?::[0-9]{1,5})?', origin)
+                or not urllib.parse.urlsplit(origin).hostname
+                or urllib.parse.urlsplit(origin).port == 0):
+            raise ValueError('Invalid HTTPS origin')
+        if type(proxy_port) is not int or not 1024 <= proxy_port <= 65535 or proxy_port == config['port']:
+            raise ValueError('Invalid loopback HTTPS proxy port')
     if 'staging_host_dir' in config:
         staging = config['staging_host_dir']
         if not isinstance(staging, str) or not staging.startswith('/') or staging == '/' or '..' in PurePosixPath(staging).parts or not re.fullmatch(r'[A-Za-z0-9_./-]+', staging):
@@ -108,35 +120,25 @@ except Exception as exc:
     sys.exit(1)
 '''
 
+REMOTE_WEB = (ROOT / 'scripts/deploy_web.py').read_text()
+
 REMOTE_INSTALL = r'''
-import base64, json, os, pathlib, re, secrets, stat, subprocess, sys, tempfile, time, urllib.request
+import base64, json, os, pathlib, re, secrets, subprocess, sys, tempfile, time, urllib.request
 root, image, host, port, bundle = sys.argv[1:6]
 assets = json.loads(sys.argv[8]) if len(sys.argv) > 8 else {}
 install_firecrawl = len(sys.argv) < 7 or sys.argv[6] == '1'
 staging_dir = sys.argv[7] if len(sys.argv) > 7 else ''
 root = pathlib.Path(root)
 name = 'uav-downloader'
+if https:
+    host = '127.0.0.1'
 recycle_envs = []
-for filename, key, minimum in (('recycle-admin.env', 'UAV_RECYCLE_ADMIN_TOKEN', 1),
-                                ('recycle-proxy.env', 'UAV_RECYCLE_HTTPS_PROXY_KEY', 32),
-                                ('recycle-daemon.env', 'UAV_DAEMON_TOKEN', 32)):
-    try:
-        descriptor = os.open(root / filename, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-    except FileNotFoundError:
-        continue
-    with os.fdopen(descriptor, 'rb') as source:
-        info = os.fstat(source.fileno())
-        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o077:
-            raise ValueError('Invalid recycle env file ownership or permissions')
-        content = source.read(4097)
-        pattern = re.escape(key.encode()) + rb'=[A-Za-z0-9_-]{' + str(minimum).encode() + rb',512}\n?'
-        if not re.fullmatch(pattern, content):
-            raise ValueError('Invalid recycle env file contents')
-        env_file = tempfile.TemporaryFile()
-        env_file.write(content)
-        env_file.flush()
-        env_file.seek(0)
-        recycle_envs.append(env_file)
+for content in read_recycle_env(root, required=bool(https)).values():
+    env_file = tempfile.TemporaryFile()
+    env_file.write(content)
+    env_file.flush()
+    env_file.seek(0)
+    recycle_envs.append(env_file)
 def docker(*args, **kwargs):
     return subprocess.run(['docker', *args], check=True, **kwargs)
 mount_args = []
@@ -200,6 +202,9 @@ try:
         time.sleep(1)
     else:
         raise RuntimeError('New deployment failed health check')
+    if https:
+        probe_https('http://127.0.0.1:' + str(https['https_proxy_port']), https['https_origin'])
+        print('Trusted HTTPS proxy and NAS login validation: OK', flush=True)
     if assets:
         import hashlib
         info = json.loads(subprocess.check_output(['docker', 'inspect', name], text=True))[0]
@@ -242,8 +247,9 @@ if bundle and install_firecrawl:
 '''
 REMOTE_INSTALL = REMOTE_INSTALL.replace('STORAGE_PROBE, stdout=', repr(STORAGE_PROBE) + ', stdout=')
 QUEUE_SOURCE = (ROOT / 'scripts/deploy_queue.py').read_text()
-REMOTE_INSTALL = QUEUE_SOURCE + """
+REMOTE_INSTALL = QUEUE_SOURCE + REMOTE_WEB + """
 import sys, subprocess
+https = json.loads(sys.argv[13]) if len(sys.argv) > 13 else {}
 queue = DeploymentQueue(sys.argv[1], 'http://' + sys.argv[3] + ':' + sys.argv[4])
 queue.lock()
 if queue.path.exists():
@@ -260,9 +266,14 @@ if len(sys.argv) > 10:
     if loaded != sys.argv[10]:
         raise RuntimeError('Loaded CI image ID mismatch; service remains unchanged')
 try:
+    if https:
+        read_recycle_env(sys.argv[1], required=True)
     if 'uav-downloader' in existing:
+        queue.url = current_web_url(sys.argv[3], sys.argv[4], https)
         queue.pause()
     exec(INSTALL_SOURCE)
+    if https:
+        queue.url = 'http://127.0.0.1:' + port
 finally:
     queue_result = queue.resume()
 if len(sys.argv) > 11:
@@ -302,9 +313,10 @@ def check_ci(commit, run_id=None):
     return str(run_id)
 
 
-REMOTE_PREFLIGHT = r'''
+REMOTE_PREFLIGHT = REMOTE_WEB + r'''
 import collections, json, os, pathlib, subprocess, sys, urllib.request
 root, host, port, planned = sys.argv[1:5]
+https = json.loads(sys.argv[5]) if len(sys.argv) > 5 else {}
 journal = pathlib.Path(root) / '.deployment-queue.json'
 result = {'image': '-', 'journal': journal.exists(), 'recovery_pending': None,
           'configured_staging': None, 'planned_staging': planned or None, 'source': 'disabled',
@@ -351,8 +363,9 @@ if 'uav-downloader' in names:
         if planned and (planned != staging or result['mounted_source'] != planned):
             result['mount'] += '; planned change'
     try:
+        current_host = deployed_web_host(info, host, port) if https else host
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        with opener.open('http://' + host + ':' + port + '/api/download/tasks', timeout=8) as response:
+        with opener.open('http://' + current_host + ':' + port + '/api/download/tasks', timeout=8) as response:
             tasks = json.load(response)['tasks']
         known = {'pending', 'preparing', 'downloading', 'completed', 'skipped', 'cancelled', 'failed', 'paused', 'merging', 'uploading', 'publishing', 'subtitles', 'pausing', 'cancelling'}
         counts = collections.Counter(t.get('status') if t.get('status') in known else 'unknown' for t in tasks)
@@ -363,18 +376,28 @@ if source and source != 'unreadable':
     try:
         if pathlib.Path(source).is_dir():
             result['source'] = 'present'
-            stat = os.statvfs(source)
-            result['available_bytes'] = stat.f_bavail * stat.f_frsize
+            volume_stat = os.statvfs(source)
+            result['available_bytes'] = volume_stat.f_bavail * volume_stat.f_frsize
         else:
             result['source'] = 'missing'
     except OSError:
         result['source'] = 'unavailable'
+if https:
+    try:
+        read_recycle_env(root, required=True)
+        if result['image'] != '-':
+            probe_https('http://127.0.0.1:' + str(https['https_proxy_port']), https['https_origin'])
+        result['https'] = 'passed' if result['image'] != '-' else 'configuration verified'
+    except (OSError, ValueError, RuntimeError):
+        result['https'] = 'unavailable'
 print(json.dumps(result))
 '''
 
 
 def remote_preflight(ssh, config):
     args = [config['remote_dir'], config['host'], str(config['port']), config.get('staging_host_dir', '')]
+    if 'https_origin' in config:
+        args.append(json.dumps({key: config[key] for key in ('https_origin', 'https_proxy_port')}))
     try:
         output = subprocess.check_output([*ssh, 'python3 - ' + ' '.join(map(shlex.quote, args))],
                                          input=REMOTE_PREFLIGHT, text=True, stderr=subprocess.DEVNULL)
@@ -385,6 +408,12 @@ def remote_preflight(ssh, config):
     if image != '-' and not re.fullmatch(r'uav-downloader:[0-9a-f]{40}', image):
         result['image'] = 'unknown'
     print('Deployment preflight: ' + json.dumps(result, ensure_ascii=False, sort_keys=True), flush=True)
+    if 'https_origin' in config:
+        if result['https'] == 'unavailable' or result['queue'] == 'unavailable':
+            raise RuntimeError('Check private HTTPS settings, reverse proxy and Web port binding before deploying')
+        if image != '-':
+            probe_https(config['https_origin'], config['https_origin'])
+            print('Client HTTPS and NAS login validation: OK', flush=True)
     return image
 
 
@@ -489,7 +518,14 @@ def main():
         return
     if options.recover_queue:
         ssh = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', config['user'] + '@' + config['host']]
-        code = QUEUE_SOURCE + '\nqueue = DeploymentQueue(' + repr(config['remote_dir']) + ', ' + repr('http://' + config['host'] + ':' + str(config['port'])) + '); queue.lock(); queue.restore_service(); queue.resume()'
+        code = QUEUE_SOURCE + REMOTE_WEB + f'''
+queue = DeploymentQueue({config['remote_dir']!r}, '')
+queue.lock()
+queue.restore_service()
+if queue.path.exists():
+    queue.url = current_web_url({config['host']!r}, {str(config['port'])!r}, {'https_origin' in config})
+    queue.resume()
+'''
         subprocess.run([*ssh, 'python3 -'], input=code, text=True, check=True)
         print('Deployment queue recovery: OK', flush=True)
         return
@@ -537,7 +573,12 @@ def main():
             subprocess.run([*ssh, 'docker load'], stdin=source, check=True)
         args = [config['remote_dir'], image, config['host'], str(config['port']), bundle, '1' if options.with_firecrawl else '0']
         args.extend([config.get('staging_host_dir', ''), json.dumps(artifact['assets']), deployed_image, artifact['image_id'], run_id, 'https://github.com/CloudWorkTools/UAV-Downloader/actions/runs/' + run_id])
+        if 'https_origin' in config:
+            args.append(json.dumps({key: config[key] for key in ('https_origin', 'https_proxy_port')}))
         subprocess.run([*ssh, 'python3 - ' + ' '.join(map(shlex.quote, args))], input=REMOTE_INSTALL, text=True, check=True)
+        if 'https_origin' in config:
+            probe_https(config['https_origin'], config['https_origin'])
+            print('Client HTTPS and NAS login validation: OK', flush=True)
 
 
 

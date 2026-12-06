@@ -2,6 +2,7 @@
 set -euo pipefail
 image=${1:?usage: check_web_container.sh IMAGE TEST_IMAGE}
 test_image=${2:-${CI_TEST_IMAGE:?TEST_IMAGE argument or CI_TEST_IMAGE is required}}
+evidence=${3:-}
 root=$(cd "$(dirname "$0")/.." && pwd)
 scratch=$(mktemp -d)
 container=$(docker run -d -p 127.0.0.1::8080 "$image")
@@ -32,5 +33,15 @@ curl --fail --silent "http://127.0.0.1:$port/api/settings" | python3 -c 'import 
 python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["status"] == "ok"' "$scratch/status.json"
 rm -f "$scratch/status.json"
 
-docker run --rm --network host --volume "$root:/workspace:ro" --workdir /workspace \
-  --entrypoint node "$test_image" tools/web-ci/check_mobile_actions.cjs "http://127.0.0.1:$port/"
+args=()
+if [[ -n "$evidence" ]]; then
+  args+=(--user "$(id -u):$(id -g)" --mount "type=bind,source=$evidence,target=/visual")
+fi
+docker run --rm --network host --volume "$root:/workspace:ro" --workdir /workspace "${args[@]}" \
+  --entrypoint node "$test_image" tools/web-ci/check_mobile_actions.cjs "http://127.0.0.1:$port/" ${evidence:+/visual}
+if [[ -n "$evidence" ]]; then
+  test -s "$evidence/mobile-batch.png"
+  test -s "$evidence/desktop-selection.png"
+  git -C "$root" rev-parse HEAD > "$evidence/candidate.txt"
+  (cd "$evidence" && sha256sum ./*.png > screenshots.sha256)
+fi

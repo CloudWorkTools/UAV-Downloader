@@ -60,6 +60,19 @@ NAS 登入和修改操作需要 HTTPS 反向代理。部署管理者在部署根
 
 HTTPS 代理須保留原始 Host，並在代理設定中移除使用者送入的 `X-UAV-HTTPS-Proxy-Key`，並由代理覆寫為與 `recycle-proxy.env` 相同的密鑰。限制後端 Web 監聽埠只能由可信代理存取，不能讓外部直接存取；daemon 維持 loopback 並使用 `UAV_DAEMON_TOKEN`。不要把私密檔案或密鑰加入 Git。既有 `recycle-admin.env` 不再作為 NAS 使用者登入憑證。
 
+### 將 Web 後端綁定本機
+
+1. 在部署機的私密 `.deploy.local.json` 同時設定 `https_origin` 為客戶端使用的 HTTPS 來源，例如 `https://app.example.com`，並設定 `https_proxy_port` 為部署機上接收 HTTPS 轉送的本機 HTTP 埠。代理需保留來源的 Host，該 HTTP 埠只監聽 `127.0.0.1`。
+2. 從既有 LAN 綁定遷移時，在代理先配置 `127.0.0.1:<port>` 為優先上游，並保留舊位址供切換前與回滾時使用。維持對舊 HTTP 埠的封鎖，直到不再需要回滾至仍發布舊位址的部署。
+3. 從可解析且信任該 HTTPS 網址的電腦執行 `--preflight`。工具核對私密檔案、容器目前的 HTTP 綁定、本機轉接與客戶端 HTTPS，使用空登入資料確認請求抵達 NAS 登入驗證。
+4. 部署時使用目前的綁定暫停佇列。候選容器改綁 `127.0.0.1`，鎖內驗證代理後才恢復佇列。本機代理或其他切換後檢查失敗會回復上一個容器，並用舊綁定恢復佇列。部署結束後，工具再從客戶端驗證 HTTPS。
+
+### Tailscale Serve
+
+- 正式機的 Tailscale Docker 節點使用持久的 `TS_STATE_DIR` 和 `TS_AUTH_ONCE=true`。首次加入時設定 `TS_BOOT_TIMEOUT=30m`，讓管理者有時間完成裝置授權。
+- 用 `tailscale serve --bg http://127.0.0.1:<https_proxy_port>` 發布本機轉接埠。若管理台要求啟用 Serve，由 Tailnet 管理者核准。確認 `tailscale serve status` 顯示僅在 Tailnet 內可用。
+- 從實際使用的裝置登入同一個 Tailnet，接受 Tailscale DNS 設定。先確認系統能解析 Serve 網址，再以瀏覽器開啟影匣。若顯示 `NXDOMAIN`，先查裝置的 Tailscale 連線及 MagicDNS，再查正式機代理。
+
 ## 鎖內切換與回復
 
 無法確認目前版本或版本不在本機 Git 歷史時，先查明並取得版本，不得繼續切換。部署鎖內重新核對執行中的映像仍為檢查時的版本，並驗證已載入的候選 image ID。若不同，停止並保留既有服務及佇列。

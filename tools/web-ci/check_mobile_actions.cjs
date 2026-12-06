@@ -1,5 +1,7 @@
 const assert = require('node:assert/strict');
 const {spawn} = require('node:child_process');
+const {writeFile} = require('node:fs/promises');
+const {join} = require('node:path');
 const {Cdp} = require('../../tests/subtitle_cdp.cjs');
 
 function isReadOnlyPreview(request, origin) {
@@ -19,12 +21,18 @@ function isReadOnlyPreview(request, origin) {
 }
 
 // Exercise the shipped application; only the in-memory browse results are seeded.
-async function checkMobileActions(url) {
+async function checkMobileActions(url, evidence) {
   assert.ok(url, 'a running ephemeral application URL is required');
   const chrome = spawn(process.env.CHROME_BIN || 'google-chrome',
     ['--headless', '--no-sandbox', '--disable-gpu', '--remote-debugging-pipe'],
     {stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
   const c = new Cdp(chrome);
+  const capture = async name => {
+    if (!evidence) return;
+    await c.until('getComputedStyle(document.querySelector("#duplicate-username")).minHeight === "40px"');
+    const {data} = await c.command('Page.captureScreenshot', {format:'png'});
+    await writeFile(join(evidence, name), Buffer.from(data, 'base64'));
+  };
   const click = selector => c.evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
   const launcher = '#mobile-action-fab';
   const openDialog = '#mobile-action-dialog[open][data-magic]';
@@ -138,6 +146,7 @@ async function checkMobileActions(url) {
             && button.contains(hit);
         })()`), `${id} must be fully visible and reachable without scrolling at ${width}×${height}`);
       }
+      if (width === 390) await capture('mobile-batch.png');
       await click('#batch-cancel');
       await c.until('!document.querySelector("#download-batch-dialog").open');
     }
@@ -190,6 +199,7 @@ async function checkMobileActions(url) {
       .every(selector => !document.querySelector(selector).checkVisibility())`));
     await openMagic();
     assert.equal(await c.evaluate('document.querySelectorAll("#mobile-action-items button:not([hidden])").length'), 3);
+    await capture('desktop-selection.png');
     assert.deepEqual(await bookBounds(), before);
     await pointerClick('[data-mobile-source=download-selected-button]');
     await c.until('document.querySelector("#download-batch-dialog").open && !document.querySelector("#batch-submit").disabled');
@@ -246,4 +256,4 @@ async function checkMobileActions(url) {
   } finally { c.close(); chrome.kill(); }
 }
 module.exports = {checkMobileActions, isReadOnlyPreview};
-if (require.main === module) checkMobileActions(process.argv[2]).catch(error => {console.error(error); process.exitCode = 1;});
+if (require.main === module) checkMobileActions(process.argv[2], process.argv[3]).catch(error => {console.error(error); process.exitCode = 1;});
