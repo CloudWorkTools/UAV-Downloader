@@ -168,7 +168,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "0a5f3a052fb84c2cd013fc4dca32e70b"
+      "md5": "11a35c56e89100edf13666ffc1783502"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -195,13 +195,13 @@
       "path": "uav-web/frontend/mobile-actions.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "c52624be9312c343fad4133d08430480",
-      "semantic_hash": "ccc5c42af303e3676fc8d587d4ce184816868cc51ec80960d269913286033f64"
+      "md5": "a8c049bb1c9c4ba3fb3998a90c28424a",
+      "semantic_hash": "62c803af35483144644d794ed3cec62677907f27a24861098efde1db4f1449a1"
     },
     {
       "path": "uav-web/frontend/mobile-actions.css",
       "kind": "file",
-      "md5": "6796f99ec808cde7aadda0e71f5bf421"
+      "md5": "ec3e12f0415195662a9cf2589efecbe2"
     },
     {
       "path": "uav-web/frontend/subtitle-settings.js",
@@ -273,9 +273,9 @@
     {
       "path": "uav-web/frontend/task-selection.js",
       "kind": "tree-sitter-module",
-      "md5": "ea6535ea4bab11992a04c220bc356ae8",
+      "md5": "a2524cace3fadb66f8333dee454e60ba",
       "language": "javascript",
-      "semantic_hash": "189012d25d0d37cd92689bed3c60d60fff83c135861ff72701a0359743f883a9"
+      "semantic_hash": "168bcf06f720caf2eb410a8645e034e0520a6bf5230f79e8f9913cf603d87d1c"
     },
     {
       "path": "uav-web/frontend/nas-settings.js",
@@ -301,7 +301,7 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "b9b980efefdac2e43fb5514065a4aa19"
+      "md5": "6f1709b59c99395c63edcbdbc21d71db"
     },
     {
       "path": "uav-web/frontend/appearance.js",
@@ -417,8 +417,8 @@
     {
       "path": "uav-web/frontend/duplicates.js",
       "kind": "tree-sitter-module",
-      "md5": "db76c65d87777a0e2144f80333431135",
-      "semantic_hash": "29b87c64d9f6354865f6ae73e64021c71bb7072565222fb6d126a67c9e9cd5e2",
+      "md5": "d81f0ff80c1647fc4c293e5a543dc892",
+      "semantic_hash": "141a3b6af5a6d949425cbaec0deca752d53eed1d85a95b16c97e4d0022e934ca",
       "language": "javascript"
     }
   ],
