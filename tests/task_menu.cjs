@@ -18,13 +18,14 @@ try {
     (async () => {
       const task = {task_id:'menu-test', status:'downloading', name:'Test video', progress:10, total_segments:100};
       renderTasks([task]);
-      check(document.getElementById('queue-batch-actions').hidden, 'Batch actions must start hidden');
-      document.getElementById('queue-selection-mode').click();
-      check(!document.getElementById('queue-batch-actions').hidden, 'Selection mode must expose batch controls');
+      const toolbar = document.getElementById('queue-batch-actions');
+      const deleteSelected = document.getElementById('delete-tasks-button');
+      check(!toolbar.hidden, 'Batch controls must always be available');
       document.getElementById('select-tasks-button').click();
       check(document.getElementById('queue-selection-count').textContent === '已選 1 項', 'Selected count must update');
+      check(deleteSelected.disabled, 'Selection without eligible output cannot be deleted');
       document.getElementById('queue-selection-mode').click();
-      check(document.getElementById('queue-batch-actions').hidden && !document.querySelector('#tasks-container input').checked, 'Leaving selection must clear checks');
+      check(!toolbar.hidden && !document.querySelector('#tasks-container input').checked, 'Clearing selection must preserve the toolbar');
       const menu = document.querySelector('#tasks-container details');
       menu.querySelector('summary').click();
       await new Promise(resolve => setTimeout(resolve, 0));
@@ -140,7 +141,7 @@ try {
       await new Promise(resolve => setTimeout(resolve, 0));
       check(!removal.open && removalRequests.length === 1, 'Confirmed category was not processed once');
       check(taskSelection.has('running') && taskSelection.has('waiting') && !taskSelection.has('done'), 'Removal changed unchecked selections');
-      taskSelection.toggleMode();
+      taskSelection.clearSelection();
       renderTasks([
         {...task, task_id:'slice-a', can_force_merge:true},
         {...task, task_id:'slice-b', status:'failed', can_force_merge:true},
@@ -160,7 +161,6 @@ try {
       mergeDialog.querySelector('button[type=button]').click();
       check(!mergeDialog.open && !mergeActions.length, 'Returning must not submit a merge');
       await new Promise(resolve => setTimeout(resolve, 0));
-      document.getElementById('queue-selection-mode').click();
       document.getElementById('select-tasks-button').click();
       const mergeSelected = document.getElementById('force-merge-selected-button');
       check(mergeSelected.textContent.includes('(2)'), 'Selection must count only tasks with segments');

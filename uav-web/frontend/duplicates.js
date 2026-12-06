@@ -1,27 +1,39 @@
 window.duplicates = (() => {
   const el = id => document.getElementById('duplicate-' + id);
   let timer, playbackRevision = 0, confirmRevision = 0, session = '', sessionExpiry = 0;
-  function confirmOperation(title, detail, action, supported = true) {
+  function clearSession() {
+    session = '';
+    sessionExpiry = 0;
+    el('logout').hidden = true;
+  }
+  function confirmOperation(title, detail, action, supported = true, unavailable = '此儲存位置目前不支援安全回收。', refreshGroups = true) {
     const dialog = el('confirm'), form = dialog.querySelector('form');
     const fields = el('login-fields'), username = el('username'), password = el('password');
     if (Date.now() >= sessionExpiry) session = '';
-    fields.hidden = !!session || window.location.protocol !== 'https:';
+    fields.hidden = !supported || !!session || window.location.protocol !== 'https:';
     el('confirm-title').textContent = title;
+    el('confirm-submit').hidden = false;
+    el('confirm-cancel').removeAttribute('aria-describedby');
+    el('confirm-cancel').textContent = '取消';
     el('confirm-submit').textContent = title === '確認回收' ? '回收' : title === '確認還原' ? '還原' : '永久刪除';
     el('confirm-submit').classList.toggle('bg-red-700', title === '確認永久刪除');
     el('confirm-submit').classList.toggle('bg-brand-600', title !== '確認永久刪除');
     el('confirm-detail').textContent = detail;
-    el('confirm-error').textContent = !supported ? '此儲存位置目前不支援安全回收。' : window.location.protocol !== 'https:' ? '請透過受信任的 HTTPS 連線登入 NAS。' : '';
+    el('confirm-detail').scrollTop = 0;
+    el('confirm-error').textContent = !supported ? unavailable : window.location.protocol !== 'https:' ? '請透過受信任的 HTTPS 連線登入 NAS。' : '';
     el('confirm-submit').disabled = !supported || window.location.protocol !== 'https:';
     password.value = '';
-    dialog.showModal();
-    if (title === '確認永久刪除') el('confirm-cancel').focus();
+    if (!dialog.open) {
+      dialog.showModal();
+      if (title === '確認永久刪除') el('confirm-cancel').focus();
+    }
     let busy = false;
     dialog.oncancel = event => { if (busy) event.preventDefault(); };
     form.onsubmit = async event => {
       event.preventDefault();
+      if (busy || !supported || el('confirm-submit').hidden || el('confirm-submit').disabled) return;
       const revision = ++confirmRevision;
-      if (!supported || window.location.protocol !== 'https:') return;
+      if (window.location.protocol !== 'https:') return;
       el('confirm-submit').disabled = true;
       try {
         if (!session) {
@@ -35,11 +47,24 @@ window.duplicates = (() => {
         busy = true;
         el('confirm-cancel').disabled = true;
         el('confirm-error').textContent = '處理中，請稍候…';
-        await action(session);
-        dialog.close();
-        await groups();
+        const result = await action(session);
+        if (result) {
+          el('confirm-title').textContent = '完整刪除結果';
+          el('confirm-detail').textContent = result;
+          el('confirm-detail').scrollTop = 0;
+          el('confirm-error').textContent = '';
+          fields.hidden = true;
+          el('confirm-submit').hidden = true;
+          el('confirm-cancel').textContent = '關閉';
+          el('confirm-cancel').disabled = false;
+          el('confirm-cancel').setAttribute('aria-describedby', 'duplicate-confirm-detail');
+          el('confirm-cancel').focus();
+        } else {
+          dialog.close();
+          if (refreshGroups) await groups();
+        }
       } catch (error) {
-        if (error.status === 403) { session = ''; fields.hidden = false; el('logout').hidden = true; }
+        if (error.status === 403) { clearSession(); fields.hidden = false; }
         el('confirm-error').textContent = error.message;
       }
       finally { busy = false; password.value = ''; el('confirm-cancel').disabled = false; el('confirm-submit').disabled = !supported || window.location.protocol !== 'https:'; }
@@ -47,15 +72,72 @@ window.duplicates = (() => {
     el('confirm-cancel').onclick = () => { password.value = ''; dialog.close(); };
     dialog.onclose = () => { ++confirmRevision; password.value = ''; };
   }
-  async function deleteTask(taskId, onDeleted) {
-    const preview = await request('task-delete/preview', {task_id: taskId});
-    const path = window.formatStoragePath(preview.path);
-    const sidecars = preview.sidecars?.join('、') || '無';
-    const detail = `${path}\n專屬附檔：${sidecars}\n將同時移除下載佇列紀錄。永久刪除後無法還原。`;
+  async function deleteTasks(tasks, report) {
+    const revision = ++confirmRevision;
+    confirmOperation('確認永久刪除', '', null, false, '正在確認任務成品…');
+    const approved = [];
+    const rejected = [];
+    for (const task of tasks) {
+      if (!el('confirm').open || revision !== confirmRevision) return;
+      const label = task.name || task.url || task.task_id;
+      if (!task.can_delete_output) {
+        rejected.push(`${label}：目前不符合完整刪除條件`);
+        continue;
+      }
+      try {
+        const preview = await request('task-delete/preview', {task_id: task.task_id});
+        if (!preview.recycle_supported || !preview.id || !preview.token || !preview.path) {
+          rejected.push(`${label}：無法確認可安全刪除的檔案`);
+          continue;
+        }
+        approved.push({taskId: task.task_id, label, preview});
+      } catch (error) {
+        rejected.push(`${label}：${error.message}`);
+      }
+    }
+    if (!el('confirm').open || revision !== confirmRevision) return;
+    const details = approved.map(({preview}) =>
+      `${window.formatStoragePath(preview.path)}\n專屬附檔：${preview.sidecars?.join('、') || '無'}`);
+    const detail = [
+      `可完整刪除 ${approved.length} 項｜略過 ${rejected.length} 項`,
+      ...(approved.length ? ['將永久刪除下列影片及專屬附檔，並移除下載佇列紀錄。刪除後無法還原。', ...details] : []),
+      ...(rejected.length ? [`略過項目\n${rejected.join('\n')}`] : [])
+    ].join('\n\n');
     confirmOperation('確認永久刪除', detail, async session => {
-      await request('task-delete', {task_id: taskId, id: preview.id, token: preview.token, session});
-      onDeleted();
-    }, preview.recycle_supported);
+      const deleted = [];
+      const errors = [];
+      let unknown = 0;
+      let unattempted = 0;
+      for (const {taskId, label, preview} of approved) {
+        el('confirm-error').textContent = `正在處理第 ${deleted.length + errors.length + 1} / ${approved.length} 項…`;
+        try {
+          const result = await request('task-delete', {task_id: taskId, id: preview.id, token: preview.token, session});
+          if (result.success !== true) throw new Error('未收到刪除確認');
+          deleted.push(taskId);
+        } catch (error) {
+          if (error.status === 400) {
+            errors.push(`${label}：${error.message}`);
+            continue;
+          }
+          unattempted = approved.length - deleted.length - errors.length - 1;
+          if (error.status === 403) {
+            clearSession();
+            errors.push(`${label}：NAS 登入或權限失效，請重新預覽並登入。`);
+          } else {
+            unknown = 1;
+            errors.push(`${label}：刪除結果未確認，請核對清單與檔案後重新預覽。`);
+          }
+          break;
+        }
+      }
+      const failed = errors.length - unknown;
+      const message = [
+        `已完整刪除 ${deleted.length} 項、失敗 ${failed} 項、結果未確認 ${unknown} 項、未執行 ${unattempted} 項、預覽略過 ${rejected.length} 項。`,
+        ...errors,
+      ].join('\n');
+      const refreshMessage = await report({deleted, refresh: !!unknown});
+      return message + refreshMessage;
+    }, !!approved.length, '目前沒有可完整刪除的項目。', false);
   }
   async function request(path, body) {
     const response = await fetch('/api/duplicates/' + path, body === undefined ? {} : {
@@ -163,7 +245,7 @@ window.duplicates = (() => {
         const retention = await request('retention');
         el('retention').textContent = retention.days == null ? '回收區：手動清理' : `回收區：完整紀錄保留 ${retention.days} 天後自動清理`;
       } catch { el('retention').textContent = '回收保留設定無法讀取，自動清理已暫停；請聯絡管理者。'; }
-      el('logout').addEventListener('click', async () => { try { await request('logout', {session}); } finally { session = ''; sessionExpiry = 0; el('logout').hidden = true; } });
+      el('logout').addEventListener('click', async () => { try { await request('logout', {session}); } finally { clearSession(); } });
       const data = await request('roots');
       for (const root of data.roots) {
         const option = document.createElement('option');
@@ -214,5 +296,5 @@ window.duplicates = (() => {
       await status();
     } catch (error) { el('status').textContent = error.message; }
   }
-  return {bind, deleteTask};
+  return {bind, deleteTasks};
 })();
