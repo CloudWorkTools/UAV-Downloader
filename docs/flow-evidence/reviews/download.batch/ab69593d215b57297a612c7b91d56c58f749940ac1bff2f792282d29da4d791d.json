@@ -1,0 +1,42 @@
+{
+  "candidate": "366188bfef13d53bce52e04babb80bbe9cbe54ec",
+  "base": "984a8e923a21cb59aa570e1fa78a32361730293a",
+  "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+  "newly_read_paths": [
+    "README.md",
+    "docs/web-ui.md",
+    "docs/flow-manifest.json",
+    "docs/flows/download.batch.mmd",
+    "docs/flows/subtitle.library.mmd",
+    "docs/flows/contracts.md",
+    "tests/download_batch.cjs",
+    "uav-web/frontend/download-batch.js",
+    "uav-web/frontend/index.html"
+  ],
+  "reused_evidence": [
+    "\u4ee5 3353b63 \u70ba\u884c\u70ba\u8907\u6838\u8d77\u9ede\uff0c\u6cbf\u7528\u6b64\u524d\u5c0d PR #79 \u4f47\u5217\u53ca\u522a\u9664\u529f\u80fd\u7684\u7368\u7acb\u4f86\u6e90\u6838\u5c0d\u3002\u4ee5 PR \u57fa\u6e96\u91cd\u65b0\u8a08\u7b97\u6240\u6709\u6307\u7d0b\u3002"
+  ],
+  "additional_reads": [
+    {
+      "path": "uav-web/frontend/subtitle-settings.js",
+      "reason": "\u6838\u5c0d\u5b57\u5e55\u8a2d\u5b9a\u7684\u8acb\u6c42\u683c\u5f0f\u8207\u6279\u6b21\u6458\u8981\u7684\u8cac\u4efb\u908a\u754c\u3002"
+    }
+  ],
+  "token_usage": "unavailable",
+  "verification": {
+    "frontend_passed": [
+      "node tests/download_batch.cjs",
+      "node tests/web_ui.cjs",
+      "node tests/task_menu.cjs",
+      "node tests/task_delete.cjs",
+      "node tests/mobile_actions.cjs"
+    ],
+    "tests_reuse": "\u6e2c\u8a66\u65bc f128ed653f10527ad9ae3c516f890de3307f4078 \u57f7\u884c\uff0c\u5f8c\u7e8c\u53ea\u6539\u5171\u7528\u5951\u7d04\u8207\u64cd\u4f5c\u8aaa\u660e\u756b\u9762\u3002",
+    "visual_review": "\u5be6\u6a5f\u756b\u9762\u7531\u53e6\u4e00\u8f2a\u7368\u7acb\u5be9\u67e5\u3002"
+  },
+  "feature": "download.batch",
+  "fingerprint": "ab69593d215b57297a612c7b91d56c58f749940ac1bff2f792282d29da4d791d",
+  "verdict": "pass",
+  "findings": [],
+  "notes": "\u4f9d\u65e2\u6709\u67e5\u91cd\u7d50\u679c\u5206\u7d44\u4e26\u9810\u8a2d\u6536\u5408\u3002\u5c55\u958b\u8207\u6536\u5408\u4fdd\u7559\u52fe\u9078\u53ca\u8a08\u6578\uff1b\u63d0\u4ea4\u7dad\u6301\u539f\u7db2\u5740\u9806\u5e8f\uff0c\u4fdd\u7559\u9810\u8a2d\u7565\u904e\u3001\u9010\u7b46\u91cd\u9078\u3001\u67e5\u8a62\u5931\u6557\u505c\u7528\u9001\u51fa\uff0c\u4ee5\u53ca\u5931\u806f\u91cd\u8a66\u540c\u4e00\u4efd\u7533\u8acb\u548c\u8b58\u5225\u78bc\u3002\u55ae\u90e8\u5165\u53e3\u5171\u7528\u539f\u78ba\u8a8d\u8996\u7a97\uff1b\u5b57\u5e55\u6458\u8981\u6539\u7528\u7e41\u4e2d\uff0c\u63d0\u4ea4\u6cbf\u7528\u539f\u4ee3\u78bc\u3002"
+}
