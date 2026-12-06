@@ -91,6 +91,7 @@ for (const script of ['duplicates', 'task-selection']) {
   assert.deepEqual(Array.from(element('duplicate-batch-rejected').children, row => row.children[0].textContent),
     ['missing', 'ineligible']);
   assert.equal(element('duplicate-confirm-submit').textContent, '永久刪除 4 項');
+  assert.equal(element('duplicate-login-jump').hidden, false);
   assert.equal(element('duplicate-confirm-submit').disabled, true);
   await submit();
   assert.ok(requests.every(request => request.path.endsWith('/preview') && request.task_id !== 'outside'));

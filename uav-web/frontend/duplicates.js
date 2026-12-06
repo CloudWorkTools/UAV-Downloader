@@ -29,8 +29,7 @@ window.duplicates = (() => {
       }
       return item;
     };
-    const list = el('batch-approved');
-    list.replaceChildren(...approved.map(({preview}) => {
+    el('batch-approved').replaceChildren(...approved.map(({preview}) => {
       const path = window.formatStoragePath(preview.path);
       const sidecars = preview.sidecars?.join('、') || '無';
       return row(path.split(/[/\\]/).at(-1), '專屬附檔：' + sidecars, path);
@@ -42,23 +41,13 @@ window.duplicates = (() => {
     el('batch-approved-count').textContent = `將永久刪除 ${approved.length} 項`;
     el('batch-rejected-count').hidden = !rejected.length;
     el('batch-rejected-count').textContent = `略過不刪 ${rejected.length} 項`;
-    const hint = el('batch-scroll-hint');
-    const updateHint = () => {
-      const bottom = list.getBoundingClientRect().bottom;
-      const remaining = [...list.children].filter(item => item.getBoundingClientRect().bottom > bottom + 1).length;
-      list.tabIndex = list.scrollHeight > list.clientHeight ? 0 : -1;
-      hint.hidden = !remaining;
-      hint.textContent = remaining ? `還有 ${remaining} 項，向下捲動核對 ↓` : '';
-    };
-    list.scrollTop = 0;
-    list.onscroll = updateHint;
-    updateHint();
   }
   function confirmOperation(title, detail, action, supported = true, unavailable = '此儲存位置目前不支援安全回收。', onClose, batch) {
     const revision = ++confirmRevision;
     const dialog = el('confirm'), form = dialog.querySelector('form');
     dialog.toggleAttribute('data-batch', !!batch);
     const submit = el('confirm-submit');
+    const loginJump = el('login-jump');
     const summary = el('batch-summary'), review = el('batch-review');
     const showBatch = !!batch?.approved;
     summary.hidden = review.hidden = !showBatch;
@@ -77,10 +66,16 @@ window.duplicates = (() => {
     el('confirm-error').textContent = !supported ? unavailable : window.location.protocol !== 'https:' ? '請透過受信任的 HTTPS 連線登入 NAS。' : '';
     let submitting = false;
     const updateSubmit = () => {
+      loginJump.hidden = !showBatch || fields.hidden;
+      loginJump.disabled = submitting;
       submit.disabled = submitting || !supported || window.location.protocol !== 'https:' ||
         (!!batch && !fields.hidden && (!username.value.trim() || !password.value));
     };
     password.value = '';
+    loginJump.onclick = () => {
+      fields.scrollIntoView({block: 'start'});
+      (username.value.trim() ? password : username).focus({preventScroll: true});
+    };
     updateSubmit();
     form.oninput = batch ? updateSubmit : null;
     if (!dialog.open) {

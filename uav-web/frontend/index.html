@@ -952,8 +952,7 @@
         <div id="duplicate-batch-review" hidden>
           <section id="duplicate-batch-approved-section" aria-labelledby="duplicate-batch-approved-heading">
             <h3 id="duplicate-batch-approved-heading">刪除清單</h3>
-            <ul id="duplicate-batch-approved" aria-labelledby="duplicate-batch-approved-heading" aria-describedby="duplicate-batch-scroll-hint"></ul>
-            <p id="duplicate-batch-scroll-hint" hidden></p>
+            <ul id="duplicate-batch-approved" aria-labelledby="duplicate-batch-approved-heading"></ul>
           </section>
           <section id="duplicate-batch-rejected-section" aria-labelledby="duplicate-batch-rejected-heading">
             <h3 id="duplicate-batch-rejected-heading">略過項目</h3>
@@ -968,6 +967,7 @@
         <p id="duplicate-confirm-error" role="status" class="text-sm text-amber-300"></p>
       </div>
       <div class="duplicate-confirm-footer flex justify-end gap-3">
+        <button type="button" id="duplicate-login-jump" hidden>請先填寫 NAS 帳密 ↓</button>
         <button type="button" id="duplicate-confirm-cancel" class="min-h-10 px-3">取消</button>
         <button type="submit" id="duplicate-confirm-submit" class="min-h-10 rounded bg-brand-600 px-4">確認</button>
       </div>
