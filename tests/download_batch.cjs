@@ -28,7 +28,11 @@ try {
         const matches = Object.fromEntries(urls.map(value => {
           let result = {skip:false, matches:[]};
           if (value.endsWith('/force') || value.endsWith('/other-resolution')) {
-            result = {skip:value.endsWith('/force'), matches:[{path:encodedPath, confirmed:true, source:value}]};
+            result = {skip:value.endsWith('/force'), matches:[{path:encodedPath, location:'smb://nas/videos/%E4%B8%AD%E6%96%87', root_id:'nas', confirmed:true, source:value},
+              {path:'/media/share/ABP-123.mp4', location:'/media/share', root_id:'nas', confirmed:true, source:value},
+              {path:'/downloads/ABP-123.mp4', location:'/downloads', root_id:'download', confirmed:true, source:value},
+              {path:'/downloads/ABP-124.mp4', location:'/downloads', root_id:'download', confirmed:true, source:value},
+              {path:'/previous/ABP-123.mp4', location:'/previous', confirmed:false, source:value}]};
           } else if (value.endsWith('/same-code')) {
             result.matches = [{path:'/videos/ABP-123.mp4', confirmed:true, source:'https://another.example/ABP-123'}];
           } else if (value.endsWith('/missing-copy')) {
@@ -64,6 +68,8 @@ try {
       check(field('selected-count').textContent === '已選 5 部', 'Overall selection count missing');
       groups[2].querySelector('summary').click();
       const downloaded = groups[2].querySelector('input');
+      check([...groups[2].querySelectorAll('.batch-choice-note')].map(note => note.textContent).join() ===
+        'NAS · smb://nas/videos/中文,NAS · /media/share,下載空間 · /downloads', 'Show confirmed storage roots once, including a mounted NAS');
       check(groups[2].open && downloaded.checked, 'Expanding status must not change selection');
       downloaded.click();
       groups[2].querySelector('summary').click();
@@ -73,7 +79,7 @@ try {
       const details = groups[2].querySelector('td details');
       check(!details.open && details.textContent.includes('smb://nas/videos/中文 folder'), 'File details must be collapsed and use a readable path');
       details.querySelector('summary').click();
-      check(details.open && details.querySelectorAll('button').length === 2, 'Expanded details must offer copy and play');
+      check(details.open && details.querySelectorAll('button').length === 9, 'Expanded details must offer copy and play');
       check(groups[1].querySelectorAll('tr')[2].querySelectorAll('button').length === 1, 'An unconfirmed copy must only offer copy');
       field('cancel').click(); await statusResult;
       lookupFails = true;

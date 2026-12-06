@@ -52,7 +52,8 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
       for (const url of selected) {
         const result = data.matches[url] || {matches:[], skip:false};
         const matches = result.matches || [];
-        const downloaded = result.skip || matches.some(match => match.confirmed && match.source === url);
+        const existingCopies = matches.filter(match => match.confirmed && match.source === url);
+        const downloaded = result.skip || existingCopies.length > 0;
         const uncertain = matches.length > 0 || result.history;
         const group = sections.get(downloaded ? 'downloaded' : uncertain ? 'uncertain' : 'new');
         const row = group.rows.insertRow();
@@ -73,6 +74,16 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
 
         const source = row.insertCell();
         source.textContent = url;
+        const locations = new Set(existingCopies.filter(match => match.location).map(match => {
+          const kind = match.root_id === 'nas' || match.location.startsWith('smb://') ? 'NAS' : '下載空間';
+          return `${kind} · ${window.formatStoragePath(match.location)}`;
+        }));
+        for (const location of locations) {
+          const note = document.createElement('small');
+          note.className = 'batch-choice-note';
+          note.textContent = location;
+          source.append(note);
+        }
         if (result.skip || (!downloaded && result.history)) {
           const hint = document.createElement('small');
           hint.className = 'batch-choice-note';
