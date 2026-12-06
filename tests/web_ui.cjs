@@ -206,10 +206,11 @@ async function run() {
   taskSelection.toggle('moving', true);
   taskSelection.setTasks([{task_id:'moving', status:'downloading'}], []);
   assert.equal(taskSelection.has('moving'), true);
-  assert.equal(element('queue-selection-count').textContent, '已選 1 項（1 項在篩選外）');
+  assert.equal(element('queue-selection-count').textContent, '已選 1 項');
+  assert.equal(element('queue-selection-outside').textContent, '1 項在篩選外');
   assert.equal(element('pause-tasks-button').hidden, false, 'Use live task state even when filtered out');
   assert.equal(element('select-tasks-button').disabled, true);
-  taskSelection.toggleMode();
+  taskSelection.clearSelection();
   context.renderTasks(tasks);
   for (const action of ['cancel', 'pause', 'resume', 'retry', 'edit']) assert.equal(element(`${action}-tasks-button`).hidden, true);
   taskSelection.toggle('e', true);
@@ -221,7 +222,7 @@ async function run() {
   taskSelection.toggleAll();
   assert.equal(element('retry-tasks-button').textContent, '重新開始所選 (2)');
   assert.equal(element('cancel-tasks-button').textContent, '取消／移除所選 (6)');
-  assert.equal(element('select-tasks-button').textContent, '清除勾選');
+  assert.equal(element('select-tasks-button').textContent, '取消全選');
   assert.match(element('tasks-container').innerHTML, /已略過重複影片/);
   assert.ok(element('tasks-container').innerHTML.includes('data-task-id="c"'));
   context.renderTasks(tasks);

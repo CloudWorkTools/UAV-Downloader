@@ -172,8 +172,6 @@
     #tasks-container progress::-moz-progress-bar { background: var(--uav-accent); border-radius: 99px; }
     #tasks-container progress:indeterminate { appearance: auto; accent-color: var(--uav-accent); }
     #tasks-container > div { min-width: 0; max-width: 100%; }
-    #tasks-container input[type="checkbox"] { display: none; }
-    #tasks-container.selecting input[type="checkbox"] { display: block; }
     .task-info-popup { overflow-wrap: anywhere; max-height: 60dvh; overflow-y: auto; }
     .storage-path { white-space: normal; overflow-wrap: anywhere; }
     @media (max-width: 639px) {
@@ -480,7 +478,6 @@
       <div class="queue-toolbar">
         <div class="flex items-center gap-2">
           <h2 id="queue-title" tabindex="-1" class="workbench-title min-w-0 flex-1 text-white">下載佇列</h2>
-          <button id="queue-selection-mode" onclick="taskSelection.toggleMode()" disabled class="h-11 px-3 text-xs rounded-lg bg-[#282832] border border-[#3e3e4e] disabled:opacity-40">選取</button>
           <button id="queue-add-mobile" onclick="openQuickDownloadModal()" class="h-11 px-3 text-xs whitespace-nowrap rounded-lg bg-brand-600 text-white">＋ 新增</button>
           <details id="queue-more-mobile" class="relative">
             <summary class="h-10 px-3.5 flex items-center cursor-pointer bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg"><span aria-hidden="true">⋯</span><span class="sr-only">更多操作</span></summary>
@@ -493,11 +490,26 @@
             </div>
           </details>
         </div>
-        <div id="queue-batch-actions" hidden class="mt-3 flex flex-wrap items-center gap-2" aria-label="所選任務操作">
-<button id="select-tasks-button" onclick="taskSelection.toggleAll()" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">全選</button><span id="queue-selection-count" role="status" class="text-xs text-gray-300">已選 0 項</span><button id="pause-tasks-button" hidden onclick="taskSelection.perform('pause')" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">暫停所選</button><button id="resume-tasks-button" hidden onclick="taskSelection.perform('resume')" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">繼續所選</button><button id="retry-tasks-button" hidden onclick="taskSelection.perform('retry')" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">重新開始所選</button><button id="edit-tasks-button" hidden onclick="taskSelection.edit()" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">修改所選設定</button>
-          <button id="select-force-merged-button" onclick="taskSelection.selectForceMerged()" hidden disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">只選強制合併</button>
-          <button id="force-merge-selected-button" onclick="taskSelection.forceMerge()" hidden disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">強制合併所選</button>
-          <button id="cancel-tasks-button" hidden onclick="taskSelection.cancel()" disabled class="h-11 px-3.5 bg-rose-600 hover:bg-rose-700 text-white text-xs rounded-lg disabled:opacity-40">取消／移除所選 (0)</button>
+        <div id="queue-batch-actions" class="mt-3 flex items-center gap-1.5 sm:gap-2" aria-label="所選任務操作">
+          <button id="select-tasks-button" type="button" onclick="taskSelection.toggleAll()" disabled class="h-11 w-[4.5rem] shrink-0 rounded-lg border border-[#3e3e4e] bg-[#282832] text-xs disabled:opacity-40">全選</button>
+          <div role="status" class="flex-1 min-w-0 text-xs text-gray-300">
+            <span id="queue-selection-count" class="block truncate">已選 0 項</span>
+            <span id="queue-selection-outside" class="block h-4 truncate text-gray-400"></span>
+          </div>
+          <button id="delete-tasks-button" type="button" onclick="taskSelection.deleteSelected()" disabled title="預覽並永久刪除目前清單內所選的 NAS 成品" class="h-11 shrink-0 rounded-lg border border-rose-400/50 bg-[#5c2635] px-3 text-xs text-rose-100 disabled:border-[#3e3e4e] disabled:bg-[#282832] disabled:text-gray-400">完整刪除</button>
+          <details id="queue-selected-more" class="relative shrink-0" onkeydown="if (this.open &amp;&amp; event.key === 'Escape') { event.stopPropagation(); this.open = false; this.querySelector('summary').focus(); }">
+            <summary class="h-11 px-3 flex items-center cursor-pointer bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg">更多<span class="sr-only">所選操作</span></summary>
+            <div onclick="if (event.target.closest('button')) this.closest('details').open = false" class="absolute right-0 top-full mt-2 z-30 w-48 p-2 flex flex-col gap-2 bg-[#1a1a22] border border-[#3e3e4e] rounded-lg shadow-xl">
+              <button id="queue-selection-mode" type="button" onclick="taskSelection.clearSelection()" hidden disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">清除所有勾選</button>
+              <button id="pause-tasks-button" hidden onclick="taskSelection.perform('pause')" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">暫停所選</button>
+              <button id="resume-tasks-button" hidden onclick="taskSelection.perform('resume')" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">繼續所選</button>
+              <button id="retry-tasks-button" hidden onclick="taskSelection.perform('retry')" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">重新開始所選</button>
+              <button id="edit-tasks-button" hidden onclick="taskSelection.edit()" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">修改所選設定</button>
+              <button id="select-force-merged-button" onclick="taskSelection.selectForceMerged()" hidden disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">只選強制合併</button>
+              <button id="force-merge-selected-button" onclick="taskSelection.forceMerge()" hidden disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">強制合併所選</button>
+              <button id="cancel-tasks-button" hidden onclick="taskSelection.cancel()" disabled class="h-11 px-3.5 bg-rose-600 hover:bg-rose-700 text-white text-xs rounded-lg disabled:opacity-40">取消／移除所選 (0)</button>
+            </div>
+          </details>
         </div>
       </div>
       <details class="text-xs text-gray-400"><summary class="cursor-pointer py-1">操作說明 ⓘ</summary><p class="mt-2">暫停保留片段；取消／移除可依狀態選擇。未完成項目先清除可確認歸屬的檔案，已完成影片保留。</p></details>
@@ -911,8 +923,8 @@
       <div class="flex justify-end gap-3"><button type="button" onclick="document.getElementById('task-edit-dialog').close()" class="p-2">關閉</button><button id="task-edit-save" type="submit" class="bg-brand-600 rounded px-4 py-2 disabled:opacity-40">套用至所選任務</button></div>
     </form>
   </dialog>
-  <dialog id="duplicate-confirm" aria-labelledby="duplicate-confirm-title" class="bg-[#1a1a22] text-gray-100 rounded-xl border border-[#3e3e4e] p-5 w-[min(95vw,36rem)] backdrop:bg-black/70">
-    <form method="dialog" class="space-y-3"><h2 id="duplicate-confirm-title" class="text-lg font-semibold">確認回收</h2><p id="duplicate-confirm-detail" class="whitespace-pre-wrap break-all text-sm"></p><div id="duplicate-login-fields" class="space-y-2"><label class="block text-sm">NAS 帳號<input id="duplicate-username" autocomplete="username" class="mt-1 min-h-10 w-full rounded bg-[#282832] px-3"></label><label class="block text-sm">NAS 密碼<input id="duplicate-password" type="password" autocomplete="current-password" class="mt-1 min-h-10 w-full rounded bg-[#282832] px-3"></label></div><p id="duplicate-confirm-error" role="status" class="text-sm text-amber-300"></p><div class="flex justify-end gap-3"><button type="button" id="duplicate-confirm-cancel" class="min-h-10 px-3">取消</button><button type="submit" id="duplicate-confirm-submit" class="min-h-10 rounded bg-brand-600 px-4">確認</button></div></form>
+  <dialog id="duplicate-confirm" aria-labelledby="duplicate-confirm-title" class="bg-[#1a1a22] text-gray-100 rounded-xl border border-[#3e3e4e] p-5 w-[min(95vw,36rem)] max-h-[90dvh] overflow-y-auto overscroll-contain backdrop:bg-black/70">
+    <form method="dialog" class="space-y-3"><h2 id="duplicate-confirm-title" class="text-lg font-semibold">確認回收</h2><p id="duplicate-confirm-detail" tabindex="0" aria-label="操作明細" aria-describedby="duplicate-confirm-scroll-hint" class="max-h-[36dvh] overflow-y-auto overscroll-contain whitespace-pre-wrap break-all text-sm [scrollbar-gutter:stable]"></p><p id="duplicate-confirm-scroll-hint" hidden class="text-xs text-gray-400"></p><div id="duplicate-login-fields" class="space-y-2"><label class="block text-sm">NAS 帳號<input id="duplicate-username" autocomplete="username" class="mt-1 min-h-10 w-full rounded bg-[#282832] px-3"></label><label class="block text-sm">NAS 密碼<input id="duplicate-password" type="password" autocomplete="current-password" class="mt-1 min-h-10 w-full rounded bg-[#282832] px-3"></label></div><p id="duplicate-confirm-error" role="status" class="text-sm text-amber-300"></p><div class="flex justify-end gap-3"><button type="button" id="duplicate-confirm-cancel" class="min-h-10 px-3">取消</button><button type="submit" id="duplicate-confirm-submit" class="min-h-10 rounded bg-brand-600 px-4">確認</button></div></form>
   </dialog>
   <dialog id="download-batch-dialog" aria-labelledby="batch-title" class="bg-[#1a1a22] text-gray-200 rounded-xl border border-[#3e3e4e] w-[min(95vw,32rem)] backdrop:bg-black/60">
     <form id="download-batch-form">
@@ -997,7 +1009,7 @@
       return batchController.open(urls);
     }};
     const selection = createVideoSelection({startDownload: startSingleDownload, startBatch: urls => downloadBatch.open(urls)});
-    const taskSelection = createTaskSelection({taskAction, onTasks: renderTasks});
+    const taskSelection = createTaskSelection({taskAction, onTasks: renderTasks, deleteCompletedDownload});
     const busyTaskActions = new Set();
     let removingDuplicates = false;
     let resumingUnfinished = false;
@@ -1765,7 +1777,7 @@
         if (!document.getElementById('tab-queue').classList.contains('hidden')) refreshStaging();
       }
       // Keep the menu and keyboard focus intact until the user finishes interacting.
-      if (document.querySelectorAll('#tasks-container details[open]').length) return;
+      if (fromSocket && container.querySelector('details[open]')) return;
       document.getElementById('remove-duplicate-tasks-button').disabled = removingDuplicates || (tasks.length < 2 && !tasks.some(task => task.status === 'skipped'));
       renderBackendActivity();
       document.getElementById('resume-unfinished-button').disabled = resumingUnfinished || !tasks.some(task => ['pending', 'paused', 'failed'].includes(task.status));
@@ -1849,7 +1861,7 @@
         return `
           <div class="queue-task-row bg-[#1a1a22] px-3 py-2 rounded-lg border border-[#2e2e3a] space-y-1.5">
             <div class="queue-task-main flex flex-wrap sm:flex-nowrap justify-between items-center gap-2">
-              <input type="checkbox" data-task-id="${t.task_id}" aria-label="選取 ${safe(t.name || t.url)}" onchange="taskSelection.toggle('${t.task_id}', this.checked)" ${taskSelection.has(t.task_id) ? 'checked' : ''} class="mt-1 w-4 h-4 shrink-0 accent-brand-600">
+              <input type="checkbox" data-task-id="${t.task_id}" aria-label="選取 ${safe(t.name || t.url)}" onchange="taskSelection.toggle('${t.task_id}', this.checked)" ${taskSelection.has(t.task_id) ? 'checked' : ''} class="w-4 h-4 shrink-0 accent-brand-600">
               <div class="flex-1 min-w-0 flex items-center gap-2">
                 <h4 title="${safe(downloadInfo)}" class="min-w-0 flex-1 text-sm font-semibold text-white truncate">${safe(t.name || t.url)}</h4>
                 ${/^https?:\/\//i.test(t.url || '') ? `<a href="${safe(t.url)}" target="_blank" rel="noopener noreferrer" class="shrink-0 text-xs px-2 py-1 bg-[#282832] hover:bg-brand-600 hover:text-white rounded border border-[#3e3e4e] transition text-gray-200" aria-label="開啟原片：${safe(t.name || t.url)}（另開分頁）">原片連結 ↗</a>` : ''}
@@ -1866,10 +1878,10 @@
                 ${statusBadge}
                 <details class="relative" ontoggle="if (!this.open && this.isConnected) renderTasks(latestDownloadTasks)">
                   <summary class="cursor-pointer px-2 py-1 text-xs text-gray-300 rounded border border-[#3e3e4e]">操作</summary>
-                  <div onclick="if (event.target.closest('button')) this.closest('details').open = false" class="sm:absolute right-0 top-full mt-1 z-20 w-40 p-2 flex flex-col gap-2 bg-[#1a1a22] border border-[#3e3e4e] rounded-lg shadow-xl">
+                  <div onclick="if (event.target.closest('button')) this.closest('details').open = false" class="absolute right-0 top-full mt-1 z-20 w-40 p-2 flex flex-col gap-2 bg-[#1a1a22] border border-[#3e3e4e] rounded-lg shadow-xl">
                 ${taskSelection.canAction(t, 'edit') ? `<button onclick="taskSelection.edit('${t.task_id}')" class="h-8 px-2.5 text-xs bg-[#282832] border border-[#3e3e4e] rounded">設定</button>` : ''}
                 ${t.can_force_merge ? `<button onclick="taskSelection.forceMerge(['${t.task_id}'])" class="h-8 px-2.5 text-xs bg-[#282832] border border-[#3e3e4e] rounded">強制合併</button>` : ''}
-                ${t.can_delete_output ? `<button onclick="deleteCompletedDownload('${t.task_id}')" class="h-8 px-2.5 text-xs bg-rose-600/20 text-rose-200 rounded">完整刪除</button>` : ''}
+                ${t.can_delete_output ? `<button onclick="deleteCompletedDownload([latestDownloadTasks.find(task => task.task_id === '${t.task_id}')])" class="h-8 px-2.5 text-xs bg-rose-600/20 text-rose-200 rounded">完整刪除</button>` : ''}
                 ${[ ['start_now', '立即下載'], ['pause', '暫停'], ['resume', '繼續'], ['retry', t.status === 'cancelled' ? '重新開始' : '重試'], ['remove', '移除紀錄'] ].filter(([action]) => taskSelection.canAction(t, action)).map(([action, label]) => `<button onclick="taskAction('${action}', '${t.task_id}')" title="${action === 'start_now' ? '立即執行此任務，不受同時下載數上限限制' : ''}" ${busyTaskActions.has(t.task_id) ? 'disabled' : ''} class="h-8 px-2.5 text-xs bg-[#282832] border border-[#3e3e4e] rounded disabled:opacity-40">${label}</button>`).join('')}
                 ${t.status === 'completed' && !t.force_merged_file && (t.error?.startsWith('影片已完成，但字幕生成失敗') || ['en', 'zh', 'all'].includes(t.subtitle_mode)) ? `<button onclick="taskAction('retry_subtitles', '${t.task_id}')" ${busyTaskActions.has(t.task_id) ? 'disabled' : ''} class="h-8 px-2.5 text-xs bg-[#282832] border border-[#3e3e4e] rounded disabled:opacity-40">${t.error?.startsWith('影片已完成，但字幕生成失敗') ? '重試字幕' : '重新產生字幕'}</button>` : ''}
                 ${taskSelection.canCancel(t) ?
@@ -1951,21 +1963,27 @@
       }
     }
 
-    async function deleteCompletedDownload(taskId) {
+    async function deleteCompletedDownload(tasks) {
       const status = document.getElementById('queue-action-status');
-      if (busyTaskActions.has(taskId)) return;
-      busyTaskActions.add(taskId);
-      status.textContent = '正在確認任務成品…';
+      if (tasks.some(task => !task || busyTaskActions.has(task.task_id))) return;
       try {
-        await duplicates.deleteTask(taskId, () => {
-          renderTasks(latestDownloadTasks.filter(task => task.task_id !== taskId));
-          status.textContent = '已永久刪除成品並移除紀錄。';
+        await duplicates.deleteTasks(tasks, async result => {
+          const deleted = new Set(result.deleted);
+          renderTasks(latestDownloadTasks.filter(task => !deleted.has(task.task_id)));
+          if (result.refresh) {
+            try {
+              const response = await fetch('/api/download/tasks');
+              if (!response.ok) throw new Error();
+              const current = await response.json();
+              renderTasks(current.tasks.filter(task => !deleted.has(task.task_id)));
+            } catch {
+              return '\n清單更新失敗，請重新整理後再核對。';
+            }
+          }
+          return '';
         });
-        status.textContent = '';
       } catch (error) {
         status.textContent = error.message;
-      } finally {
-        busyTaskActions.delete(taskId);
       }
     }
 

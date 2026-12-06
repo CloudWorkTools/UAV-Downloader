@@ -13,30 +13,72 @@ try {
   fs.writeFileSync(page, fixture + '<script>' +
     fs.readFileSync('uav-web/frontend/download-batch.js', 'utf8') +
     fs.readFileSync('uav-web/frontend/video-selection.js', 'utf8') +
-    fs.readFileSync('uav-web/frontend/task-selection.js', 'utf8') + script + `
+    fs.readFileSync('uav-web/frontend/task-selection.js', 'utf8') +
+    fs.readFileSync('uav-web/frontend/queue-summary.js', 'utf8') +
+    fs.readFileSync('uav-web/frontend/duplicates.js', 'utf8') + script + `
     const check = (condition, message) => { if (!condition) throw new Error(message); };
     (async () => {
       const task = {task_id:'menu-test', status:'downloading', name:'Test video', progress:10, total_segments:100};
       renderTasks([task]);
-      check(document.getElementById('queue-batch-actions').hidden, 'Batch actions must start hidden');
-      document.getElementById('queue-selection-mode').click();
-      check(!document.getElementById('queue-batch-actions').hidden, 'Selection mode must expose batch controls');
+      const toolbar = document.getElementById('queue-batch-actions');
+      const deleteSelected = document.getElementById('delete-tasks-button');
+      check(!toolbar.hidden, 'Batch controls must always be available');
       document.getElementById('select-tasks-button').click();
       check(document.getElementById('queue-selection-count').textContent === '已選 1 項', 'Selected count must update');
+      check(deleteSelected.disabled, 'Selection without eligible output cannot be deleted');
       document.getElementById('queue-selection-mode').click();
-      check(document.getElementById('queue-batch-actions').hidden && !document.querySelector('#tasks-container input').checked, 'Leaving selection must clear checks');
+      check(!toolbar.hidden && !document.querySelector('#tasks-container input').checked, 'Clearing selection must preserve the toolbar');
       const menu = document.querySelector('#tasks-container details');
       menu.querySelector('summary').click();
       await new Promise(resolve => setTimeout(resolve, 0));
       const button = menu.querySelector('button');
       button.focus();
-      for (let progress = 11; progress <= 20; progress++) renderTasks([{...task, progress}]);
+      for (let progress = 11; progress <= 20; progress++) renderTasks([{...task, progress}], true);
       check(menu.isConnected && menu.open, 'Background update replaced or closed the open menu');
       check(document.activeElement === button, 'Background update lost keyboard focus');
       check(latestDownloadTasks[0].progress === 20, 'Latest task snapshot was lost');
       menu.querySelector('summary').click();
       await new Promise(resolve => setTimeout(resolve, 30));
       check(document.getElementById('tasks-container').textContent.includes('20%'), 'Closing menu did not apply latest progress');
+      const completed = {...task, task_id:'finished', status:'completed', can_delete_output:true};
+      renderTasks([task, completed]);
+      const completedBox = document.querySelector('input[data-task-id=finished]');
+      completedBox.click();
+      check(!deleteSelected.disabled, 'Visible completed selection should enable complete deletion');
+      const filterMenu = document.querySelector('#tasks-container details');
+      filterMenu.querySelector('summary').click();
+      document.querySelector('[data-queue-group=active]').click();
+      check(!filterMenu.open && !filterMenu.isConnected, 'Changing filters must close and replace the row menu');
+      check(deleteSelected.disabled, 'A selected output outside the new filter cannot be deleted');
+      check(!document.querySelector('input[data-task-id=finished]'), 'The new filter must apply synchronously');
+      document.querySelector('#queue-summary-filter button').click();
+      check(!deleteSelected.disabled, 'Removing the filter must re-enable the visible selected output');
+      const previewResponses = [];
+      window.fetch = (url, options) => {
+        check(url === '/api/duplicates/task-delete/preview' && JSON.parse(options.body).task_id === 'finished',
+          'The visible selection must preview the completed task');
+        return new Promise(resolve => previewResponses.push(resolve));
+      };
+      const deleteDialog = document.getElementById('duplicate-confirm');
+      deleteSelected.focus();
+      deleteSelected.click();
+      check(deleteDialog.open && previewResponses.length === 1, 'Preview must open its modal while the request is pending');
+      deleteDialog.requestClose();
+      check(!deleteDialog.open && document.activeElement === deleteSelected && !deleteSelected.disabled,
+        'Closing a pending preview must return focus to the available delete trigger');
+      deleteSelected.click();
+      check(deleteDialog.open && previewResponses.length === 2, 'A second preview must open before the first request resolves');
+      previewResponses[1]({ok:false, status:400, json:async () => ({error:'Current preview was rejected'})});
+      await new Promise(resolve => setTimeout(resolve, 0));
+      previewResponses[0]({ok:false, status:400, json:async () => ({error:'Old preview was rejected'})});
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const details = document.getElementById('duplicate-confirm-detail').textContent;
+      check(details.includes('Current preview was rejected') && !details.includes('Old preview was rejected'),
+        'The cancelled preview response must leave the current dialog untouched');
+      deleteDialog.requestClose();
+      document.querySelector('#tasks-container details').querySelector('summary').click();
+      renderTasks([task]);
+      check(deleteSelected.disabled && !taskSelection.has('finished'), 'An acknowledged removal must update selection even with a row menu open');
       let requestedAction = '';
       let actionRequests = 0;
       window.fetch = async (_url, options) => {
@@ -52,7 +94,7 @@ try {
       check(!document.querySelector('#tasks-container details[open]'), 'Choosing an action left the menu open');
       const lastMenu = document.querySelector('#tasks-container details');
       lastMenu.querySelector('summary').click();
-      renderTasks([]);
+      renderTasks([], true);
       check(lastMenu.isConnected, 'Task removal interrupted the open menu');
       lastMenu.querySelector('summary').click();
       await new Promise(resolve => setTimeout(resolve, 30));
@@ -140,7 +182,7 @@ try {
       await new Promise(resolve => setTimeout(resolve, 0));
       check(!removal.open && removalRequests.length === 1, 'Confirmed category was not processed once');
       check(taskSelection.has('running') && taskSelection.has('waiting') && !taskSelection.has('done'), 'Removal changed unchecked selections');
-      taskSelection.toggleMode();
+      taskSelection.clearSelection();
       renderTasks([
         {...task, task_id:'slice-a', can_force_merge:true},
         {...task, task_id:'slice-b', status:'failed', can_force_merge:true},
@@ -160,7 +202,6 @@ try {
       mergeDialog.querySelector('button[type=button]').click();
       check(!mergeDialog.open && !mergeActions.length, 'Returning must not submit a merge');
       await new Promise(resolve => setTimeout(resolve, 0));
-      document.getElementById('queue-selection-mode').click();
       document.getElementById('select-tasks-button').click();
       const mergeSelected = document.getElementById('force-merge-selected-button');
       check(mergeSelected.textContent.includes('(2)'), 'Selection must count only tasks with segments');

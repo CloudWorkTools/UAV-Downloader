@@ -1,8 +1,7 @@
-window.createTaskSelection = ({taskAction, onTasks}) => {
+window.createTaskSelection = ({taskAction, onTasks, deleteCompletedDownload}) => {
   const selected = new Set();
   let eligible = new Set();
   let busy = false;
-  let selecting = false;
   const canCancel = task => ['pending', 'preparing', 'downloading', 'subtitles', 'uploading', 'publishing', 'pausing', 'paused', 'failed', 'merging'].includes(task?.status);
   let tasksById = new Map();
   const forceMerged = task => task.status === 'completed' && !!task.force_merged_file;
@@ -16,23 +15,27 @@ window.createTaskSelection = ({taskAction, onTasks}) => {
     retry: ['failed', 'cancelled'], remove: ['completed', 'skipped', 'cancelled']
   }[action] || []).includes(task?.status);
   function update() {
-    const mode = document.getElementById('queue-selection-mode');
-    if (mode) {
-      mode.disabled = busy || (!eligible.size && !selecting);
-      mode.textContent = selecting ? '完成' : '選取';
-      mode.setAttribute?.('aria-pressed', String(selecting));
+    const visibleSelected = [...selected].filter(id => eligible.has(id));
+    const outsideFilter = selected.size - visibleSelected.length;
+    const clear = document.getElementById('queue-selection-mode');
+    if (clear) {
+      clear.hidden = !selected.size;
+      clear.disabled = busy || !selected.size;
     }
-    const bar = document.getElementById('queue-batch-actions');
-    if (bar) bar.hidden = !selecting;
     const count = document.getElementById('queue-selection-count');
-    const outsideFilter = [...selected].filter(id => !eligible.has(id)).length;
-    if (count) count.textContent = `已選 ${selected.size} 項${outsideFilter ? `（${outsideFilter} 項在篩選外）` : ''}`;
-    document.getElementById('tasks-container')?.classList?.toggle('selecting', selecting);
+    if (count) {
+      count.textContent = `已選 ${selected.size} 項`;
+      document.getElementById('queue-selection-outside').textContent = outsideFilter ? `${outsideFilter} 項在篩選外` : '';
+    }
 
-    const all = eligible.size > 0 && [...eligible].every(id => selected.has(id));
+    const all = eligible.size > 0 && visibleSelected.length === eligible.size;
     const toggle = document.getElementById('select-tasks-button');
     toggle.disabled = busy || !eligible.size;
-    toggle.textContent = all ? outsideFilter ? '清除目前清單的勾選' : '清除勾選' : '全選';
+    toggle.textContent = all ? '取消全選' : '全選';
+    const deleteButton = document.getElementById('delete-tasks-button');
+    if (deleteButton) {
+      deleteButton.disabled = busy || !visibleSelected.some(id => tasksById.get(id)?.can_delete_output);
+    }
     const selectMerged = document.getElementById('select-force-merged-button');
     if (selectMerged) {
       selectMerged.hidden = ![...tasksById.values()].some(forceMerged);
@@ -81,7 +84,7 @@ window.createTaskSelection = ({taskAction, onTasks}) => {
   }
   function toggle(id, checked) {
     if (busy || !eligible.has(id)) return;
-    if (checked) { selecting = true; selected.add(id); }
+    if (checked) selected.add(id);
     else selected.delete(id);
     update();
   }
@@ -89,12 +92,13 @@ window.createTaskSelection = ({taskAction, onTasks}) => {
     if (busy) return;
     if (eligible.size && [...eligible].every(id => selected.has(id))) {
       for (const id of eligible) selected.delete(id);
-    } else { selecting = true; for (const id of eligible) selected.add(id); }
+    } else {
+      for (const id of eligible) selected.add(id);
+    }
     update();
   }
   function selectForceMerged() {
     if (busy) return;
-    selecting = true;
     selected.clear();
     for (const [id, task] of tasksById) if (forceMerged(task)) selected.add(id);
     update();
@@ -344,11 +348,16 @@ window.createTaskSelection = ({taskAction, onTasks}) => {
     } catch (error) { status.textContent = error.message; }
     finally { busy = false; save.disabled = false; update(); }
   }
-  function toggleMode() {
+  function clearSelection() {
     if (busy) return;
-    selecting = !selecting;
-    if (!selecting) selected.clear();
+    selected.clear();
     update();
   }
-  return {toggleMode, setTasks, canAction, perform, canCancel, has: id => selected.has(id), toggle, toggleAll, selectForceMerged, clearCompleted, cancel, confirmCancel, forceMerge, confirmForceMerge, update, edit, saveEdit, updateEditStorage};
+  function deleteSelected() {
+    if (busy) return;
+    const tasks = [...selected].filter(id => eligible.has(id)).map(id => tasksById.get(id));
+    if (!tasks.some(task => task.can_delete_output)) return;
+    return deleteCompletedDownload(tasks);
+  }
+  return {clearSelection, deleteSelected, setTasks, canAction, perform, canCancel, has: id => selected.has(id), toggle, toggleAll, selectForceMerged, clearCompleted, cancel, confirmCancel, forceMerge, confirmForceMerge, update, edit, saveEdit, updateEditStorage};
 };
