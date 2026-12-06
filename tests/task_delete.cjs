@@ -17,6 +17,7 @@ const createElement = () => ({
   removeAttribute() {},
   getBoundingClientRect: () => ({bottom: 0}),
   focus() {},
+  scrollIntoView() {},
   showModal() { this.open = true; },
   close() { this.open = false; this.onclose?.(); },
 });

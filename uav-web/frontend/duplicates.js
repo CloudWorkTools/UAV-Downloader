@@ -139,7 +139,9 @@ window.duplicates = (() => {
       } catch (error) {
         if (!isCurrent()) return;
         if (error.status === 403) { clearSession(); fields.hidden = false; }
-        el('confirm-error').textContent = error.message;
+        const status = el('confirm-error');
+        status.textContent = error.message;
+        if (showBatch) status.scrollIntoView({block: 'nearest'});
       } finally {
         if (isCurrent()) {
           busy = false;
