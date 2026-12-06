@@ -133,14 +133,14 @@
     {
       "path": "src/uav_downloader/daemon/server.py",
       "kind": "python-module",
-      "md5": "d5e0e6d95abbb3388bacb2de0fece2b8",
-      "semantic_hash": "e79c9e18c24e8d377d5a271db61164d043df9604747ad3c04dae4d3f13810330"
+      "md5": "d621e7dd6e1a9224cdae5edaef532398",
+      "semantic_hash": "fb175b2a03c696c217b4084e726bcead02741393a60b3430721f1a98ce44c4e2"
     },
     {
       "path": "src/uav_downloader/daemon/task_manager.py",
       "kind": "python-module",
-      "md5": "8f7efe0b632ff96f47177c2296462ad5",
-      "semantic_hash": "520ea90e5d70650f5661eb5e2cb89b8a4e02c759b80a6df2bfffaea627a9f5df"
+      "md5": "b1eb515db292084bca997ab9b030e878",
+      "semantic_hash": "d66b4d333fa264912f0183ba794f462e03940a1ce9f74a6459816b9642011bac"
     },
     {
       "path": "src/uav_downloader/metadata.py",
@@ -162,13 +162,13 @@
       "path": "uav-web/frontend/download-batch.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "da7a93e9affaa6f802f241f82729fb14",
-      "semantic_hash": "2aaab7a49b3035c8241caad1145dcbc29b9bc13c9b70e6969c0b10f9d1564dd0"
+      "md5": "2229a6db0bbcbafeb4a5fbd08c577806",
+      "semantic_hash": "d47270598ae25f956169ff5c33e64125ba4d9c6ea175f3c2f76c00a3e662f223"
     },
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "3eda4a244a53f7aaa02a861993a019b7"
+      "md5": "04dbc0955c4410ff0320127fb2aea509"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -188,8 +188,8 @@
       "path": "uav-web/src/routes.rs",
       "kind": "tree-sitter-module",
       "language": "rust",
-      "md5": "f2dc5c218c0cd589e2852dd0da3c0600",
-      "semantic_hash": "9efed172a2fc7babfc83d599f2cf979140be3e7ab9efec58e0c6a56cd1f06e94"
+      "md5": "2ec09732f10d2fb86841c7b0d3a3cb0e",
+      "semantic_hash": "658525fc4c24fbc5be0894611f83768d44d2b8282800ae47b091ce2baa999de4"
     },
     {
       "path": "uav-web/frontend/mobile-actions.js",
@@ -399,14 +399,14 @@
     {
       "path": "src/uav_downloader/daemon/duplicate_index.py",
       "kind": "python-module",
-      "md5": "5d0a56edda472ca3019e36de03234afc",
-      "semantic_hash": "27cb6008546f623796f6a6108cd3a49782543dfdffd41b132301cd8d42464f19"
+      "md5": "1ea93e250cfa50a5e5862bda104ddef4",
+      "semantic_hash": "a66fdad7dc5ec48d4af3788af0e6bcc72da5e1399af82700cfc17ca34412a935"
     },
     {
       "path": "src/uav_downloader/daemon/duplicate_http.py",
       "kind": "python-module",
-      "md5": "b0f3a0b8b0b1c7bc02008847bc1d64ca",
-      "semantic_hash": "6e448e61f5d0668ecd4efdc5cf1a72d573d3b7b5dfdb27483d3da9b199702c7d"
+      "md5": "14865a6dc0adebfbc651e34796839835",
+      "semantic_hash": "9b16e92adc06ae0230517c2f3ee760d78d198864c319d996f834b689d1563ae4"
     },
     {
       "path": "src/uav_downloader/daemon/duplicate_recycle.py",
@@ -417,8 +417,8 @@
     {
       "path": "uav-web/frontend/duplicates.js",
       "kind": "tree-sitter-module",
-      "md5": "3022f600ed403c659c17488f37c61cba",
-      "semantic_hash": "579ce55484be5946f26155883247f8d537c39378154e82fc18d61fab263b21e9",
+      "md5": "a949936017b69c25208d969e0781bd56",
+      "semantic_hash": "ded55c0004af305e6687a0671c7d9b539880c20e09956831a13b76874abe6933",
       "language": "javascript"
     }
   ],
@@ -846,6 +846,14 @@
         {
           "node": "CLEARED",
           "path": "src/uav_downloader/daemon/task_manager.py"
+        },
+        {
+          "node": "DELETE",
+          "path": "src/uav_downloader/daemon/duplicate_http.py"
+        },
+        {
+          "node": "DELETEOPEN",
+          "path": "src/uav_downloader/daemon/duplicate_http.py"
         }
       ],
       "policy_inputs": [
@@ -1347,6 +1355,14 @@
         {
           "node": "SCENE_SEASON",
           "path": "uav-web/frontend/appearance.css"
+        },
+        {
+          "node": "DELETE",
+          "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "DELETEERROR",
+          "path": "uav-web/frontend/duplicates.js"
         }
       ],
       "policy_inputs": [
@@ -1456,6 +1472,14 @@
         {
           "node": "BACKGROUND",
           "path": "src/uav_downloader/daemon/duplicate_http.py"
+        },
+        {
+          "node": "TASK",
+          "path": "src/uav_downloader/daemon/duplicate_http.py"
+        },
+        {
+          "node": "REMOVETASK",
+          "path": "src/uav_downloader/daemon/task_manager.py"
         }
       ],
       "policy_inputs": [
