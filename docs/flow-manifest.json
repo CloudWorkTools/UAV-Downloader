@@ -168,7 +168,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "0bd9cca8dbfdadf22d95ed6011e65ed5"
+      "md5": "274dec12ee21d17eaad1210ecba935aa"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -417,8 +417,8 @@
     {
       "path": "uav-web/frontend/duplicates.js",
       "kind": "tree-sitter-module",
-      "md5": "4331616a51fc571cb747586bed79451e",
-      "semantic_hash": "82ac7098c62fb714e849b558310c942f92b259b8371702dd60f816c97f5bfeff",
+      "md5": "36ca1778fca1f36b8077c6fb3a92c32f",
+      "semantic_hash": "a592a093b5266235b63878e07d85bb10730ff7acc421313c6d3149ed0aee74e0",
       "language": "javascript"
     }
   ],
