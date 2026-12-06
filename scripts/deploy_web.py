@@ -9,6 +9,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+CLIENT_HTTPS_CHECK = 'Awaiting deployment client HTTPS verification'
+
 
 def read_recycle_env(root, required):
     files = {}

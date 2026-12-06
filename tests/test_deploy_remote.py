@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -1100,7 +1101,7 @@ def test_proxy_and_daemon_keys_are_loaded_from_separate_private_files(monkeypatc
                         b'UAV_DAEMON_TOKEN=' + b'd' * 32 + b'\n']
 
 
-@pytest.mark.parametrize('case', ['success', 'broken_proxy', 'missing_daemon'])
+@pytest.mark.parametrize('case', ['success', 'broken_proxy', 'missing_daemon', 'client_disconnect'])
 def test_https_migration_restores_queue_at_the_serving_address(monkeypatch, tmp_path, case):
     import io
     from types import SimpleNamespace
@@ -1159,14 +1160,49 @@ def test_https_migration_restores_queue_at_the_serving_address(monkeypatch, tmp_
             exec(deploy.REMOTE_INSTALL, {})
         assert not urls and not docker_calls
         return
-    if case == 'broken_proxy':
-        with pytest.raises(RuntimeError, match='Trusted proxy'):
+    reader, writer = os.pipe()
+    if case == 'success':
+        os.write(writer, b'pass\n')
+    os.close(writer)
+    with os.fdopen(reader) as client:
+        monkeypatch.setattr(sys, 'stdin', client)
+        if case in ('broken_proxy', 'client_disconnect'):
+            detail = 'Trusted proxy' if case == 'broken_proxy' else 'Client HTTPS verification failed'
+            with pytest.raises(RuntimeError, match=detail):
+                exec(deploy.REMOTE_INSTALL, {})
+        else:
             exec(deploy.REMOTE_INSTALL, {})
+    if case != 'success':
         assert docker_calls[-1] == ['docker', 'start', 'uav-downloader']
-    else:
-        exec(deploy.REMOTE_INSTALL, {})
     run_call = next(args for args in docker_calls if args[:2] == ['docker', 'run'])
     assert run_call[run_call.index('-p') + 1] == '127.0.0.1:8080:8080'
     assert urls[0] == old_address + '/api/download/tasks'
-    assert urls[-1] == (old_address if case == 'broken_proxy' else new_address) + '/api/download/tasks'
+    assert urls[-1] == (new_address if case == 'success' else old_address) + '/api/download/tasks'
     assert not (tmp_path / '.deployment-queue.json').exists()
+
+
+@pytest.mark.parametrize('client_ok', [True, False])
+def test_https_client_holds_ssh_open_until_verification(monkeypatch, tmp_path, capsys, client_ok):
+    ssh = tmp_path / 'ssh'
+    ssh.write_text('#!/bin/sh\nexec sh -c "$1"\n')
+    ssh.chmod(0o755)
+    remote = f'''import sys
+print({deploy.CLIENT_HTTPS_CHECK!r}, flush=True)
+if sys.stdin.readline().strip() != 'pass':
+    print('Rollback from client failure')
+    sys.exit(1)
+print('Candidate accepted')
+'''
+    monkeypatch.setattr(deploy, 'REMOTE_INSTALL', remote)
+    def verify(url, origin):
+        assert url == origin == 'https://app.example.com'
+        if not client_ok:
+            raise OSError('TLS unavailable')
+    monkeypatch.setattr(deploy, 'probe_https', verify)
+    if client_ok:
+        deploy.install_private([str(ssh)], [], 'https://app.example.com')
+        assert 'Candidate accepted' in capsys.readouterr().out
+    else:
+        with pytest.raises(RuntimeError, match='Client HTTPS and NAS login validation failed'):
+            deploy.install_private([str(ssh)], [], 'https://app.example.com')
+        assert 'Rollback from client failure' in capsys.readouterr().out

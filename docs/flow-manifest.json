@@ -3456,6 +3456,7 @@
     "scripts/check_flow_docs.sh",
     "scripts/check_web_container.sh",
     ".github/workflows/web-check.yml",
+    "Dockerfile.web-tests",
     "tools/flow-docs/runtime_smoke.py",
     "scripts/deploy_artifact.py",
     "scripts/deploy_remote.py",

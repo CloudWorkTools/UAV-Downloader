@@ -11,7 +11,7 @@ import tempfile
 import urllib.parse
 
 from deploy_artifact import load_ci_image
-from deploy_web import probe_https
+from deploy_web import CLIENT_HTTPS_CHECK, probe_https
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEACHES_IMAGE = 'ghcr.io/speaches-ai/speaches@sha256:21e3df06d842fb7802ab470dd77c25f0e8c0d22950e8d8c6ae886e851af53ef8'
@@ -231,6 +231,11 @@ try:
         storage_result = json.loads(storage_lines[-1]) if storage_lines else None
     except ValueError:
         storage_result = None
+    if https:
+        import select
+        print(CLIENT_HTTPS_CHECK, flush=True)
+        if not select.select([sys.stdin], [], [], 35)[0] or sys.stdin.readline().strip() != 'pass':
+            raise RuntimeError('Client HTTPS verification failed; restoring previous deployment')
 except Exception:
     if replacement_attempted:
         subprocess.run(['docker', 'rm', '-f', name])
@@ -417,6 +422,36 @@ def remote_preflight(ssh, config):
     return image
 
 
+def install_private(ssh, args, origin):
+    source = REMOTE_INSTALL.encode()
+    bootstrap = f'import sys; exec(sys.stdin.buffer.read({len(source)}))'
+    command = 'python3 -c ' + shlex.quote(bootstrap) + ' ' + shlex.join(args)
+    verified = False
+    client_error = None
+    with subprocess.Popen([*ssh, command], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as process:
+        process.stdin.write(source)
+        process.stdin.flush()
+        for raw in process.stdout:
+            line = raw.decode(errors='replace').rstrip('\n')
+            if line != CLIENT_HTTPS_CHECK:
+                print(line, flush=True)
+                continue
+            try:
+                probe_https(origin, origin)
+                verified = True
+                process.stdin.write(b'pass\n')
+                process.stdin.flush()
+                print('Client HTTPS and NAS login validation: OK', flush=True)
+            except (OSError, ValueError, RuntimeError) as error:
+                client_error = error
+            finally:
+                process.stdin.close()
+        if client_error:
+            raise RuntimeError('Client HTTPS and NAS login validation failed') from client_error
+        if process.wait() or not verified:
+            raise RuntimeError('Private HTTPS deployment did not complete')
+
+
 def repository_preflight(image):
     result = {'deployed': None, 'origin_master': None, 'local_head': None,
               'deployed_on_master': None, 'deployed_on_head': None, 'master_on_head': None, 'open_prs': 'not_needed'}
@@ -575,10 +610,9 @@ if queue.path.exists():
         args.extend([config.get('staging_host_dir', ''), json.dumps(artifact['assets']), deployed_image, artifact['image_id'], run_id, 'https://github.com/CloudWorkTools/UAV-Downloader/actions/runs/' + run_id])
         if 'https_origin' in config:
             args.append(json.dumps({key: config[key] for key in ('https_origin', 'https_proxy_port')}))
-        subprocess.run([*ssh, 'python3 - ' + ' '.join(map(shlex.quote, args))], input=REMOTE_INSTALL, text=True, check=True)
-        if 'https_origin' in config:
-            probe_https(config['https_origin'], config['https_origin'])
-            print('Client HTTPS and NAS login validation: OK', flush=True)
+            install_private(ssh, args, config['https_origin'])
+        else:
+            subprocess.run([*ssh, 'python3 - ' + ' '.join(map(shlex.quote, args))], input=REMOTE_INSTALL, text=True, check=True)
 
 
 
