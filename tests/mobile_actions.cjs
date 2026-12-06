@@ -98,19 +98,9 @@ const {Cdp} = require('./subtitle_cdp.cjs');
     await c.until('document.querySelector("#mobile-action-fab").getAttribute("aria-expanded") === "false"');
     await c.evaluate('document.querySelector("#tab-browse").classList.add("hidden");document.querySelector("#tab-queue").classList.remove("hidden")');
     await c.until('!document.querySelector("#mobile-action-fab").hidden');
-    await c.evaluate(`['queue-selection-mode','select-tasks-button','pause-tasks-button','resume-tasks-button','retry-tasks-button','edit-tasks-button','cancel-tasks-button'].forEach(id => {const b=document.getElementById(id);b.disabled=false;b.hidden=false;})`);
-    await c.evaluate('document.querySelector("#mobile-action-fab").click();document.querySelector("[data-mobile-group=batch]").click()');
-    for (const count of [7, 6, 5, 4, 3, 2, 1]) {
-      await c.evaluate(`['queue-selection-mode','select-tasks-button','pause-tasks-button','resume-tasks-button','retry-tasks-button','edit-tasks-button','cancel-tasks-button'].forEach((id,index)=>document.getElementById(id).disabled=index>=${count})`);
-      await c.until(`document.querySelectorAll('#mobile-action-items button:not([hidden])').length===${count}`);
-      for (const width of [320, 390]) {
-        await c.command('Emulation.setDeviceMetricsOverride', {width,height:568,deviceScaleFactor:1,mobile:true});
-        // Re-enter the group so each viewport samples fresh bloom and breadcrumb animations.
-        await c.evaluate('document.querySelector("[data-mobile-ancestor]").click();document.querySelector("[data-mobile-group=batch]").click()');
-        await checkAnimationFrames(count + 2);
-      }
-    }
-    await c.evaluate('document.querySelector("[data-mobile-ancestor]").click();document.querySelector("[data-mobile-group=organize]").click()');
+    await c.evaluate('document.querySelector("#mobile-action-fab").click()');
+    assert.equal(await c.evaluate('!!document.querySelector("[data-mobile-group=batch]")'), false);
+    await c.evaluate('document.querySelector("[data-mobile-group=organize]").click()');
     assert.equal(await c.evaluate('!!document.querySelector("[data-mobile-source=clear-completed-button]")'), true);
     await c.evaluate('document.querySelector("#clear-completed-button").disabled=false;document.querySelector("#clear-completed-button").onclick=()=>hits++');
     await c.until('!document.querySelector("[data-mobile-source=clear-completed-button]").disabled');

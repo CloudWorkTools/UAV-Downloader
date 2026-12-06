@@ -22,12 +22,12 @@ try {
       renderTasks([task]);
       const toolbar = document.getElementById('queue-batch-actions');
       const deleteSelected = document.getElementById('delete-tasks-button');
-      check(!toolbar.hidden, 'Batch controls must always be available');
+      check(toolbar.hidden, 'Batch actions should only appear for a selection');
       document.getElementById('select-tasks-button').click();
       check(document.getElementById('queue-selection-count').textContent === '已選 1 項', 'Selected count must update');
       check(deleteSelected.disabled, 'Selection without eligible output cannot be deleted');
       document.getElementById('queue-selection-mode').click();
-      check(!toolbar.hidden && !document.querySelector('#tasks-container input').checked, 'Clearing selection must preserve the toolbar');
+      check(toolbar.hidden && !document.querySelector('#tasks-container input').checked, 'Clearing selection must hide the dock');
       const menu = document.querySelector('#tasks-container details');
       menu.querySelector('summary').click();
       await new Promise(resolve => setTimeout(resolve, 0));
@@ -44,12 +44,21 @@ try {
       renderTasks([task, completed]);
       const completedBox = document.querySelector('input[data-task-id=finished]');
       completedBox.click();
+      check(document.getElementById('select-tasks-button').indeterminate, 'One of two selections must show mixed state');
+      const safeRemoval = document.getElementById('remove-selected-records-button');
+      check(!safeRemoval.disabled, 'Selected completed tasks should enable removing their records');
+      document.querySelector('input[data-task-id="menu-test"]').click();
+      safeRemoval.click();
+      check(document.getElementById('task-remove-running').disabled, 'Record removal must exclude the selected unfinished task');
+      document.getElementById('task-remove-dialog').close();
+      document.querySelector('input[data-task-id="menu-test"]').click();
       check(!deleteSelected.disabled, 'Visible completed selection should enable complete deletion');
       const filterMenu = document.querySelector('#tasks-container details');
       filterMenu.querySelector('summary').click();
       document.querySelector('[data-queue-group=active]').click();
       check(!filterMenu.open && !filterMenu.isConnected, 'Changing filters must close and replace the row menu');
       check(deleteSelected.disabled, 'A selected output outside the new filter cannot be deleted');
+      check(safeRemoval.disabled, 'A selected record outside the new filter cannot be removed');
       check(!document.querySelector('input[data-task-id=finished]'), 'The new filter must apply synchronously');
       document.querySelector('#queue-summary-filter button').click();
       check(!deleteSelected.disabled, 'Removing the filter must re-enable the visible selected output');
@@ -72,7 +81,7 @@ try {
       await new Promise(resolve => setTimeout(resolve, 0));
       previewResponses[0]({ok:false, status:400, json:async () => ({error:'Old preview was rejected'})});
       await new Promise(resolve => setTimeout(resolve, 0));
-      const details = document.getElementById('duplicate-confirm-detail').textContent;
+      const details = document.getElementById('duplicate-batch-rejected').textContent;
       check(details.includes('Current preview was rejected') && !details.includes('Old preview was rejected'),
         'The cancelled preview response must leave the current dialog untouched');
       deleteDialog.requestClose();

@@ -221,8 +221,9 @@ async function run() {
   taskSelection.toggle('e', false);
   taskSelection.toggleAll();
   assert.equal(element('retry-tasks-button').textContent, '重新開始所選 (2)');
-  assert.equal(element('cancel-tasks-button').textContent, '取消／移除所選 (6)');
-  assert.equal(element('select-tasks-button').textContent, '取消全選');
+  assert.equal(element('cancel-tasks-button').textContent, '取消下載／清理 (6)');
+  assert.equal(element('select-tasks-button').checked, true);
+  assert.equal(element('select-tasks-button').indeterminate, false);
   assert.match(element('tasks-container').innerHTML, /已略過重複影片/);
   assert.ok(element('tasks-container').innerHTML.includes('data-task-id="c"'));
   context.renderTasks(tasks);
@@ -242,7 +243,7 @@ async function run() {
   assert.equal(cancellations[0].action, 'cancel_remove');
   assert.deepEqual(new Set(cancellations[0].task_ids), new Set(['a','b','c','d','e','f']));
   assert.equal(taskSelection.has('d'), true, 'Keep failed cancellations selected for retry');
-  assert.equal(element('cancel-tasks-button').textContent, '取消／移除所選 (1)');
+  assert.equal(element('cancel-tasks-button').textContent, '取消下載／清理 (1)');
   context.renderTasks(tasks.map(t => ({...t, status:'completed'})));
   assert.equal(element('select-tasks-button').disabled, false, 'Completed downloads can be selected for removal');
   const operations = [];

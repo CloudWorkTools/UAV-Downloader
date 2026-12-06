@@ -23,7 +23,7 @@
   #mobile-action-fab:active { transform: scale(.92); }
   #mobile-action-dialog { position: fixed; inset: auto max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) auto; width: min(288px, calc(100vw - 32px - env(safe-area-inset-right))); height: min(var(--menu-height, 270px), calc(100dvh - 32px - env(safe-area-inset-bottom))); max-width: none; max-height: none; overflow: visible; margin: 0; }
   #mobile-action-dialog #mobile-action-fab { position: absolute; right: 0; bottom: 0; }
-  #download-selected-button, #queue-add-mobile, #queue-more-mobile { display: none !important; }
+  #download-selected-button, #queue-more-mobile { display: none !important; }
   body[data-current-tab="browse"]:has(#selection-bar:not(.hidden)) > #mobile-action-fab:not([data-magic]),
   body[data-current-tab="browse"]:has(#selection-bar:not(.hidden)) > #mobile-action-dialog:not([data-magic]) { bottom: calc(80px + env(safe-area-inset-bottom)); }
   #tab-browse, #tab-queue { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
@@ -101,3 +101,7 @@
 @keyframes magic-sigil-turn { from { transform: rotate(-40deg) scale(.8); } }
 @keyframes magic-arc-draw { from { stroke-dashoffset: 1; } }
 @keyframes magic-stars-bloom { from { opacity: 0; transform: scale(.45); } }
+
+body:has(#tab-queue:not(.hidden)):has(#queue-batch-actions:not([hidden]), dialog[open]:not(#mobile-action-dialog), #quick-modal:not(.hidden)) > #mobile-action-fab {
+  visibility: hidden;
+}

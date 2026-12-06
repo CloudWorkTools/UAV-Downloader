@@ -485,34 +485,13 @@
           <button id="resume-unfinished-button" onclick="resumeUnfinishedTasks()" disabled title="不用勾選，繼續等待中、已暫停或失敗的任務；執行中的任務不會重複啟動" class="h-10 px-3.5 bg-brand-600 hover:bg-brand-700 text-white text-xs rounded-lg disabled:opacity-40">續傳未完成</button>
           <button id="force-merge-all-button" onclick="taskSelection.forceMerge(null)" hidden disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">強制合併未完成影片</button>
 <button id="remove-duplicate-tasks-button" onclick="removeDuplicateTasks()" disabled title="移除已略過及同番號的多餘清單紀錄，保留檔案、歷史及可續傳任務" class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">移除重複番號</button>
+          <button id="select-force-merged-button" onclick="taskSelection.selectForceMerged()" hidden disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">只選強制合併</button>
           <button id="clear-completed-button" onclick="taskSelection.clearCompleted()" disabled title="只從下載清單移除已完成紀錄，保留影片及下載歷史" class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">清除已完成項目</button>
           <button id="queue-probe-mobile" onclick="testDownloadDestination(this)" class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">測試下載目的地</button>
             </div>
           </details>
         </div>
-        <div id="queue-batch-actions" class="mt-3 flex items-center gap-1.5 sm:gap-2" aria-label="所選任務操作">
-          <button id="select-tasks-button" type="button" onclick="taskSelection.toggleAll()" disabled class="h-11 w-[4.5rem] shrink-0 rounded-lg border border-[#3e3e4e] bg-[#282832] text-xs disabled:opacity-40">全選</button>
-          <div role="status" class="flex-1 min-w-0 text-xs text-gray-300">
-            <span id="queue-selection-count" class="block truncate">已選 0 項</span>
-            <span id="queue-selection-outside" class="block h-4 truncate text-gray-400"></span>
-          </div>
-          <button id="delete-tasks-button" type="button" onclick="taskSelection.deleteSelected()" disabled title="預覽並永久刪除目前清單內所選的 NAS 成品" class="h-11 shrink-0 rounded-lg border border-rose-400/50 bg-[#5c2635] px-3 text-xs text-rose-100 disabled:border-[#3e3e4e] disabled:bg-[#282832] disabled:text-gray-400">完整刪除</button>
-          <details id="queue-selected-more" class="relative shrink-0" onkeydown="if (this.open &amp;&amp; event.key === 'Escape') { event.stopPropagation(); this.open = false; this.querySelector('summary').focus(); }">
-            <summary class="h-11 px-3 flex items-center cursor-pointer bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg">更多<span class="sr-only">所選操作</span></summary>
-            <div onclick="if (event.target.closest('button')) this.closest('details').open = false" class="absolute right-0 top-full mt-2 z-30 w-48 p-2 flex flex-col gap-2 bg-[#1a1a22] border border-[#3e3e4e] rounded-lg shadow-xl">
-              <button id="queue-selection-mode" type="button" onclick="taskSelection.clearSelection()" hidden disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">清除所有勾選</button>
-              <button id="pause-tasks-button" hidden onclick="taskSelection.perform('pause')" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">暫停所選</button>
-              <button id="resume-tasks-button" hidden onclick="taskSelection.perform('resume')" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">繼續所選</button>
-              <button id="retry-tasks-button" hidden onclick="taskSelection.perform('retry')" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">重新開始所選</button>
-              <button id="edit-tasks-button" hidden onclick="taskSelection.edit()" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">修改所選設定</button>
-              <button id="select-force-merged-button" onclick="taskSelection.selectForceMerged()" hidden disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">只選強制合併</button>
-              <button id="force-merge-selected-button" onclick="taskSelection.forceMerge()" hidden disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">強制合併所選</button>
-              <button id="cancel-tasks-button" hidden onclick="taskSelection.cancel()" disabled class="h-11 px-3.5 bg-rose-600 hover:bg-rose-700 text-white text-xs rounded-lg disabled:opacity-40">取消／移除所選 (0)</button>
-            </div>
-          </details>
-        </div>
       </div>
-      <details class="text-xs text-gray-400"><summary class="cursor-pointer py-1">操作說明 ⓘ</summary><p class="mt-2">暫停保留片段；取消／移除可依狀態選擇。未完成項目先清除可確認歸屬的檔案，已完成影片保留。</p></details>
 
       <div class="queue-storage">
         <section id="staging-panel" hidden class="capacity-card" aria-labelledby="staging-heading">
@@ -588,9 +567,41 @@
       <div id="queue-summary-filter" class="queue-summary-filter" hidden>
         <span role="status"></span><button type="button">顯示全部</button>
       </div>
-      <!-- Tasks List Table / Cards -->
-      <div id="tasks-container" class="space-y-2">
-        <!-- Injected dynamically -->
+      <div id="queue-list-controls">
+        <label for="select-tasks-button">
+          <input id="select-tasks-button" type="checkbox" onchange="taskSelection.toggleAll()" disabled>
+          全選
+        </label>
+        <span id="queue-visible-count" role="status">共 0 項</span>
+        <details class="relative">
+          <summary aria-label="操作說明" title="操作說明">ⓘ</summary>
+          <p class="queue-menu queue-help">「僅移除紀錄」適用於已完成任務，保留影片與下載歷史。「取消下載／清理」會清除未完成任務中可確認歸屬的檔案。</p>
+        </details>
+      </div>
+      <div id="tasks-container" class="space-y-2"></div>
+      <div id="queue-batch-actions" role="group" aria-label="所選任務操作" hidden>
+        <div class="queue-dock-count" role="status">
+          <strong id="queue-selection-count">已選 0 項</strong>
+          <span id="queue-selection-outside"></span>
+        </div>
+        <div class="queue-dock-secondary">
+          <button id="queue-selection-mode" class="queue-dock-control" type="button" onclick="taskSelection.clearSelection()">取消選取</button>
+          <details id="queue-selected-more" class="relative" onkeydown="if (this.open &amp;&amp; event.key === 'Escape') { event.stopPropagation(); this.open = false; this.querySelector('summary').focus(); }">
+          <summary class="queue-dock-control">更多 <span aria-hidden="true">⋯</span><span class="sr-only">所選操作</span></summary>
+          <div onclick="if (event.target.closest('button')) this.closest('details').open = false" class="queue-menu queue-selected-menu">
+            <button id="pause-tasks-button" hidden onclick="taskSelection.perform('pause')" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">暫停所選</button>
+            <button id="resume-tasks-button" hidden onclick="taskSelection.perform('resume')" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">繼續所選</button>
+            <button id="retry-tasks-button" hidden onclick="taskSelection.perform('retry')" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">重新開始所選</button>
+            <button id="edit-tasks-button" hidden onclick="taskSelection.edit()" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">修改所選設定</button>
+            <button id="force-merge-selected-button" onclick="taskSelection.forceMerge()" hidden disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">強制合併所選</button>
+            <button id="cancel-tasks-button" hidden onclick="taskSelection.cancel()" disabled class="h-11 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">取消／移除所選 (0)</button>
+          </div>
+          </details>
+        </div>
+        <button id="remove-selected-records-button" class="queue-neutral" type="button" onclick="taskSelection.clearSelectedCompleted()" disabled title="只移除目前清單中所選的已完成紀錄，保留檔案與下載歷史">僅移除紀錄</button>
+        <button id="delete-tasks-button" class="queue-danger" type="button" onclick="taskSelection.deleteSelected()" disabled title="預覽並永久刪除目前清單內所選的 NAS 成品">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6"/></svg>永久刪除檔案
+        </button>
       </div>
     </section>
 
@@ -924,7 +935,43 @@
     </form>
   </dialog>
   <dialog id="duplicate-confirm" aria-labelledby="duplicate-confirm-title" class="bg-[#1a1a22] text-gray-100 rounded-xl border border-[#3e3e4e] p-5 w-[min(95vw,36rem)] max-h-[90dvh] overflow-y-auto overscroll-contain backdrop:bg-black/70">
-    <form method="dialog" class="space-y-3"><h2 id="duplicate-confirm-title" class="text-lg font-semibold">確認回收</h2><p id="duplicate-confirm-detail" tabindex="0" aria-label="操作明細" aria-describedby="duplicate-confirm-scroll-hint" class="max-h-[36dvh] overflow-y-auto overscroll-contain whitespace-pre-wrap break-all text-sm [scrollbar-gutter:stable]"></p><p id="duplicate-confirm-scroll-hint" hidden class="text-xs text-gray-400"></p><div id="duplicate-login-fields" class="space-y-2"><label class="block text-sm">NAS 帳號<input id="duplicate-username" autocomplete="username" class="mt-1 min-h-10 w-full rounded bg-[#282832] px-3"></label><label class="block text-sm">NAS 密碼<input id="duplicate-password" type="password" autocomplete="current-password" class="mt-1 min-h-10 w-full rounded bg-[#282832] px-3"></label></div><p id="duplicate-confirm-error" role="status" class="text-sm text-amber-300"></p><div class="flex justify-end gap-3"><button type="button" id="duplicate-confirm-cancel" class="min-h-10 px-3">取消</button><button type="submit" id="duplicate-confirm-submit" class="min-h-10 rounded bg-brand-600 px-4">確認</button></div></form>
+    <form method="dialog" class="duplicate-confirm-form">
+      <div class="duplicate-confirm-head">
+        <h2 id="duplicate-confirm-title" class="text-lg font-semibold">確認回收</h2>
+        <div id="duplicate-batch-summary" hidden>
+          <p class="duplicate-batch-warning">以下影片與專屬附檔將從 NAS 永久刪除並移除紀錄。<strong>刪除後無法復原。</strong></p>
+          <div class="duplicate-batch-counts">
+            <span id="duplicate-batch-approved-count"></span>
+            <span id="duplicate-batch-rejected-count"></span>
+          </div>
+        </div>
+      </div>
+      <div class="duplicate-confirm-body">
+        <p id="duplicate-confirm-detail" tabindex="0" aria-label="操作明細" aria-describedby="duplicate-confirm-scroll-hint" class="max-h-[36dvh] overflow-y-auto overscroll-contain whitespace-pre-wrap break-all text-sm [scrollbar-gutter:stable]"></p>
+        <p id="duplicate-confirm-scroll-hint" hidden class="text-xs text-gray-400"></p>
+        <div id="duplicate-batch-review" hidden>
+          <section id="duplicate-batch-approved-section" aria-labelledby="duplicate-batch-approved-heading">
+            <h3 id="duplicate-batch-approved-heading">刪除清單</h3>
+            <ul id="duplicate-batch-approved" aria-labelledby="duplicate-batch-approved-heading" aria-describedby="duplicate-batch-scroll-hint"></ul>
+            <p id="duplicate-batch-scroll-hint" hidden></p>
+          </section>
+          <section id="duplicate-batch-rejected-section" aria-labelledby="duplicate-batch-rejected-heading">
+            <h3 id="duplicate-batch-rejected-heading">略過項目</h3>
+            <ul id="duplicate-batch-rejected"></ul>
+          </section>
+        </div>
+        <div id="duplicate-login-fields" class="space-y-2">
+          <h3 class="duplicate-batch-login-title">NAS 登入驗證</h3>
+          <label class="block text-sm">NAS 帳號<input id="duplicate-username" autocomplete="username" class="mt-1 min-h-10 w-full rounded bg-[#282832] px-3"></label>
+          <label class="block text-sm">NAS 密碼<input id="duplicate-password" type="password" autocomplete="current-password" class="mt-1 min-h-10 w-full rounded bg-[#282832] px-3"></label>
+        </div>
+        <p id="duplicate-confirm-error" role="status" class="text-sm text-amber-300"></p>
+      </div>
+      <div class="duplicate-confirm-footer flex justify-end gap-3">
+        <button type="button" id="duplicate-confirm-cancel" class="min-h-10 px-3">取消</button>
+        <button type="submit" id="duplicate-confirm-submit" class="min-h-10 rounded bg-brand-600 px-4">確認</button>
+      </div>
+    </form>
   </dialog>
   <dialog id="download-batch-dialog" aria-labelledby="batch-title" class="bg-[#1a1a22] text-gray-200 rounded-xl border border-[#3e3e4e] w-[min(95vw,32rem)] backdrop:bg-black/60">
     <form id="download-batch-form">
@@ -1861,7 +1908,7 @@
         return `
           <div class="queue-task-row bg-[#1a1a22] px-3 py-2 rounded-lg border border-[#2e2e3a] space-y-1.5">
             <div class="queue-task-main flex flex-wrap sm:flex-nowrap justify-between items-center gap-2">
-              <input type="checkbox" data-task-id="${t.task_id}" aria-label="選取 ${safe(t.name || t.url)}" onchange="taskSelection.toggle('${t.task_id}', this.checked)" ${taskSelection.has(t.task_id) ? 'checked' : ''} class="w-4 h-4 shrink-0 accent-brand-600">
+              <label class="queue-task-select"><input type="checkbox" data-task-id="${t.task_id}" aria-label="選取 ${safe(t.name || t.url)}" onchange="taskSelection.toggle('${t.task_id}', this.checked)" ${taskSelection.has(t.task_id) ? 'checked' : ''} class="w-4 h-4 shrink-0 accent-brand-600"></label>
               <div class="flex-1 min-w-0 flex items-center gap-2">
                 <h4 title="${safe(downloadInfo)}" class="min-w-0 flex-1 text-sm font-semibold text-white truncate">${safe(t.name || t.url)}</h4>
                 ${/^https?:\/\//i.test(t.url || '') ? `<a href="${safe(t.url)}" target="_blank" rel="noopener noreferrer" class="shrink-0 text-xs px-2 py-1 bg-[#282832] hover:bg-brand-600 hover:text-white rounded border border-[#3e3e4e] transition text-gray-200" aria-label="開啟原片：${safe(t.name || t.url)}（另開分頁）">原片連結 ↗</a>` : ''}
