@@ -508,6 +508,11 @@ body:has(#tab-queue:not(.hidden)) #quick-modal { z-index: 60; }
 }
 #duplicate-confirm[data-batch] .duplicate-confirm-footer:has(button[type="submit"][hidden]) { grid-template-columns: 1fr; }
 #duplicate-confirm[data-batch] .duplicate-confirm-footer button[hidden] { display: none; }
+#duplicate-confirm[data-batch] .duplicate-confirm-footer #duplicate-login-jump {
+  grid-column: 1 / -1;
+  color: var(--queue-text);
+  background: #26364e;
+}
 .duplicate-batch-warning, .duplicate-batch-counts { margin-top: 8px; font-size: .8125rem; }
 .duplicate-batch-warning {
   padding: 8px 10px;
