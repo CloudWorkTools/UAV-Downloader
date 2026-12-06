@@ -14,9 +14,44 @@ window.duplicates = (() => {
     hint.hidden = content.scrollHeight <= content.clientHeight;
     hint.textContent = hint.hidden ? '' : '向下捲動查看其餘項目';
   }
-  function confirmOperation(title, detail, action, supported = true, unavailable = '此儲存位置目前不支援安全回收。', onClose) {
+  function showBatchReview({approved, rejected}) {
+    const row = (label, detail, path) => {
+      const item = document.createElement('li');
+      const name = document.createElement('strong');
+      const note = document.createElement('p');
+      name.textContent = label;
+      note.textContent = detail;
+      item.append(name, note);
+      if (path) {
+        const location = document.createElement('code');
+        location.textContent = path;
+        item.append(location);
+      }
+      return item;
+    };
+    el('batch-approved').replaceChildren(...approved.map(({preview}) => {
+      const path = window.formatStoragePath(preview.path);
+      const sidecars = preview.sidecars?.join('、') || '無';
+      return row(path.split(/[/\\]/).at(-1), '專屬附檔：' + sidecars, path);
+    }));
+    el('batch-rejected').replaceChildren(...rejected.map(({label, reason}) => row(label, reason)));
+    el('batch-approved-section').hidden = !approved.length;
+    el('batch-rejected-section').hidden = !rejected.length;
+    el('batch-approved-count').hidden = !approved.length;
+    el('batch-approved-count').textContent = `將永久刪除 ${approved.length} 項`;
+    el('batch-rejected-count').hidden = !rejected.length;
+    el('batch-rejected-count').textContent = `略過不刪 ${rejected.length} 項`;
+  }
+  function confirmOperation(title, detail, action, supported = true, unavailable = '此儲存位置目前不支援安全回收。', onClose, batch) {
     const revision = ++confirmRevision;
     const dialog = el('confirm'), form = dialog.querySelector('form');
+    dialog.toggleAttribute('data-batch', !!batch);
+    const submit = el('confirm-submit');
+    const loginJump = el('login-jump');
+    const summary = el('batch-summary'), review = el('batch-review');
+    const showBatch = !!batch?.approved;
+    summary.hidden = review.hidden = !showBatch;
+    el('confirm-detail').hidden = showBatch;
     const isCurrent = () => dialog.open && revision === confirmRevision;
     const fields = el('login-fields'), username = el('username'), password = el('password');
     if (Date.now() >= sessionExpiry) session = '';
@@ -25,17 +60,30 @@ window.duplicates = (() => {
     el('confirm-submit').hidden = false;
     el('confirm-cancel').removeAttribute('aria-describedby');
     el('confirm-cancel').textContent = '取消';
-    el('confirm-submit').textContent = title === '確認回收' ? '回收' : title === '確認還原' ? '還原' : '永久刪除';
+    submit.textContent = showBatch && batch.approved.length ? `永久刪除 ${batch.approved.length} 項` : title === '確認回收' ? '回收' : title === '確認還原' ? '還原' : '永久刪除';
     el('confirm-submit').classList.toggle('bg-red-700', title === '確認永久刪除');
     el('confirm-submit').classList.toggle('bg-brand-600', title !== '確認永久刪除');
     el('confirm-error').textContent = !supported ? unavailable : window.location.protocol !== 'https:' ? '請透過受信任的 HTTPS 連線登入 NAS。' : '';
-    el('confirm-submit').disabled = !supported || window.location.protocol !== 'https:';
+    let submitting = false;
+    const updateSubmit = () => {
+      loginJump.hidden = !showBatch || fields.hidden;
+      loginJump.disabled = submitting;
+      submit.disabled = submitting || !supported || window.location.protocol !== 'https:' ||
+        (!!batch && !fields.hidden && (!username.value.trim() || !password.value));
+    };
     password.value = '';
+    loginJump.onclick = () => {
+      fields.scrollIntoView({block: 'start'});
+      (username.value.trim() ? password : username).focus({preventScroll: true});
+    };
+    updateSubmit();
+    form.oninput = batch ? updateSubmit : null;
     if (!dialog.open) {
       dialog.showModal();
       if (title === '確認永久刪除') el('confirm-cancel').focus();
     }
     showConfirmationDetail(detail);
+    if (showBatch) showBatchReview(batch);
     let busy = false;
     const close = () => {
       if (!isCurrent() || busy) return;
@@ -54,7 +102,8 @@ window.duplicates = (() => {
       event.preventDefault();
       if (!isCurrent() || busy || !supported || el('confirm-submit').hidden || el('confirm-submit').disabled) return;
       if (window.location.protocol !== 'https:') return;
-      el('confirm-submit').disabled = true;
+      submitting = true;
+      updateSubmit();
       try {
         if (!session) {
           const login = await request('login', {username: username.value, password: password.value});
@@ -71,7 +120,9 @@ window.duplicates = (() => {
         if (!isCurrent()) return;
         busy = false;
         if (result) {
-          el('confirm-title').textContent = '完整刪除結果';
+          el('confirm-title').textContent = '永久刪除結果';
+          summary.hidden = review.hidden = true;
+          el('confirm-detail').hidden = false;
           showConfirmationDetail(result);
           el('confirm-error').textContent = '';
           fields.hidden = true;
@@ -88,13 +139,16 @@ window.duplicates = (() => {
       } catch (error) {
         if (!isCurrent()) return;
         if (error.status === 403) { clearSession(); fields.hidden = false; }
-        el('confirm-error').textContent = error.message;
+        const status = el('confirm-error');
+        status.textContent = error.message;
+        if (showBatch) status.scrollIntoView({block: 'nearest'});
       } finally {
         if (isCurrent()) {
           busy = false;
           password.value = '';
           el('confirm-cancel').disabled = false;
-          el('confirm-submit').disabled = !supported || window.location.protocol !== 'https:';
+          submitting = false;
+          updateSubmit();
         }
       }
     };
@@ -104,37 +158,29 @@ window.duplicates = (() => {
   async function deleteTasks(tasks, report) {
     if (el('confirm').open) return;
     const trigger = document.activeElement;
-    const isCurrent = confirmOperation('確認永久刪除', '', null, false, '正在確認任務成品…');
+    const isCurrent = confirmOperation('確認永久刪除', '', null, false, '正在確認任務成品…', undefined, {});
     const approved = [];
     const rejected = [];
     for (const task of tasks) {
       if (!isCurrent()) return;
       const label = task.name || task.url || task.task_id;
       if (!task.can_delete_output) {
-        rejected.push(`${label}：目前不符合完整刪除條件`);
+        rejected.push({label, reason: '目前不符合永久刪除條件'});
         continue;
       }
       try {
         const preview = await request('task-delete/preview', {task_id: task.task_id});
         if (!preview.recycle_supported || !preview.id || !preview.token || !preview.path) {
-          rejected.push(`${label}：無法確認可安全刪除的檔案`);
+          rejected.push({label, reason: '無法確認可安全刪除的檔案'});
           continue;
         }
         approved.push({taskId: task.task_id, label, preview});
       } catch (error) {
-        rejected.push(`${label}：${error.message}`);
+        rejected.push({label, reason: error.message});
       }
     }
     if (!isCurrent()) return;
-    const details = approved.map(({preview}) =>
-      `${window.formatStoragePath(preview.path)}\n專屬附檔：${preview.sidecars?.join('、') || '無'}`);
-    const detail = [
-      `可完整刪除 ${approved.length} 項｜略過 ${rejected.length} 項`,
-      ...(approved.length ? ['將永久刪除下列影片及專屬附檔，並移除下載佇列紀錄。刪除後無法還原。'] : []),
-      ...(rejected.length ? [`略過項目\n${rejected.join('\n')}`] : []),
-      ...details,
-    ].join('\n\n');
-    confirmOperation('確認永久刪除', detail, async session => {
+    confirmOperation('確認永久刪除', '', async session => {
       const deleted = [];
       const errors = [];
       let unknown = 0;
@@ -163,17 +209,17 @@ window.duplicates = (() => {
       }
       const failed = errors.length - unknown;
       const message = [
-        `已完整刪除 ${deleted.length} 項、失敗 ${failed} 項、結果未確認 ${unknown} 項、未執行 ${unattempted} 項、預覽略過 ${rejected.length} 項。`,
+        `已永久刪除 ${deleted.length} 項、失敗 ${failed} 項、結果未確認 ${unknown} 項、未執行 ${unattempted} 項、預覽略過 ${rejected.length} 項。`,
         ...errors,
       ].join('\n');
       const refreshMessage = await report({deleted, refresh: !!unknown});
       if (deleted.length) void refreshGroups();
       return message + refreshMessage;
-    }, !!approved.length, '目前沒有可完整刪除的項目。', () => {
+    }, !!approved.length, '目前沒有可永久刪除的項目。', () => {
       if (trigger && (trigger.disabled || !trigger.isConnected)) {
         document.getElementById('queue-title').focus({preventScroll: true});
       }
-    });
+    }, {approved, rejected});
   }
   async function request(path, body) {
     const response = await fetch('/api/duplicates/' + path, body === undefined ? {} : {

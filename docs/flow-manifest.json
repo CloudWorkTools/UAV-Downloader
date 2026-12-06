@@ -162,13 +162,13 @@
       "path": "uav-web/frontend/download-batch.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "2229a6db0bbcbafeb4a5fbd08c577806",
-      "semantic_hash": "d47270598ae25f956169ff5c33e64125ba4d9c6ea175f3c2f76c00a3e662f223"
+      "md5": "c592d168aa3b867de0a524f1f7da4129",
+      "semantic_hash": "eff6ed29d54817c53ebc9fdb7803e01081679061ac9a0bfccf19aa08f0db9fdc"
     },
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "0a5f3a052fb84c2cd013fc4dca32e70b"
+      "md5": "fe6fb57abd06d9343ecfb5de7992f1f2"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -195,13 +195,13 @@
       "path": "uav-web/frontend/mobile-actions.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "c52624be9312c343fad4133d08430480",
-      "semantic_hash": "ccc5c42af303e3676fc8d587d4ce184816868cc51ec80960d269913286033f64"
+      "md5": "a8c049bb1c9c4ba3fb3998a90c28424a",
+      "semantic_hash": "62c803af35483144644d794ed3cec62677907f27a24861098efde1db4f1449a1"
     },
     {
       "path": "uav-web/frontend/mobile-actions.css",
       "kind": "file",
-      "md5": "6796f99ec808cde7aadda0e71f5bf421"
+      "md5": "ec3e12f0415195662a9cf2589efecbe2"
     },
     {
       "path": "uav-web/frontend/subtitle-settings.js",
@@ -273,9 +273,9 @@
     {
       "path": "uav-web/frontend/task-selection.js",
       "kind": "tree-sitter-module",
-      "md5": "ea6535ea4bab11992a04c220bc356ae8",
+      "md5": "a2524cace3fadb66f8333dee454e60ba",
       "language": "javascript",
-      "semantic_hash": "189012d25d0d37cd92689bed3c60d60fff83c135861ff72701a0359743f883a9"
+      "semantic_hash": "168bcf06f720caf2eb410a8645e034e0520a6bf5230f79e8f9913cf603d87d1c"
     },
     {
       "path": "uav-web/frontend/nas-settings.js",
@@ -301,7 +301,7 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "b9b980efefdac2e43fb5514065a4aa19"
+      "md5": "422f51ff533d1af5c063606eaf961542"
     },
     {
       "path": "uav-web/frontend/appearance.js",
@@ -405,8 +405,8 @@
     {
       "path": "src/uav_downloader/daemon/duplicate_http.py",
       "kind": "python-module",
-      "md5": "ec157ddcebeab3d6525a9cfc29202873",
-      "semantic_hash": "286738c93f62fd08fd68c9bf03fd38200e49544ecc19bebbef536845307f8ae3"
+      "md5": "334a18ea1aaa23f8b209084e43ed72e6",
+      "semantic_hash": "d09a023e126e1e2adf2bd20a018ec75f9d8b5651828ed135486393eef978e2f0"
     },
     {
       "path": "src/uav_downloader/daemon/duplicate_recycle.py",
@@ -417,8 +417,8 @@
     {
       "path": "uav-web/frontend/duplicates.js",
       "kind": "tree-sitter-module",
-      "md5": "db76c65d87777a0e2144f80333431135",
-      "semantic_hash": "29b87c64d9f6354865f6ae73e64021c71bb7072565222fb6d126a67c9e9cd5e2",
+      "md5": "2760e76545a81e40e48b3dd245dcf2e5",
+      "semantic_hash": "d1b5137965984bfef2eae33774b61cce6a28a365c72b47e58aa6c500a2a0dc0c",
       "language": "javascript"
     }
   ],
@@ -1486,6 +1486,7 @@
         "tests/test_duplicate_index.py",
         "tests/test_duplicate_http.py",
         "tests/test_duplicate_recycle.py",
+        "tests/task_delete.cjs",
         "tests/test_daemon.py"
       ]
     }
@@ -3604,6 +3605,202 @@
       "reviewer": "Codex independent flow reviewer",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/e3368c714c8a86b5957b46401c3de9e109d9dd0205d9a3734a0013c6a2039392.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "99b2a9a395b86ed4ef81cfb3ff65ffa22e702a5040e56639afc05afc0e6aeea5",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/99b2a9a395b86ed4ef81cfb3ff65ffa22e702a5040e56639afc05afc0e6aeea5.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "6036b2e45821f4d8c7aac3dae24bdb34cf46cdf6f56c950404fd5fe36892a91a",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/6036b2e45821f4d8c7aac3dae24bdb34cf46cdf6f56c950404fd5fe36892a91a.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "6932c404d89b316f2673ed48579d4e138b1199b5957bc217e98115c4f6a1cf53",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/6932c404d89b316f2673ed48579d4e138b1199b5957bc217e98115c4f6a1cf53.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "f0151b2be818a0d564237c0e0c31bd70d18f46486fdcd6db10295743e9ea57d4",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/f0151b2be818a0d564237c0e0c31bd70d18f46486fdcd6db10295743e9ea57d4.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "6912fc2b20efbb26fd8add7d5981a5bff10be3003412738d0a44419fff436682",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/6912fc2b20efbb26fd8add7d5981a5bff10be3003412738d0a44419fff436682.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "65444c5b7e844f64b3aa041407bc550b89e7d54e332a9daaa496276bfa768962",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/65444c5b7e844f64b3aa041407bc550b89e7d54e332a9daaa496276bfa768962.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "5291a7f3dad6399262d95a70ac37d677b30ac522c5ed4e6238cb7ecb2e91aa79",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/5291a7f3dad6399262d95a70ac37d677b30ac522c5ed4e6238cb7ecb2e91aa79.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "af756102e7485996068c58d880c61407ef72cd3c2ef78d87a79a176086a19973",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/af756102e7485996068c58d880c61407ef72cd3c2ef78d87a79a176086a19973.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "77a8084b1f15466b1bba0ea8500c0e4c7519d3d8b744e0fe9225a83523cbd6fc",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/77a8084b1f15466b1bba0ea8500c0e4c7519d3d8b744e0fe9225a83523cbd6fc.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "6836971971eed3861d0cc5ecc11f0e393e918d09c55b6fc8ee7a7f1b78a46bb1",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/6836971971eed3861d0cc5ecc11f0e393e918d09c55b6fc8ee7a7f1b78a46bb1.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "2627fcf76386e734c68b4a20bc0fdb0b079fe57edfe26e5d080249aca9b1f8d7",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/2627fcf76386e734c68b4a20bc0fdb0b079fe57edfe26e5d080249aca9b1f8d7.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "6aa09c07a28b62390b7a90ab4270f1fdb0cbba9dc3ddb382515c99bbbee744d4",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/6aa09c07a28b62390b7a90ab4270f1fdb0cbba9dc3ddb382515c99bbbee744d4.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "7547037f106f58c1240e0b57a96919e0721c3d07d24c5c4146e4300165dad22e",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/7547037f106f58c1240e0b57a96919e0721c3d07d24c5c4146e4300165dad22e.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "c293b9a4b3f12f969aebaaa0715bfb39ef8a5c3e7d1b836f413f9fcd687be8a6",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/c293b9a4b3f12f969aebaaa0715bfb39ef8a5c3e7d1b836f413f9fcd687be8a6.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "ab69593d215b57297a612c7b91d56c58f749940ac1bff2f792282d29da4d791d",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/ab69593d215b57297a612c7b91d56c58f749940ac1bff2f792282d29da4d791d.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "affe796eb1b3d1667293e60a766ee54ce8e4cce0fc76580b2209adabf9a1e650",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/affe796eb1b3d1667293e60a766ee54ce8e4cce0fc76580b2209adabf9a1e650.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "6dad458ad7300a9a54e0e1f4a812148aba1116f62cf2b25c0f12a888a32f9280",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/6dad458ad7300a9a54e0e1f4a812148aba1116f62cf2b25c0f12a888a32f9280.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "5f2297a07a836e085115f790ce06bb56c8e90ffe04ed84dab3bad75eed5360e4",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/5f2297a07a836e085115f790ce06bb56c8e90ffe04ed84dab3bad75eed5360e4.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "68b7caa8b6574f66f7e79f8ba69d84476f868bf2480076ba42345189745e89f4",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/68b7caa8b6574f66f7e79f8ba69d84476f868bf2480076ba42345189745e89f4.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "c8149783ca430fb4e6cf1ce6d7507dff845ec6ee85f98a650715ace5204cbd9b",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/c8149783ca430fb4e6cf1ce6d7507dff845ec6ee85f98a650715ace5204cbd9b.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "e82658cc60e77e335a47fd4d9ae2dd9dc06a7074cea46d6763e543b27199f802",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/e82658cc60e77e335a47fd4d9ae2dd9dc06a7074cea46d6763e543b27199f802.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "11e39e310a226bd45283ffb22c539bd9c51de148157f3de1a2fa669bd0a8bb67",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/11e39e310a226bd45283ffb22c539bd9c51de148157f3de1a2fa669bd0a8bb67.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "0bb2f2a9e486d36538fb100a5b4aeadc6133d70c1457989984bf8e131b1c3e58",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/0bb2f2a9e486d36538fb100a5b4aeadc6133d70c1457989984bf8e131b1c3e58.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "5ecc373005b42cd11be5b987a94201dadcbb08ad45512d5b80f4e29e8cfc92cd",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/5ecc373005b42cd11be5b987a94201dadcbb08ad45512d5b80f4e29e8cfc92cd.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "4186f0eec1e97a49df79bd33f3e45da1de789fabace763aac5bd9b01e263a469",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/4186f0eec1e97a49df79bd33f3e45da1de789fabace763aac5bd9b01e263a469.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "effe30aad151af4daea4d27a77c220c5f00d4ed0293469b0bb3f72f000c2025d",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/effe30aad151af4daea4d27a77c220c5f00d4ed0293469b0bb3f72f000c2025d.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "3dd3d7b36e289525b27efcd8edcf64d959eeea0e7496c549485282a196e85771",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/3dd3d7b36e289525b27efcd8edcf64d959eeea0e7496c549485282a196e85771.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "fae1b94e09783357602586e180278ec25a7715bcc31738ca2f7cb51ef9d8c4aa",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/fae1b94e09783357602586e180278ec25a7715bcc31738ca2f7cb51ef9d8c4aa.json"
     }
   ],
   "policy_inputs": [

@@ -116,17 +116,39 @@ def test_lookup_keeps_existing_index_and_history_unchanged(tmp_path, monkeypatch
     video.write_bytes(b'video data')
     index = DuplicateIndex(tmp_path / 'db.sqlite')
     index.record(str(video), str(root))
+    mount = tmp_path / 'nas-mount'
+    mount.mkdir()
+    nas_copy = mount / video.name
+    nas_copy.write_bytes(b'NAS copy')
+    index.record(str(nas_copy), str(mount))
     history_path = tmp_path / 'history.json'
     history_path.write_text('{"entries": {}}')
     history = DownloadHistoryManager(history_path)
     service = DuplicateService(index, None)
-    monkeypatch.setattr(service, 'roots', lambda: [{'id': 'download', 'label': str(root)}])
+    monkeypatch.setattr(service, 'roots', lambda: [
+        {'id': 'download', 'label': str(root)}, {'id': 'nas', 'label': str(mount)},
+    ])
     monkeypatch.setattr('uav_downloader.daemon.duplicate_http.get_history_manager', lambda: history)
     before = (video.read_bytes(), (tmp_path / 'db.sqlite').read_bytes(), history_path.read_bytes())
     url = 'https://example.invalid/ABP-123'
     result = service.route('POST', '/api/duplicates/lookup', {'urls': [url]})
-    assert result['matches'][url]['matches'][0]['confirmed']
+    copies = result['matches'][url]['matches']
+    assert all(copy['confirmed'] for copy in copies)
+    assert {copy['root_id']: copy['location'] for copy in copies} == {'download': str(root), 'nas': str(mount)}
     assert (video.read_bytes(), (tmp_path / 'db.sqlite').read_bytes(), history_path.read_bytes()) == before
+
+
+def test_lookup_without_copies_survives_missing_direct_mount(tmp_path, monkeypatch):
+    from uav_downloader.daemon import nas
+
+    service = DuplicateService(DuplicateIndex(tmp_path / 'db.sqlite'), None)
+    monkeypatch.setattr(nas, 'load_settings', lambda: {
+        'enabled': True, 'mode': 'direct', 'direct_path': str(tmp_path / 'missing'),
+    })
+    url = 'https://example.invalid/ABP-123'
+    result = service.route('POST', '/api/duplicates/lookup', {'urls': [url]})
+    assert result['matches'][url]['matches'] == []
+    assert result['matches'][url]['skip'] is False
 
 
 def test_login_uses_configured_share_and_expires_on_change(tmp_path, monkeypatch):

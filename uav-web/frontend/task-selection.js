@@ -17,6 +17,9 @@ window.createTaskSelection = ({taskAction, onTasks, deleteCompletedDownload}) =>
   function update() {
     const visibleSelected = [...selected].filter(id => eligible.has(id));
     const outsideFilter = selected.size - visibleSelected.length;
+    const dock = document.getElementById('queue-batch-actions');
+    dock.hidden = !selected.size;
+    if (dock.hidden) document.getElementById('queue-selected-more').open = false;
     const clear = document.getElementById('queue-selection-mode');
     if (clear) {
       clear.hidden = !selected.size;
@@ -31,7 +34,12 @@ window.createTaskSelection = ({taskAction, onTasks, deleteCompletedDownload}) =>
     const all = eligible.size > 0 && visibleSelected.length === eligible.size;
     const toggle = document.getElementById('select-tasks-button');
     toggle.disabled = busy || !eligible.size;
-    toggle.textContent = all ? '取消全選' : '全選';
+    toggle.checked = all;
+    toggle.indeterminate = visibleSelected.length > 0 && !all;
+    document.getElementById('queue-visible-count').textContent = visibleSelected.length
+      ? `已選 ${visibleSelected.length} / ${eligible.size} 項` : `共 ${eligible.size} 項`;
+    document.getElementById('remove-selected-records-button').disabled =
+      busy || !visibleSelected.some(id => tasksById.get(id)?.status === 'completed');
     const deleteButton = document.getElementById('delete-tasks-button');
     if (deleteButton) {
       deleteButton.disabled = busy || !visibleSelected.some(id => tasksById.get(id)?.can_delete_output);
@@ -49,7 +57,7 @@ window.createTaskSelection = ({taskAction, onTasks, deleteCompletedDownload}) =>
     const cancellable = selected.size;
     cancel.hidden = !cancellable;
     cancel.disabled = busy || !cancellable;
-    cancel.textContent = busy ? '處理中…' : `取消／移除所選 (${cancellable})`;
+    cancel.textContent = busy ? '處理中…' : `取消下載／清理 (${cancellable})`;
     for (const action of ['pause', 'resume', 'retry', 'edit']) {
       const button = document.getElementById(`${action}-tasks-button`);
       if (button) {
@@ -107,6 +115,9 @@ window.createTaskSelection = ({taskAction, onTasks, deleteCompletedDownload}) =>
   let completedOnly = false;
   function clearCompleted() {
     cancel([...tasksById.keys()].filter(id => tasksById.get(id).status === 'completed'), true);
+  }
+  function clearSelectedCompleted() {
+    cancel([...selected].filter(id => eligible.has(id) && tasksById.get(id)?.status === 'completed'), true);
   }
   function cancel(ids = [...selected], onlyCompleted = false) {
     if (busy) return;
@@ -350,8 +361,14 @@ window.createTaskSelection = ({taskAction, onTasks, deleteCompletedDownload}) =>
   }
   function clearSelection() {
     if (busy) return;
+    const clear = document.getElementById('queue-selection-mode');
+    const restoreFocus = document.activeElement === clear;
     selected.clear();
     update();
+    if (restoreFocus) {
+      const toggle = document.getElementById('select-tasks-button');
+      (toggle.disabled ? document.getElementById('queue-title') : toggle).focus({preventScroll: true});
+    }
   }
   function deleteSelected() {
     if (busy) return;
@@ -359,5 +376,5 @@ window.createTaskSelection = ({taskAction, onTasks, deleteCompletedDownload}) =>
     if (!tasks.some(task => task.can_delete_output)) return;
     return deleteCompletedDownload(tasks);
   }
-  return {clearSelection, deleteSelected, setTasks, canAction, perform, canCancel, has: id => selected.has(id), toggle, toggleAll, selectForceMerged, clearCompleted, cancel, confirmCancel, forceMerge, confirmForceMerge, update, edit, saveEdit, updateEditStorage};
+  return {clearSelection, deleteSelected, setTasks, canAction, perform, canCancel, has: id => selected.has(id), toggle, toggleAll, selectForceMerged, clearCompleted, clearSelectedCompleted, cancel, confirmCancel, forceMerge, confirmForceMerge, update, edit, saveEdit, updateEditStorage};
 };

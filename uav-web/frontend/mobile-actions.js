@@ -40,10 +40,9 @@ window.addEventListener('DOMContentLoaded', () => {
   const selectionActions = ['select-page-button', 'download-selected-button', 'browse-clear-mobile'];
   const groups = {
     browse: ['瀏覽功能', [['影片選取', 'selection'], ['新增網址', 'queue-add-mobile']]],
-    queue: ['下載功能', [['新增任務', 'queue-add-mobile'], ['批次處理', 'batch'], ['佇列整理', 'organize']]],
+    queue: ['下載功能', [['新增任務', 'queue-add-mobile'], ['佇列整理', 'organize']]],
     selection: ['影片選取', [...selectionActions]],
     magicBrowse: ['瀏覽功能', [...selectionActions, ['新增網址', 'queue-add-mobile']]],
-    batch: ['批次處理', ['queue-selection-mode', 'select-tasks-button', 'delete-tasks-button', 'pause-tasks-button', 'resume-tasks-button', 'retry-tasks-button', 'force-merge-selected-button', 'edit-tasks-button', 'cancel-tasks-button']],
     organize: ['佇列整理', ['resume-unfinished-button', 'force-merge-all-button', 'remove-duplicate-tasks-button', 'select-force-merged-button', 'clear-completed-button', 'queue-probe-mobile']],
   };
   let stack = [];

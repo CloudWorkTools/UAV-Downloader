@@ -4,18 +4,25 @@ const vm = require('node:vm');
 
 const elements = new Map();
 const form = {};
+const createElement = () => ({
+  textContent: '',
+  value: '',
+  children: [],
+  classList: {toggle() {}},
+  querySelector: () => form,
+  setAttribute() {},
+  toggleAttribute() {},
+  replaceChildren(...children) { this.children = children; },
+  append(...children) { this.children.push(...children); },
+  removeAttribute() {},
+  getBoundingClientRect: () => ({bottom: 0}),
+  focus() {},
+  scrollIntoView() {},
+  showModal() { this.open = true; },
+  close() { this.open = false; this.onclose?.(); },
+});
 const element = id => {
-  if (!elements.has(id)) elements.set(id, {
-    textContent: '',
-    classList: {toggle() {}},
-    querySelector: () => form,
-    setAttribute() {},
-    replaceChildren() {},
-    removeAttribute() {},
-    focus() {},
-    showModal() { this.open = true; },
-    close() { this.open = false; this.onclose?.(); },
-  });
+  if (!elements.has(id)) elements.set(id, createElement());
   return elements.get(id);
 };
 const requests = [];
@@ -26,7 +33,7 @@ const ok = data => ({ok: true, json: async () => data});
 const failure = (status, error) => ({ok: false, status, json: async () => ({error})});
 const context = vm.createContext({
   window: {location: {protocol: 'https:'}, formatStoragePath: path => path},
-  document: {getElementById: id => element(id), querySelectorAll: () => []},
+  document: {getElementById: id => element(id), querySelectorAll: () => [], createElement},
   async fetch(path, options) {
     if (path.endsWith('/groups')) {
       requests.push({path});
@@ -67,28 +74,39 @@ for (const script of ['duplicates', 'task-selection']) {
     })
   });
   const submit = () => form.onsubmit({preventDefault() {}});
+  const enterCredentials = (password = 'password') => {
+    element('duplicate-username').value = 'nas-user';
+    element('duplicate-password').value = password;
+    form.oninput();
+  };
   const cancel = () => element('duplicate-confirm-cancel').onclick();
   const detail = element('duplicate-confirm-detail');
   selection.setTasks(tasks);
   selection.toggleAll();
   selection.setTasks(tasks, tasks.slice(0, -1));
   await selection.deleteSelected();
-  assert.match(detail.textContent, /可完整刪除 4 項｜略過 2 項/);
-  assert.match(detail.textContent, /\/nas\/first\.mp4\n專屬附檔：first\.srt/);
-  assert.match(detail.textContent, /missing：找不到成品/);
-  assert.match(detail.textContent, /ineligible：目前不符合/);
-  assert.ok(detail.textContent.indexOf('略過項目') < detail.textContent.indexOf('/nas/first.mp4'));
+  assert.equal(element('duplicate-batch-approved-count').textContent, '將永久刪除 4 項');
+  assert.equal(element('duplicate-batch-rejected-count').textContent, '略過不刪 2 項');
+  assert.deepEqual(Array.from(element('duplicate-batch-approved').children[0].children, child => child.textContent),
+    ['first.mp4', '專屬附檔：first.srt', '/nas/first.mp4']);
+  assert.deepEqual(Array.from(element('duplicate-batch-rejected').children, row => row.children[0].textContent),
+    ['missing', 'ineligible']);
+  assert.equal(element('duplicate-confirm-submit').textContent, '永久刪除 4 項');
+  assert.equal(element('duplicate-login-jump').hidden, false);
+  assert.equal(element('duplicate-confirm-submit').disabled, true);
+  await submit();
   assert.ok(requests.every(request => request.path.endsWith('/preview') && request.task_id !== 'outside'));
   cancel();
   assert.equal(report, undefined);
 
   requests.length = 0;
   await selection.deleteSelected();
+  enterCredentials();
   await submit();
   assert.deepEqual(requests.filter(request => request.path.endsWith('/task-delete')).map(request => request.task_id),
     ['first', 'changed', 'interrupted']);
   assert.equal(requests.filter(request => request.path.endsWith('/login')).length, 1);
-  assert.match(detail.textContent, /已完整刪除 1 項、失敗 2 項、結果未確認 0 項、未執行 1 項、預覽略過 2 項/);
+  assert.match(detail.textContent, /已永久刪除 1 項、失敗 2 項、結果未確認 0 項、未執行 1 項、預覽略過 2 項/);
   assert.equal(selection.has('first'), false);
   assert.equal(requests.filter(request => request.path.endsWith('/groups')).length, 1);
   for (const id of ['changed', 'interrupted', 'remaining', 'missing', 'ineligible', 'outside']) {
@@ -102,6 +120,7 @@ for (const script of ['duplicates', 'task-selection']) {
   requests.length = 0;
   selection.setTasks(tasks, tasks.filter(task => ['interrupted', 'remaining'].includes(task.task_id)));
   await selection.deleteSelected();
+  enterCredentials();
   await submit();
   assert.equal(requests.filter(request => request.path.endsWith('/login')).length, 1, 'A 403 clears the session');
   assert.equal(requests.filter(request => request.path.endsWith('/task-delete')).length, 1);
@@ -113,18 +132,21 @@ for (const script of ['duplicates', 'task-selection']) {
   const queued = [tasks.find(task => task.task_id === 'interrupted')];
   interruption = 403;
   await context.window.duplicates.deleteTasks(queued, async () => '');
+  enterCredentials();
   await submit();
   cancel();
 
   loginGate = [];
   await context.window.duplicates.deleteTasks(queued, async () => '');
+  enterCredentials();
   const cancelledSuccess = submit();
   cancel();
   await context.window.duplicates.deleteTasks(queued, async () => '');
+  enterCredentials();
   const cancelledFailure = submit();
   cancel();
   await context.window.duplicates.deleteTasks(queued, async () => '');
-  element('duplicate-password').value = 'new-password';
+  enterCredentials('new-password');
   const activeLogin = submit();
 
   loginGate[0](ok({session: 'stale-session', expires_in: 900}));
