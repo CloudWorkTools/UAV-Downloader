@@ -17,26 +17,45 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
   } catch {}
   let urls = [], resolve, preview, revision = 0, submitting = false, requestId, pendingRequest;
   let duplicateReady = false, duplicateRevision = 0, playbackRevision = 0;
+  const groupLabels = {new: '尚未下載', uncertain: '待確認', downloaded: '已下載'};
+  let choices = [];
+  let groups = [];
+  function updateSelectionCount() {
+    field('selected-count').textContent = `已選 ${choices.filter(input => input.checked).length} 部`;
+    for (const {count, inputs} of groups) {
+      count.textContent = `已選 ${inputs.filter(input => input.checked).length}／${inputs.length} 部`;
+    }
+  }
   async function checkDuplicates() {
     const version = ++duplicateRevision;
     const selected = [...urls];
-    const target = field('duplicate-rows');
+    const target = field('download-groups');
     const status = field('lookup-status');
-    field('duplicate-table').hidden = true;
+    target.hidden = true;
+    field('selected-count').hidden = true;
+    choices = [];
+    groups = [];
     field('player-status').textContent = '';
     target.replaceChildren();
-    status.textContent = '正在檢查已有影片…';
+    status.textContent = '正在檢查下載狀態…';
     try {
       const response = await fetch('/api/duplicates/lookup', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({urls:selected})});
       const data = await response.json();
       if (!response.ok) throw Error(data.error || '查重失敗');
       if (version !== duplicateRevision || !dialog.open) return;
+      const sections = new Map(Object.entries(groupLabels).map(([key, title]) => {
+        const section = field('group-template').content.firstElementChild.cloneNode(true);
+        section.querySelector('.batch-group-title').textContent = title;
+        section.querySelector('table').setAttribute('aria-label', title);
+        return [key, {section, rows: section.querySelector('tbody'), count: section.querySelector('.batch-group-count'), inputs: []}];
+      }));
       for (const url of selected) {
         const result = data.matches[url] || {matches:[], skip:false};
         const matches = result.matches || [];
         const downloaded = result.skip || matches.some(match => match.confirmed && match.source === url);
         const uncertain = matches.length > 0 || result.history;
-        const row = target.insertRow();
+        const group = sections.get(downloaded ? 'downloaded' : uncertain ? 'uncertain' : 'new');
+        const row = group.rows.insertRow();
         const choice = row.insertCell();
         const label = document.createElement('label');
         label.className = 'batch-choice';
@@ -47,22 +66,18 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
         checkbox.dataset.downloadUrl = url;
         checkbox.dataset.duplicateSkip = String(!!result.skip);
         checkbox.setAttribute('aria-label', `${result.skip ? '仍要下載' : '下載'} ${url}`);
+        choices.push(checkbox);
+        group.inputs.push(checkbox);
         label.append(checkbox);
         choice.append(label);
 
         const source = row.insertCell();
         source.textContent = url;
-        const state = row.insertCell();
-        state.className = 'batch-download-state';
-        state.textContent = downloaded ? '已下載' : uncertain ? '無法確認' : '尚未下載';
-        if (result.skip) {
+        if (result.skip || (!downloaded && result.history)) {
           const hint = document.createElement('small');
-          hint.textContent = '預設略過';
-          state.append(hint);
-        } else if (!downloaded && result.history) {
-          const hint = document.createElement('small');
-          hint.textContent = '有下載紀錄';
-          state.append(hint);
+          hint.className = 'batch-choice-note';
+          hint.textContent = result.skip ? '預設略過，可勾選仍要下載' : '有下載紀錄';
+          source.append(hint);
         }
         if (!matches.length) continue;
 
@@ -84,7 +99,7 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
           file.append(copy);
           if (match.confirmed) {
             const play = document.createElement('button');
-            play.type = 'button'; play.className = 'min-h-10 rounded border border-[#3e3e4e] px-3'; play.textContent = '播放這份';
+            play.type = 'button'; play.className = 'min-h-10 rounded border border-[#3e3e4e] px-3'; play.textContent = '播放副本';
             play.onclick = async () => {
               const version = ++playbackRevision;
               try {
@@ -105,13 +120,17 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
           details.append(file);
         }
       }
-      field('duplicate-table').hidden = false;
+      groups = Array.from(sections.values()).filter(group => group.inputs.length > 0);
+      target.append(...groups.map(group => group.section));
+      target.hidden = false;
+      field('selected-count').hidden = false;
+      updateSelectionCount();
       status.textContent = '';
       duplicateReady = true;
       if (preview) field('submit').disabled = !preview.can_submit;
     } catch (error) {
       if (version !== duplicateRevision || !dialog.open) return;
-      status.textContent = `無法檢查已有影片：${error.message}。請重新開啟確認視窗。`;
+      status.textContent = `無法檢查下載狀態：${error.message}。請重新開啟確認視窗。`;
     }
   }
   const settle = success => { ++revision; const done = resolve; resolve = null; if (done) done(success); };
@@ -120,10 +139,30 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
     policy: field('policy').value, naming: field('naming').value});
   function updateSubtitleSummary() {
     const summary=document.getElementById('batch-subtitle-summary');
-    if(!summary)return;
-    if(!field('subtitles').checked){summary.textContent='未啟用獨立字幕工作；沿用既有下載字幕設定。啟用後依字幕工作頁目前選取階段與設定檔快照排入字幕任務。';return;}
-    try{const spec=getSubtitleRequest?.();const profiles=window.subtitleSettings?.state?.profiles||[];const stages=spec?.selected_stages.map(stage=>{const id=spec.profile_ids?.[stage]||spec.profile_ids?.text;const profile=profiles.find(item=>item.profile_id===id);return `${stage}：${profile?.display_name||'設定檔'}（${profile?.provider||'服務未知'} / ${profile?.model||'模型未知'}）`;})||[];summary.textContent=spec?`辨識來源：日文；字幕階段與模型：${stages.join('；')}；翻譯目標：${spec.target_languages.join('、')||'未選擇'}；輸出字幕：${spec.output_languages.join('、')||'無'}。加入下載時保存設定檔快照。`:'請先選擇字幕階段。';}
-    catch(error){summary.textContent=error.message;}
+    if (!summary) return;
+    if (!field('subtitles').checked) {
+      summary.textContent = '沿用既有下載字幕設定。啟用後，會依字幕工作目前選取的階段與設定排入任務。';
+      return;
+    }
+    try {
+      const spec = getSubtitleRequest?.();
+      if (!spec) {
+        summary.textContent = '請先選擇字幕階段。';
+        return;
+      }
+      const profiles = window.subtitleSettings?.state?.profiles || [];
+      const stageLabels = {vad: '語音活動偵測', asr: '語音辨識', correction: '原文後矯正', translation: '字幕翻譯'};
+      const languageLabels = {ja: '日文', en: '英文', 'zh-TW': '繁體中文'};
+      const languageList = values => values.map(code => languageLabels[code] || code).join('、');
+      const stages = spec.selected_stages.map(stage => {
+        const id = spec.profile_ids?.[stage] || spec.profile_ids?.text;
+        const profile = profiles.find(item => item.profile_id === id);
+        return `${stageLabels[stage] || '未知階段'}：${profile?.display_name || '設定檔'}（${profile?.provider || '服務未知'}／${profile?.model || '模型未知'}）`;
+      });
+      summary.textContent = `辨識來源：日文。字幕階段與模型：${stages.join('、')}。翻譯目標：${languageList(spec.target_languages) || '未選擇'}。輸出字幕：${languageList(spec.output_languages) || '無'}。加入下載時會保存目前的設定。`;
+    } catch (error) {
+      summary.textContent = error.message;
+    }
   }
   async function request(body) {
     const response = await fetch('/api/download/batch', {method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)});
@@ -165,7 +204,10 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
   }
   form.addEventListener('input', event => {
     if (submitting) return;
-    if (event.target.dataset.downloadUrl) return;
+    if (event.target.dataset.downloadUrl) {
+      updateSelectionCount();
+      return;
+    }
     if (event.target.name === 'batch-storage') {
       preferredStorage = storage();
       try { localStorage.setItem(preferenceKey, preferredStorage); } catch {}
@@ -177,13 +219,13 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (submitting || !preview || field('submit').disabled) return;
-    const choices = [...field('duplicates').querySelectorAll('input[data-download-url]:checked')];
-    if (!pendingRequest && !choices.length) {
+    const checked = choices.filter(input => input.checked);
+    if (!pendingRequest && !checked.length) {
       field('status').textContent = '本批全部略過，沒有加入下載。';
       return;
     }
-    const selectedUrls = choices.map(input => input.dataset.downloadUrl);
-    const forceUrls = choices.filter(input => input.dataset.duplicateSkip === 'true').map(input => input.dataset.downloadUrl);
+    const selectedUrls = checked.map(input => input.dataset.downloadUrl);
+    const forceUrls = checked.filter(input => input.dataset.duplicateSkip === 'true').map(input => input.dataset.downloadUrl);
     submitting = true;
     field('submit').disabled = true;
     field('cancel').disabled = true;

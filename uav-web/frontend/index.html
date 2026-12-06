@@ -114,20 +114,22 @@
     .batch-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px; }
     #batch-duplicates { border: 1px solid var(--uav-line); border-radius: 8px; }
     #batch-lookup-status:not(:empty) { padding: 8px 12px; overflow-wrap: anywhere; }
-    #batch-duplicate-table { width: 100%; table-layout: fixed; }
-    #batch-duplicate-table th, #batch-duplicate-table td { border-bottom: 1px solid var(--uav-line); text-align: left; vertical-align: top; padding: 6px 8px; }
-    #batch-duplicate-table thead { position: sticky; top: 0; background: #1a1a22; }
-    #batch-duplicate-table th { color: var(--uav-muted); }
-    #batch-duplicate-table tr:last-child td { border-bottom: 0; }
-    #batch-duplicate-table th:first-child { width: 3.5rem; text-align: center; }
-    #batch-duplicate-table th:last-child { width: 6rem; }
-    #batch-duplicate-table td { overflow-wrap: anywhere; }
-    #batch-duplicate-table td:first-child { padding: 0; }
+    .batch-download-group + .batch-download-group { border-top: 1px solid var(--uav-line); }
+    .batch-download-group > summary { display: list-item; min-height: 44px; padding: 10px 12px; cursor: pointer; }
+    .batch-download-group > summary:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+    .batch-group-title { font-weight: 600; }
+    .batch-group-count { float: inline-end; margin-inline-start: 8px; color: var(--uav-muted); font-size: .75rem; }
+    .batch-group-table { width: 100%; table-layout: fixed; }
+    .batch-group-table th, .batch-group-table td { border-top: 1px solid var(--uav-line); text-align: left; vertical-align: top; padding: 6px 8px; }
+    .batch-group-table th { color: var(--uav-muted); }
+    .batch-group-table th:first-child { width: 3.5rem; text-align: center; }
+    .batch-group-table td { overflow-wrap: anywhere; }
+    .batch-group-table td:first-child { padding: 0; }
     .batch-choice { display: grid; min-height: 44px; place-items: center; cursor: pointer; }
-    .batch-download-state small { display: block; color: var(--uav-muted); }
-    #batch-duplicate-table details { margin-top: 4px; }
-    #batch-duplicate-table summary { cursor: pointer; color: var(--uav-muted); }
-    #batch-duplicate-table details div { margin: 6px 0; }
+    .batch-choice-note { display: block; color: var(--uav-muted); }
+    .batch-group-table details { margin-top: 4px; }
+    .batch-group-table summary { cursor: pointer; color: var(--uav-muted); }
+    .batch-group-table details div { margin: 6px 0; }
     .batch-footer { padding: 12px 20px; border-top: 1px solid var(--uav-line); }
     #batch-status:not(:empty) { max-height: min(18dvh, 6rem); margin-bottom: 8px; overflow-y: auto; overflow-wrap: anywhere; }
 
@@ -976,13 +978,22 @@
   <dialog id="download-batch-dialog" aria-labelledby="batch-title" class="bg-[#1a1a22] text-gray-200 rounded-xl border border-[#3e3e4e] w-[min(95vw,32rem)] backdrop:bg-black/60">
     <form id="download-batch-form">
       <div class="batch-body space-y-4">
-        <h2 id="batch-title" class="text-lg font-semibold">下載 <span id="batch-count"></span> 部影片</h2>
+        <div>
+          <h2 id="batch-title" class="text-lg font-semibold">批次下載確認</h2>
+          <p class="text-sm text-gray-400">共 <span id="batch-count"></span> 部影片</p>
+        </div>
         <section id="batch-duplicates" class="text-sm" aria-label="下載前查重">
           <p id="batch-lookup-status" role="status"></p>
-          <table id="batch-duplicate-table" aria-label="影片下載狀態" hidden>
-            <thead><tr><th scope="col">下載</th><th scope="col">影片網址</th><th scope="col">下載狀態</th></tr></thead>
-            <tbody id="batch-duplicate-rows"></tbody>
-          </table>
+          <div id="batch-download-groups" hidden></div>
+          <template id="batch-group-template">
+            <details class="batch-download-group">
+              <summary><span class="batch-group-title"></span><span class="batch-group-count"></span></summary>
+              <table class="batch-group-table">
+                <thead><tr><th scope="col">選取</th><th scope="col">影片網址</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </details>
+          </template>
         </section>
         <video id="batch-player" controls playsinline preload="metadata" class="max-h-72 w-full rounded bg-black" hidden></video><p id="batch-player-status" role="status" class="text-sm text-amber-300"></p>
         <fieldset class="space-y-3">
@@ -1014,7 +1025,7 @@
       </div>
       <div class="batch-footer">
         <p id="batch-status" role="status" class="text-sm text-amber-300"></p>
-        <div class="flex justify-end gap-3"><button id="batch-cancel" type="button" class="min-h-11 px-3">取消</button><button id="batch-submit" type="submit" disabled class="min-h-11 px-4 bg-brand-600 rounded-lg disabled:opacity-40">開始下載</button></div>
+        <div class="flex flex-wrap items-center justify-end gap-3"><output id="batch-selected-count" class="mr-auto text-sm" hidden></output><button id="batch-cancel" type="button" class="min-h-11 px-3">取消</button><button id="batch-submit" type="submit" disabled class="min-h-11 px-4 bg-brand-600 rounded-lg disabled:opacity-40">開始下載</button></div>
       </div>
     </form>
   </dialog>

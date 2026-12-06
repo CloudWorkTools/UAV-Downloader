@@ -55,29 +55,42 @@ try {
     (async () => {
       const statusResult = batch.open(['/other-resolution', '/same-code', '/missing-copy', '/history', '/new'].map(path => 'https://example.com' + path));
       await tick();
-      const rows = [...field('duplicate-rows').rows];
-      check(rows.map(row => row.cells[2].firstChild.textContent).join() === '已下載,無法確認,無法確認,無法確認,尚未下載',
+      const groups = [...field('download-groups').children];
+      check(groups.map(group => group.querySelector('.batch-group-title').textContent).join() === '尚未下載,待確認,已下載',
         'Download eligibility must not determine the displayed status');
-      check(rows.every(row => row.querySelector('input').checked), 'Only skip rows should be unchecked');
-      const details = rows[0].querySelector('details');
+      check(groups.every(group => !group.open), 'Status groups must start collapsed');
+      check(groups.map(group => group.querySelector('.batch-group-count').textContent).join() === '已選 1／1 部,已選 3／3 部,已選 1／1 部',
+        'Collapsed summaries must show selected and total counts');
+      check(field('selected-count').textContent === '已選 5 部', 'Overall selection count missing');
+      groups[2].querySelector('summary').click();
+      const downloaded = groups[2].querySelector('input');
+      check(groups[2].open && downloaded.checked, 'Expanding status must not change selection');
+      downloaded.click();
+      groups[2].querySelector('summary').click();
+      check(!groups[2].open && groups[2].querySelector('.batch-group-count').textContent === '已選 0／1 部' &&
+        field('selected-count').textContent === '已選 4 部', 'Collapsing must retain the selection and updated counts');
+      groups[2].querySelector('summary').click();
+      const details = groups[2].querySelector('td details');
       check(!details.open && details.textContent.includes('smb://nas/videos/中文 folder'), 'File details must be collapsed and use a readable path');
       details.querySelector('summary').click();
       check(details.open && details.querySelectorAll('button').length === 2, 'Expanded details must offer copy and play');
-      check(rows[2].querySelectorAll('button').length === 1, 'An unconfirmed copy must only offer copy');
+      check(groups[1].querySelectorAll('tr')[2].querySelectorAll('button').length === 1, 'An unconfirmed copy must only offer copy');
       field('cancel').click(); await statusResult;
       lookupFails = true;
       const failedLookupResult = batch.open(['https://example.com/new']); await tick();
-      check(field('duplicate-table').hidden && field('submit').disabled && field('lookup-status').textContent.includes('磁碟離線'),
+      check(field('download-groups').hidden && field('submit').disabled && field('lookup-status').textContent.includes('磁碟離線'),
         'Lookup failure must display the error and block submission');
       field('cancel').click(); await failedLookupResult;
       lookupFails = false;
-      let forceResult = batch.open(['https://example.com/force']); await tick();
+      let forceResult = batch.open(['https://example.com/force', 'https://example.com/new', 'https://example.com/history']); await tick();
       check(field('duplicates').textContent.includes('預設略過'), 'Duplicate warning missing');
-      field('duplicates').querySelector('input').click();
+      field('download-groups').lastElementChild.querySelector('input').click();
       await tick();
       field('submit').click(); await tick(); await tick();
       check(await forceResult === true, 'Force download did not complete');
       check(requests.at(-1).force_urls[0] === 'https://example.com/force', 'Force choice missing from submission');
+      check(requests.at(-1).urls.join() === 'https://example.com/force,https://example.com/new,https://example.com/history',
+        'Grouping must preserve the original batch order');
       requests.length = 0;
       const skippedResult = batch.open(['https://example.com/force']); await tick();
       field('submit').click(); await tick();
