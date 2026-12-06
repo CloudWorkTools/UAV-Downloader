@@ -471,6 +471,123 @@ def test_saved_staging_available_space(web_settings, monkeypatch):
     assert status == 200 and settings['staging_available_bytes'] is None
 
 
+def test_force_clear_staging_preserves_active_and_published_files(web_settings, monkeypatch):
+    from uav_downloader.daemon import task_manager as tm
+
+    request, server, root = web_settings
+    manager = server.task_manager
+    staging = root / 'old-staging'
+    staging.mkdir()
+    tasks, workspaces = {}, {}
+    for index, kind in enumerate(('waiting', 'paused', 'completed', 'active', 'unsafe', 'error', 'foreign', 'same_name')):
+        task = manager.add_task(f'https://missav.ai/test-{index}', staging_dir=str(staging))
+        task.files = tm.DownloadFiles(task.dest, task.task_id, task.staging_dir)
+        task.progress = 42
+        task.status = {'waiting': 'pending', 'error': 'pending', 'completed': 'completed', 'active': 'downloading'}.get(kind, 'paused')
+        if task.status != 'pending':
+            manager._queue.remove(task.task_id)
+        workspaces[kind] = Path(task.files.workdir)
+        segments = workspaces[kind] / f'test-{index}'
+        segments.mkdir()
+        (segments / '000000.mp4').write_bytes(b'partial')
+        tasks[kind] = task
+    tasks['waiting'].set_phase('等待暫存空間')
+    tasks['error'].set_phase('等待暫存空間')
+    manager._active[tasks['active'].task_id] = tasks['active']
+    untouched = staging / 'other.txt'
+    untouched.write_text('keep')
+    published = Path(tasks['completed'].dest) / '【強制合併】測試.mp4'
+    published.parent.mkdir(exist_ok=True)
+    published.write_bytes(b'published')
+    tasks['completed'].force_merged_file = published.name
+    (workspaces['unsafe'] / 'link').symlink_to(published)
+    foreign_video = workspaces['foreign'] / 'other-folder' / '已儲存的影片.mp4'
+    foreign_video.parent.mkdir()
+    foreign_video.write_bytes(b'keep video')
+    tasks['same_name'].name = '同名影片'
+    same_name_video = workspaces['same_name'] / '同名影片.mp4'
+    same_name_video.write_bytes(b'keep same-name video')
+    published_task = manager.add_task('https://missav.ai/published', dest=str(workspaces['same_name']))
+    published_task.name = '同名影片'
+    published_task.status = 'completed'
+    published_task.force_merged_file = same_name_video.name
+    manager._queue.remove(published_task.task_id)
+    action_path = '/api/download/action'
+    assert request(action_path, {'action': 'clear_completed', 'task_ids': [published_task.task_id]}) == (
+        200, {'success': True, 'removed': 1},
+    )
+    assert manager.get_task(published_task.task_id) is None
+    assert same_name_video.read_bytes() == b'keep same-name video'
+
+    rmtree = tm.shutil.rmtree
+
+    def remove_workspace(path, *args, **kwargs):
+        if Path(path) == workspaces['error']:
+            next(Path(path).glob('*/000000.mp4')).unlink()
+            raise PermissionError('測試清理失敗')
+        return rmtree(path, *args, **kwargs)
+
+    monkeypatch.setattr(tm.shutil, 'rmtree', remove_workspace)
+    _, status = request(action_path, {'action': 'staging_status'})
+    assert not status['enabled'] and status['has_staging_tasks']
+    action = {'action': 'force_clear_staging'}
+    assert request(action_path, action) == (200, {
+        'success': True, 'cleared_count': 3, 'skipped_count': 4, 'failed_count': 1,
+    })
+    assert {kind for kind, workspace in workspaces.items() if workspace.exists()} == {'active', 'unsafe', 'error', 'foreign', 'same_name'}
+    assert published.read_bytes() == b'published' and untouched.read_text() == 'keep'
+    assert foreign_video.read_bytes() == b'keep video'
+    assert same_name_video.read_bytes() == b'keep same-name video'
+    assert manager._queue == []
+    restored = TaskManager(state_path=manager._state_path)
+    assert restored.get_task(tasks['waiting'].task_id).status == 'paused'
+    assert restored.get_task(tasks['error'].task_id).status == 'paused'
+    assert tasks['waiting'].task_id not in restored._queue
+    assert tasks['error'].task_id not in restored._queue
+    assert restored.get_task(tasks['error'].task_id).files is not None
+    assert not list(workspaces['error'].glob('*/000000.mp4'))
+    assert restored.get_task(tasks['paused'].task_id).progress == 0
+    assert restored.get_task(tasks['completed'].task_id).force_merged_file == published.name
+    monkeypatch.setattr(tm.shutil, 'rmtree', rmtree)
+    rmtree(workspaces['error'])
+    assert request(action_path, action)[1]['cleared_count'] == 0
+
+
+@pytest.mark.parametrize('fail_at', [1, 2])
+def test_force_clear_staging_reports_state_write_failure(web_settings, monkeypatch, fail_at):
+    from uav_downloader.daemon.download_files import DownloadFiles
+
+    request, server, root = web_settings
+    manager = server.task_manager
+    task = manager.add_task('https://missav.ai/test-10', staging_dir=str(root / 'staging'))
+    task.name = '測試影片'
+    task.set_phase('等待暫存空間')
+    task.files = DownloadFiles(task.dest, task.task_id, task.staging_dir)
+    workspace = Path(task.files.workdir)
+    (workspace / f'{task.name}.mp4.part').write_bytes(b'partial')
+    save_tasks = manager._save_tasks
+    save_tasks()
+    calls = 0
+
+    def save_with_error():
+        nonlocal calls
+        calls += 1
+        if calls == fail_at:
+            raise OSError('測試狀態檔無法儲存')
+        save_tasks()
+
+    monkeypatch.setattr(manager, '_save_tasks', save_with_error)
+    status, result = request('/api/download/action', {'action': 'force_clear_staging'})
+    assert status == 200
+    restored = TaskManager(state_path=manager._state_path).get_task(task.task_id)
+    if fail_at == 1:
+        assert result['failed_count'] == 1 and result['cleared_count'] == 0
+        assert workspace.exists() and restored.status == 'pending'
+    else:
+        assert result['cleared_count'] == 1 and result['warning']
+        assert not workspace.exists() and restored.status == 'paused'
+
+
 @pytest.mark.parametrize('value', [1, 300])
 def test_staging_refresh_interval_persists_and_is_returned_in_status(web_settings, value):
     request, _, root = web_settings

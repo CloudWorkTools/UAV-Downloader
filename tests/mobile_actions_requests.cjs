@@ -1,5 +1,7 @@
 const assert = require('node:assert/strict');
+const vm = require('node:vm');
 const {isReadOnlyPreview} = require('../tools/web-ci/check_mobile_actions.cjs');
+const {Cdp} = require('./subtitle_cdp.cjs');
 
 const origin = 'http://127.0.0.1:8080';
 const request = (path, body, method = 'POST') => ({url: origin + path, method, postData: JSON.stringify(body)});
@@ -12,6 +14,7 @@ for (const action of ['nas_space', 'staging_status']) {
 for (const denied of [
   request('/api/download/batch', {action:'submit'}),
   request('/api/download/action', {action:'clear_completed'}),
+  request('/api/download/action', {action:'force_clear_staging'}),
   request('/api/settings', {resolution:'1080'}),
   request('/api/duplicates/scan', {root:'nas'}),
   request('/api/duplicates/recycle', {id:1}),
@@ -22,4 +25,16 @@ for (const denied of [
   {url:'http://other.invalid/api/duplicates/lookup', method:'POST', postData:JSON.stringify({urls:[video]})},
   {url:origin + '/api/duplicates/lookup', method:'POST', postData:'{'},
 ]) assert.equal(isReadOnlyPreview(denied, origin), false, JSON.stringify(denied));
-console.log('Mobile acceptance request boundary: PASS');
+
+Cdp.prototype.waitForStyles.call({
+  async until(condition) {
+    const isReady = (element, backgroundColor) => vm.runInNewContext(condition, {
+      document:{querySelector:() => element}, getComputedStyle:() => ({backgroundColor}),
+    });
+    assert.equal(isReady(null, 'rgb(56, 31, 43)'), false);
+    assert.equal(isReady({}, 'rgba(0, 0, 0, 0)'), false);
+    assert.equal(isReady({}, 'rgb(56, 31, 43)'), true);
+  },
+}, '#staging-force-clear-description > p', {backgroundColor:'rgb(56, 31, 43)'})
+  .then(() => console.log('Mobile request boundary and screenshot style readiness: PASS'))
+  .catch(error => {console.error(error); process.exitCode = 1;});

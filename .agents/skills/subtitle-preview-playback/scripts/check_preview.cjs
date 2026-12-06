@@ -56,8 +56,9 @@ function serveFixture(media) {
     if (route === '/api/subtitles/videos') return send('application/json', JSON.stringify({videos}));
     if (route.startsWith('/api/')) return send('application/json', '{}');
     const asset = route === '/' ? 'index.html' : route.slice(1);
-    if (path.basename(asset) === asset && fs.existsSync(path.join(frontend, asset))) {
-      return send(types[path.extname(asset)], fs.readFileSync(path.join(frontend, asset)));
+    const file = path.join(frontend, asset);
+    if (path.basename(asset) === asset && fs.statSync(file, {throwIfNoEntry:false})?.isFile()) {
+      return send(types[path.extname(asset)] || 'application/octet-stream', fs.readFileSync(file));
     }
     res.writeHead(404).end();
   });
@@ -195,7 +196,7 @@ async function main() {
       await cdp.command('Page.navigate', {url: url + '?viewport=' + viewport});
       await cdp.until(`location.search === '?viewport=${viewport}' && document.readyState === 'complete'
         && Boolean(window.captionFixture)`);
-      await cdp.until(`getComputedStyle(document.body).backgroundColor === 'rgb(18, 18, 23)'`, 15000);
+      await cdp.waitForStyles('body', {backgroundColor:'rgb(18, 18, 23)'});
       await cdp.click('subtitle-tab');
       await cdp.until(`document.querySelector('[data-testid="subtitle-action-results-${taskId('a')}"]')`);
       for (const language of ['zh-TW', 'ja']) {

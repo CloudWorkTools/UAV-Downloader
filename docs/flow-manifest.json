@@ -133,14 +133,14 @@
     {
       "path": "src/uav_downloader/daemon/server.py",
       "kind": "python-module",
-      "md5": "d621e7dd6e1a9224cdae5edaef532398",
-      "semantic_hash": "fb175b2a03c696c217b4084e726bcead02741393a60b3430721f1a98ce44c4e2"
+      "md5": "da7ea007367b6eda0d7dc2a83e89b6c6",
+      "semantic_hash": "c74efdc2e2df2c2a22d7b69f379fb3f89f4a43f5c48dd467c0d2ed48f00a698e"
     },
     {
       "path": "src/uav_downloader/daemon/task_manager.py",
       "kind": "python-module",
-      "md5": "ec45994e108d4c1c63593a2a228d21c2",
-      "semantic_hash": "5072aa48c59ccd0bff9697610824f18054232dea7373125bfdf67214cafb3589"
+      "md5": "f5616faf02b601f011c6823fdc14d9a9",
+      "semantic_hash": "64309f2131e247ca1341b44e81f988780754a71989c3418dc7c6b6c8101a9ff1"
     },
     {
       "path": "src/uav_downloader/metadata.py",
@@ -168,7 +168,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "fe6fb57abd06d9343ecfb5de7992f1f2"
+      "md5": "f7ecd15e22ba67233eb3fc44425d2709"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -854,6 +854,18 @@
         {
           "node": "DELETEOPEN",
           "path": "src/uav_downloader/daemon/duplicate_http.py"
+        },
+        {
+          "node": "FORCE_CLEAR",
+          "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "FORCE_CLEAR",
+          "path": "src/uav_downloader/daemon/server.py"
+        },
+        {
+          "node": "FORCE_CLEAR",
+          "path": "src/uav_downloader/daemon/task_manager.py"
         }
       ],
       "policy_inputs": [
@@ -1374,7 +1386,8 @@
         "tools/uav-tui/package-lock.json",
         "tools/uav-tui/queue.test.js",
         "tests/web_ui.cjs",
-        "tests/daylight.cjs"
+        "tests/daylight.cjs",
+        "tools/web-ci/check_mobile_actions.cjs"
       ]
     },
     {
@@ -3826,6 +3839,7 @@
     "tests/test_deploy_artifact.py",
     "tests/test_deploy_remote.py",
     "tests/test_web_checks.py",
+    "tests/subtitle_cdp.cjs",
     "docs/agents/deployment-safety.md"
   ],
   "limits": {

@@ -377,6 +377,8 @@ class DaemonRequestHandler(BaseHTTPRequestHandler):
                         return self._send_error('請提供有效的 task_id', 400)
                     self.task_manager.clear_staging(task_id)
                     return self._send_json({'success': True})
+                if action == 'force_clear_staging':
+                    return self._send_json({'success': True, **self.task_manager.force_clear_staging()})
                 if action == 'nas_space':
                     return self._send_json({'success': True, **nas.storage_space()})
                 if action == 'resume_unfinished':

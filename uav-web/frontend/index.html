@@ -138,10 +138,14 @@
     .capacity-card { min-width: 0; padding: 16px; border: 1px solid var(--uav-line, #2e2e3a); border-radius: 12px; background: var(--uav-surface, #1a1a22); }
     .capacity-head, .capacity-reading, .capacity-meta, .capacity-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
     .capacity-head { align-items: center; margin-bottom: 12px; }
+    .capacity-actions { display: flex; flex-wrap: wrap; gap: 6px; }
     .capacity-head h3 { font-size: 1rem; font-weight: 700; }
     .capacity-head p, .capacity-reading, .capacity-meta { color: var(--uav-muted, #a5a7b3); font-size: .8125rem; }
     .capacity-control { min-height: 44px; padding-inline: 12px; border: 1px solid var(--uav-line, #2e2e3a); border-radius: 8px; background: var(--uav-raised, #23232c); font-size: .8125rem; }
     .capacity-control:hover { border-color: var(--uav-muted, #a5a7b3); }
+    .capacity-control-danger { color: #fecdd3; background: #421c2a; border-color: #9f1239; }
+    .capacity-control-danger:hover { border-color: #fb7185; }
+    .capacity-control:disabled { opacity: .55; cursor: not-allowed; }
     .capacity-reading > div > span, .capacity-reading > div > strong { display: block; }
     .capacity-value { color: var(--uav-text, #f3f4f6); font-size: 1.5rem; line-height: 1.25; font-weight: 700; font-variant-numeric: tabular-nums; }
     .capacity-meter { --meter-track: var(--uav-raised, #23232c); --meter-fill: #85869a; appearance: none; display: block; width: 100%; height: 8px; margin: 10px 0 6px; border: 0; border-radius: 99px; background: var(--meter-track); }
@@ -159,6 +163,9 @@
     .staging-activity dd { color: var(--uav-text, #f3f4f6); font-weight: 600; font-size: .875rem; }
     .staging-activity dd[data-waiting] { color: #fcd34d; }
     #staging-delta[data-direction="up"] { color: #6ee7b7; }
+    #staging-result:not(:empty) { margin-top: 8px; }
+    #staging-force-clear-dialog:modal { overscroll-behavior: contain; }
+    #staging-force-clear-dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
     #staging-rule { margin-top: 10px; color: var(--uav-muted, #a5a7b3); font-size: .8125rem; }
     #staging-rule summary { min-height: 44px; padding-block: 12px; cursor: pointer; }
     .staging-example { width: 100%; margin-top: 8px; border-collapse: collapse; text-align: left; line-height: 1.5; }
@@ -499,7 +506,10 @@
         <section id="staging-panel" hidden class="capacity-card" aria-labelledby="staging-heading">
           <div class="capacity-head">
             <div><h3 id="staging-heading">本機暫存空間</h3><p>下載作業使用的本機磁碟</p></div>
-            <button id="staging-refresh" type="button" onclick="refreshStaging()" class="capacity-control">更新容量</button>
+            <div class="capacity-actions">
+              <button id="staging-refresh" type="button" onclick="refreshStaging()" class="capacity-control">更新容量</button>
+              <button id="staging-force-clear" type="button" onclick="openStagingForceClear()" class="capacity-control capacity-control-danger">強制清除</button>
+            </div>
           </div>
           <div class="capacity-reading">
             <div><span>可用容量</span><strong id="staging-capacity" class="capacity-value">讀取中…</strong></div>
@@ -514,7 +524,7 @@
             <div><dt>等待空間</dt><dd id="staging-waiting">0 筆</dd></div>
           </dl>
           <p id="staging-status" role="status" class="capacity-note"></p>
-          <p id="staging-result" role="status" class="text-sm text-emerald-300 mt-2 empty:hidden"></p>
+          <p id="staging-result" role="status" class="text-sm text-gray-300"></p>
           <details id="staging-rule">
             <summary>暫存規則與清理說明</summary>
             <p id="staging-path" class="break-all"></p>
@@ -533,7 +543,7 @@
             <p class="mt-2">容量包含同磁碟上的其他檔案。處理及儲存筆數只計入使用此暫存路徑的任務，等待筆數包含使用其他暫存路徑的任務。</p>
             <p class="mt-2">只列出可安全清理的失敗或等待中暫存。清除等待中的暫存會暫停該任務。既有任務保留建立時的暫存路徑。</p>
           </details>
-          <div id="staging-failed" class="space-y-2"></div>
+          <fieldset id="staging-failed" class="min-w-0 space-y-2" aria-label="可逐筆清理的暫存任務"></fieldset>
         </section>
         <section id="nas-space-queue" class="hidden capacity-card" aria-labelledby="nas-space-queue-title">
           <div class="capacity-head">
@@ -548,6 +558,30 @@
         <p id="staging-clear-name" class="mt-2 text-sm break-all"></p>
         <p class="mt-2 text-sm text-gray-300">已下載的片段和本機暫存成品將被刪除。之後重試必須重新下載。目的地與 NAS 資料不會刪除。</p>
         <form method="dialog" class="mt-4 flex flex-wrap justify-end gap-2"><button value="cancel" autofocus class="min-h-10 px-4 rounded bg-[#282832]">取消</button><button id="staging-clear-confirm" value="clear" class="min-h-10 px-4 rounded bg-rose-600">清除暫存</button></form>
+      </dialog>
+      <dialog id="staging-force-clear-dialog" aria-labelledby="staging-force-clear-title" aria-describedby="staging-force-clear-description" class="max-w-md w-[calc(100%-2rem)] rounded-xl bg-[#1a1a22] border border-[#3e3e4e] p-5 text-white backdrop:bg-black/70">
+        <h3 id="staging-force-clear-title" class="text-lg font-semibold">強制清除本機暫存？</h3>
+        <div id="staging-force-clear-description" class="mt-4 text-sm leading-relaxed">
+          <p class="rounded-lg border-l-2 border-rose-400 bg-[#381f2b] px-3 py-2.5 text-rose-100">
+            <strong class="block font-semibold">刪除後無法復原</strong>
+            已下載片段與未儲存的暫存成品會被清除。
+          </p>
+          <dl class="mt-2 divide-y divide-[#3e3e4e]">
+            <div class="grid grid-cols-[4.5em_minmax(0,1fr)] gap-2 py-2">
+              <dt class="font-medium text-white">等待任務</dt><dd class="text-gray-300">受影響的任務會暫停，<span class="whitespace-nowrap">繼續須重新下載。</span></dd>
+            </div>
+            <div class="grid grid-cols-[4.5em_minmax(0,1fr)] gap-2 py-2">
+              <dt class="font-medium text-white">略過</dt><dd class="text-gray-300">執行中或無法安全清理。</dd>
+            </div>
+            <div class="grid grid-cols-[4.5em_minmax(0,1fr)] gap-2 py-2">
+              <dt class="font-medium text-white">保留</dt><dd class="text-gray-300">已儲存影片、NAS 資料與<span class="whitespace-nowrap">其他檔案。</span></dd>
+            </div>
+          </dl>
+        </div>
+        <form method="dialog" class="mt-3 flex flex-wrap justify-end gap-2">
+          <button value="cancel" autofocus class="capacity-control flex-1 sm:flex-none">取消</button>
+          <button value="clear" class="capacity-control capacity-control-danger flex-1 sm:flex-none">確認強制清除</button>
+        </form>
       </dialog>
       <p id="queue-action-status" role="status" class="text-sm text-gray-300 whitespace-pre-line"></p>
       <p id="destination-test-status" role="status" class="text-sm text-gray-400"></p>
@@ -1192,6 +1226,53 @@
       stagingSample = valid ? {path: data.path, total: data.total_bytes, free} : null;
     }
 
+    async function updateStaging(body, messageFor, pendingMessage = '') {
+      if (stagingTaskUpdating) return;
+      const result = document.getElementById('staging-result');
+      const list = document.getElementById('staging-failed');
+      const force = document.getElementById('staging-force-clear');
+      stagingTaskUpdating = force.disabled = list.disabled = true;
+      ++stagingRefreshVersion;
+      result.textContent = pendingMessage;
+      result.classList.remove('text-rose-300', 'text-emerald-300', 'text-amber-300');
+      result.classList.add('text-gray-300');
+      try {
+        const data = await stagingAction(body);
+        result.textContent = messageFor(data);
+        result.classList.replace('text-gray-300', data.failed_count || data.warning ? 'text-amber-300' : 'text-emerald-300');
+        await refreshStaging();
+      } catch (error) {
+        result.classList.replace('text-gray-300', 'text-rose-300');
+        result.textContent = error.message;
+      } finally {
+        stagingTaskUpdating = force.disabled = list.disabled = false;
+      }
+      if (!document.activeElement || document.activeElement === document.body) {
+        const target = body.action === 'force_clear_staging' ? force : document.getElementById('staging-refresh');
+        target.focus();
+      }
+    }
+
+    function openStagingForceClear() {
+      if (stagingTaskUpdating) return;
+      const dialog = document.getElementById('staging-force-clear-dialog');
+      dialog.returnValue = '';
+      dialog.onclose = () => {
+        if (dialog.returnValue !== 'clear') return;
+        return updateStaging({action:'force_clear_staging'}, data => {
+          const {cleared_count, skipped_count, failed_count} = data;
+          if (data.success !== true || ![cleared_count, skipped_count, failed_count].every(count => Number.isSafeInteger(count) && count >= 0)) {
+            throw new Error('無法確認暫存清除結果。');
+          }
+          const message = cleared_count || skipped_count || failed_count
+            ? `清除 ${cleared_count} 筆，略過 ${skipped_count} 筆，失敗 ${failed_count} 筆。`
+            : '沒有可清除的本機暫存。';
+          return [message, failed_count ? '清理失敗的暫存可能已刪除部分檔案。' : '', data.warning].filter(Boolean).join(' ');
+        }, '正在強制清除本機暫存…');
+      };
+      dialog.showModal();
+    }
+
     async function refreshStaging(capacityOnly = false) {
       if (capacityOnly && (stagingFullReads || stagingCapacityReading || stagingTaskUpdating)) return;
       if (capacityOnly) stagingCapacityReading = true;
@@ -1211,7 +1292,7 @@
           await refreshStaging();
           return;
         }
-        if (!capacityOnly) panel.hidden = !data.enabled && !data.waiting_count && !data.failed.length && !result.textContent;
+        if (!capacityOnly) panel.hidden = !data.enabled && !data.has_staging_tasks && !data.waiting_count && !data.failed.length && !result.textContent;
         stagingPath = data.path;
         showStagingTasks();
         showStagingCapacity(data);
@@ -1230,11 +1311,11 @@
         stagingFailedSignature = signature;
         list.replaceChildren();
         if (!data.failed.length) {
-          list.className = 'staging-empty';
-          list.textContent = '沒有可清理的暫存。';
+          list.className = 'min-w-0 staging-empty';
+          list.textContent = '沒有可逐筆清理的暫存。';
           return;
         }
-        list.className = 'space-y-2';
+        list.className = 'min-w-0 space-y-2';
         for (const item of data.failed) {
           const row = document.createElement('div');
           row.className = 'capacity-row text-sm';
@@ -1250,34 +1331,13 @@
             const dialog = document.getElementById('staging-clear-dialog');
             document.getElementById('staging-clear-name').textContent = item.name;
             dialog.returnValue = '';
-            dialog.onclose = async () => {
+            dialog.onclose = () => {
               if (dialog.returnValue !== 'clear') return;
-              await updateTask('clear_staging', item.waiting ? '已清除暫存並暫停任務，再次開始時會重新下載。' : '已清除這筆任務的暫存；下次重試會重新下載。');
+              return updateStaging({action:'clear_staging', task_id:item.task_id}, () => item.waiting ? '已清除暫存並暫停任務，再次開始時會重新下載。' : '已清除這筆任務的暫存；下次重試會重新下載。');
             };
             dialog.showModal();
           };
-          async function updateTask(action, message) {
-            if (stagingTaskUpdating) return;
-            retry.disabled = clear.disabled = true;
-            stagingTaskUpdating = true;
-            ++stagingRefreshVersion;
-            result.textContent = '';
-            result.classList.remove('text-rose-300');
-            result.classList.add('text-emerald-300');
-            try {
-              await stagingAction({action, task_id:item.task_id});
-              result.textContent = message;
-              await refreshStaging();
-              document.getElementById('staging-refresh').focus();
-            } catch (error) {
-              result.classList.replace('text-emerald-300', 'text-rose-300');
-              result.textContent = error.message;
-            } finally {
-              retry.disabled = clear.disabled = false;
-              stagingTaskUpdating = false;
-            }
-          }
-          retry.onclick = () => updateTask('retry', '已排入重試；空間不足時會等候。');
+          retry.onclick = () => updateStaging({action:'retry', task_id:item.task_id}, () => '已排入重試；空間不足時會等候。');
           row.append(label);
           if (!item.waiting) row.append(retry);
           row.append(clear);

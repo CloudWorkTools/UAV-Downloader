@@ -8,6 +8,12 @@ function element() {
     append(...items) { this.children.push(...items); },
     replaceChildren() { this.children = []; },
     focus() {},
+    showModal() { this.open = true; },
+    close(value = this.returnValue) {
+      this.open = false;
+      this.returnValue = value;
+      return this.onclose();
+    },
     toggleAttribute() {},
     classList: {add() {}, remove() {}, replace() {}},
   };
@@ -70,7 +76,62 @@ async function test() {
   await context.refreshStaging();
   assert.equal(getElementById('staging-capacity').textContent, '預設暫存未啟用');
   assert.match(getElementById('staging-status').textContent, /既有任務仍使用原先的暫存磁碟/);
-  console.log('Live staging capacity, lightweight request and retry recovery: PASS');
+  const result = getElementById('staging-result');
+  result.textContent = '';
+  const disabledStatus = {enabled:false, path:'', waiting_count:0, failed:[]};
+  replies.push(disabledStatus, {...disabledStatus, has_staging_tasks:true});
+  await context.refreshStaging();
+  const panel = getElementById('staging-panel');
+  assert.equal(panel.hidden, true);
+  await context.refreshStaging();
+  assert.equal(panel.hidden, false);
+
+  const dialog = getElementById('staging-force-clear-dialog');
+  const forceButton = getElementById('staging-force-clear');
+  const callsBeforeConfirm = calls.length;
+  context.openStagingForceClear();
+  assert.equal(dialog.open, true);
+  dialog.close('cancel');
+  dialog.returnValue = 'clear';
+  context.openStagingForceClear();
+  dialog.close();
+  assert.equal(calls.length, callsBeforeConfirm);
+
+  let finishClear;
+  replies.push(new Promise(resolve => { finishClear = resolve; }), disabledStatus);
+  context.openStagingForceClear();
+  const clearing = dialog.close('clear');
+  assert.deepEqual(calls.at(-1), {action:'force_clear_staging'});
+  assert.match(result.textContent, /正在強制清除/);
+  assert.equal(forceButton.disabled, true);
+  assert.equal(list.disabled, true);
+  context.openStagingForceClear();
+  assert.equal(dialog.open, false);
+  await retry.onclick();
+  assert.equal(calls.length, callsBeforeConfirm + 1);
+  finishClear({success:true, cleared_count:3, skipped_count:2, failed_count:1});
+  await clearing;
+  assert.deepEqual(calls.at(-1), {action:'staging_status'});
+  assert.match(result.textContent, /清除 3 筆，略過 2 筆，失敗 1 筆。.*可能已刪除部分檔案/);
+  assert.equal(panel.hidden, false);
+  assert.equal(forceButton.disabled, false);
+  assert.equal(list.disabled, false);
+
+  replies.push({success:true, cleared_count:0, skipped_count:0, failed_count:0}, disabledStatus,
+    new Error('暫存清除失敗'));
+  context.openStagingForceClear();
+  await dialog.close('clear');
+  assert.equal(result.textContent, '沒有可清除的本機暫存。');
+  replies.unshift({success:true, cleared_count:1, skipped_count:0, failed_count:0, warning:'無法儲存清除後的任務狀態。'}, disabledStatus);
+  context.openStagingForceClear();
+  await dialog.close('clear');
+  assert.equal(result.textContent, '清除 1 筆，略過 0 筆，失敗 0 筆。 無法儲存清除後的任務狀態。');
+  context.openStagingForceClear();
+  await dialog.close('clear');
+  assert.equal(result.textContent, '暫存清除失敗');
+  assert.equal(forceButton.disabled, false);
+
+  console.log('Live staging capacity, retry recovery and bulk cleanup: PASS');
 }
 
 test().catch(error => { console.error(error); process.exitCode = 1; });

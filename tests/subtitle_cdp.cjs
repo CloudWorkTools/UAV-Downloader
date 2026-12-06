@@ -84,6 +84,15 @@ class Cdp {
     throw new Error(`Browser condition timed out: ${expression}; last=${last}`);
   }
 
+  async waitForStyles(selector, expected) {
+    await this.until(`(() => {
+      const element = document.querySelector(${JSON.stringify(selector)});
+      if (!element) return false;
+      const styles = getComputedStyle(element);
+      return Object.entries(${JSON.stringify(expected)}).every(([name, value]) => styles[name] === value);
+    })()`);
+  }
+
   async selector(testId) {
     const selector = `[data-testid=${JSON.stringify(String(testId))}]`;
     const value = await this.evaluate(`(() => {
