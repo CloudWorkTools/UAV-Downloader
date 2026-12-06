@@ -168,7 +168,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "274dec12ee21d17eaad1210ecba935aa"
+      "md5": "0a5f3a052fb84c2cd013fc4dca32e70b"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -273,9 +273,9 @@
     {
       "path": "uav-web/frontend/task-selection.js",
       "kind": "tree-sitter-module",
-      "md5": "fb476469827270e7acba6f3418886a7a",
+      "md5": "ea6535ea4bab11992a04c220bc356ae8",
       "language": "javascript",
-      "semantic_hash": "cf1b48b6f2ffd9ac401ced5045531761c3649edd70e31f6bcee3523c8466b306"
+      "semantic_hash": "189012d25d0d37cd92689bed3c60d60fff83c135861ff72701a0359743f883a9"
     },
     {
       "path": "uav-web/frontend/nas-settings.js",
@@ -417,8 +417,8 @@
     {
       "path": "uav-web/frontend/duplicates.js",
       "kind": "tree-sitter-module",
-      "md5": "36ca1778fca1f36b8077c6fb3a92c32f",
-      "semantic_hash": "a592a093b5266235b63878e07d85bb10730ff7acc421313c6d3149ed0aee74e0",
+      "md5": "db76c65d87777a0e2144f80333431135",
+      "semantic_hash": "29b87c64d9f6354865f6ae73e64021c71bb7072565222fb6d126a67c9e9cd5e2",
       "language": "javascript"
     }
   ],
