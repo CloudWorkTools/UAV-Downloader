@@ -15,6 +15,7 @@ window.duplicates = (() => {
     el('confirm-submit').disabled = !supported || window.location.protocol !== 'https:';
     password.value = '';
     dialog.showModal();
+    if (title === '確認永久刪除') el('confirm-cancel').focus();
     let busy = false;
     dialog.oncancel = event => { if (busy) event.preventDefault(); };
     form.onsubmit = async event => {
@@ -45,6 +46,16 @@ window.duplicates = (() => {
     };
     el('confirm-cancel').onclick = () => { password.value = ''; dialog.close(); };
     dialog.onclose = () => { ++confirmRevision; password.value = ''; };
+  }
+  async function deleteTask(taskId, onDeleted) {
+    const preview = await request('task-delete/preview', {task_id: taskId});
+    const path = window.formatStoragePath(preview.path);
+    const sidecars = preview.sidecars?.join('、') || '無';
+    const detail = `${path}\n專屬附檔：${sidecars}\n將同時移除下載佇列紀錄。永久刪除後無法還原。`;
+    confirmOperation('確認永久刪除', detail, async session => {
+      await request('task-delete', {task_id: taskId, id: preview.id, token: preview.token, session});
+      onDeleted();
+    }, preview.recycle_supported);
   }
   async function request(path, body) {
     const response = await fetch('/api/duplicates/' + path, body === undefined ? {} : {
@@ -203,5 +214,5 @@ window.duplicates = (() => {
       await status();
     } catch (error) { el('status').textContent = error.message; }
   }
-  return {bind};
+  return {bind, deleteTask};
 })();

@@ -1079,8 +1079,33 @@ class TaskManager:
                 raise ValueError('此任務仍有暫存檔，請先取消並清除檔案後再移除紀錄')
             del self._tasks[task_id]
             if not defer_save:
-                self._save_tasks()
+                try:
+                    self._save_tasks()
+                except OSError:
+                    self._tasks[task_id] = task
+                    raise
             return True
+
+    @contextmanager
+    def completed_smb_output(self, task_id):
+        with self._lock:
+            task = self._tasks.get(task_id)
+            if (not task or task_id in self._active or task.status != 'completed'
+                    or task.subtitles_only or task.force_merged_file):
+                raise ValueError('此任務目前無法完整刪除')
+            settings = task.nas_settings
+            if not settings.get('enabled') or settings.get('mode') != 'smb' or settings.get('_staging_upload'):
+                raise ValueError('完整刪除目前支援直接儲存至 SMB 的下載')
+            filename = task.name + '.mp4'
+            if not task.name or '/' in filename or '\\' in filename or not isinstance(task.files, DownloadFiles):
+                raise ValueError('無法確認此任務的成品')
+            destination = nas.public_destination(settings, filename).casefold()
+            if any(other is not task and other.name and other.status == 'completed'
+                   and other.nas_settings.get('enabled') and other.nas_settings.get('mode') in ('smb', 'upload')
+                   and nas.public_destination(other.nas_settings, other.name + '.mp4').casefold() == destination
+                   for other in self._tasks.values()):
+                raise ValueError('另有任務指向同一成品，無法完整刪除')
+            yield task, filename
 
     def _remove_requested_record(self, task, *, defer_save=False):
         if task.remove_after_cancel and task.status in ('completed', 'skipped', 'cancelled'):
@@ -1696,7 +1721,8 @@ class TaskManager:
                         location = nas.public_destination(base_settings)
                         if direct_smb:
                             self.duplicate_index.record(os.path.join(task.dest, task.name + '.mp4'), task.dest,
-                                                        task.url, location=location, relative_prefix=relative, resolution=task.resolution)
+                                                        task.url, location=location, relative_prefix=relative,
+                                                        resolution=task.resolution, task_id=task.task_id)
                         else:
                             remote_root = nas.smb_destination()
                             with nas.open_smb_storage(settings, remote_root, create_directory=False):

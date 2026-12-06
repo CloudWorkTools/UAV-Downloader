@@ -1847,6 +1847,7 @@
                   <div onclick="if (event.target.closest('button')) this.closest('details').open = false" class="absolute right-0 top-full mt-1 z-20 w-40 p-2 flex flex-col gap-2 bg-[#1a1a22] border border-[#3e3e4e] rounded-lg shadow-xl">
                 ${taskSelection.canAction(t, 'edit') ? `<button onclick="taskSelection.edit('${t.task_id}')" class="h-8 px-2.5 text-xs bg-[#282832] border border-[#3e3e4e] rounded">設定</button>` : ''}
                 ${t.can_force_merge ? `<button onclick="taskSelection.forceMerge(['${t.task_id}'])" class="h-8 px-2.5 text-xs bg-[#282832] border border-[#3e3e4e] rounded">強制合併</button>` : ''}
+                ${t.status === 'completed' && !t.subtitles_only && !t.force_merged_file && t.dest?.startsWith('smb://') ? `<button onclick="deleteCompletedDownload('${t.task_id}')" class="h-8 px-2.5 text-xs bg-rose-600/20 text-rose-200 rounded">完整刪除</button>` : ''}
                 ${[ ['start_now', '立即下載'], ['pause', '暫停'], ['resume', '繼續'], ['retry', t.status === 'cancelled' ? '重新開始' : '重試'], ['remove', '移除紀錄'] ].filter(([action]) => taskSelection.canAction(t, action)).map(([action, label]) => `<button onclick="taskAction('${action}', '${t.task_id}')" title="${action === 'start_now' ? '立即執行此任務，不受同時下載數上限限制' : ''}" ${busyTaskActions.has(t.task_id) ? 'disabled' : ''} class="h-8 px-2.5 text-xs bg-[#282832] border border-[#3e3e4e] rounded disabled:opacity-40">${label}</button>`).join('')}
                 ${t.status === 'completed' && !t.force_merged_file && (t.error?.startsWith('影片已完成，但字幕生成失敗') || ['en', 'zh', 'all'].includes(t.subtitle_mode)) ? `<button onclick="taskAction('retry_subtitles', '${t.task_id}')" ${busyTaskActions.has(t.task_id) ? 'disabled' : ''} class="h-8 px-2.5 text-xs bg-[#282832] border border-[#3e3e4e] rounded disabled:opacity-40">${t.error?.startsWith('影片已完成，但字幕生成失敗') ? '重試字幕' : '重新產生字幕'}</button>` : ''}
                 ${taskSelection.canCancel(t) ?
@@ -1925,6 +1926,24 @@
       } finally {
         removingDuplicates = false;
         button.disabled = latestDownloadTasks.length < 2 && !latestDownloadTasks.some(task => task.status === 'skipped');
+      }
+    }
+
+    async function deleteCompletedDownload(taskId) {
+      const status = document.getElementById('queue-action-status');
+      if (busyTaskActions.has(taskId)) return;
+      busyTaskActions.add(taskId);
+      status.textContent = '正在確認任務成品…';
+      try {
+        await duplicates.deleteTask(taskId, () => {
+          renderTasks(latestDownloadTasks.filter(task => task.task_id !== taskId));
+          status.textContent = '已永久刪除成品並移除紀錄。';
+        });
+        status.textContent = '';
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        busyTaskActions.delete(taskId);
       }
     }
 

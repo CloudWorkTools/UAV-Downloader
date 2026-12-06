@@ -261,7 +261,7 @@ async fn subtitles_handler(
     if !method_allowed {
         return StatusCode::METHOD_NOT_ALLOWED.into_response();
     }
-    if method == Method::POST && matches!(uri.path(), "/api/duplicates/login" | "/api/duplicates/logout" | "/api/duplicates/recycle" | "/api/duplicates/restore" | "/api/duplicates/delete" | "/api/duplicates/purge") {
+    if method == Method::POST && matches!(uri.path(), "/api/duplicates/login" | "/api/duplicates/logout" | "/api/duplicates/recycle" | "/api/duplicates/restore" | "/api/duplicates/delete" | "/api/duplicates/purge" | "/api/duplicates/task-delete") {
         let key = std::env::var("UAV_RECYCLE_HTTPS_PROXY_KEY").ok();
         if !trusted_https(&headers, key.as_deref()) {
             return StatusCode::FORBIDDEN.into_response();
@@ -344,7 +344,8 @@ fn duplicate_method_allowed(path: &str, method: &Method) -> Option<bool> {
         | "/api/duplicates/lookup" | "/api/duplicates/play"
         | "/api/duplicates/recycle/preview" | "/api/duplicates/recycle"
         | "/api/duplicates/restore" | "/api/duplicates/recovery" | "/api/duplicates/probe"
-        | "/api/duplicates/login" | "/api/duplicates/logout" | "/api/duplicates/delete" | "/api/duplicates/purge" => &Method::POST,
+        | "/api/duplicates/login" | "/api/duplicates/logout" | "/api/duplicates/delete" | "/api/duplicates/purge"
+        | "/api/duplicates/task-delete/preview" | "/api/duplicates/task-delete" => &Method::POST,
         _ => return None,
     };
     Some(method == allowed)
