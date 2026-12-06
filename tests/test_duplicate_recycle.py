@@ -248,3 +248,230 @@ def test_smb_restore_retries_when_reserved_name_is_taken(tmp_path, monkeypatch):
             assert stream.read() == b'new'
         with fs.open(restored['path'], 'rb') as stream:
             assert stream.read() == b'original'
+
+
+def test_retention_only_deletes_completed_expired_records(tmp_path, monkeypatch):
+    import json
+    from datetime import datetime, timedelta, timezone
+    from uav_downloader.core.storage import LocalStorage
+    from uav_downloader.daemon import nas
+
+    class DisposableStorage(LocalStorage):
+        remote = True
+        def delete_checked(self, path, expected):
+            if recycle._identity(os.stat(path)) != expected:
+                raise ValueError('changed')
+            os.unlink(path)
+
+    fs = DisposableStorage()
+    monkeypatch.setattr(recycle, 'storage_fs', lambda path: fs)
+    monkeypatch.setattr(nas, '_directory', lambda: tmp_path)
+    root = tmp_path / 'share'
+    root.mkdir()
+    now = datetime(2026, 12, 4, tzinfo=timezone.utc)
+    def record(number, created, complete=True):
+        folder = root / '.uav-trash' / (str(number) * 32)
+        folder.mkdir(parents=True)
+        video = folder / 'video'
+        video.write_bytes(b'example')
+        data = {'id': number, 'location': 'nas', 'relative_path': 'example.mp4',
+                'identity': recycle._identity(video.stat()), 'sidecars': []}
+        if created is not None:
+            data.update(created_at=created.isoformat(), complete=complete, auto_cleanup=True)
+        (folder / 'record.json').write_text(json.dumps(data))
+        return video
+    old = record(1, now - timedelta(days=7))
+    partial = record(2, now - timedelta(days=8), False)
+    legacy = record(3, None)
+    young = record(4, now - timedelta(days=7) + timedelta(seconds=1))
+    (tmp_path / 'recycle-retention.json').write_text('{"mode":"manual"}')
+    assert not recycle.delete_recycled(str(root), '1' * 32, location='nas', expired_only=True, now=now)
+    assert old.exists()
+    (tmp_path / 'recycle-retention.json').write_text('{"mode":"7"}')
+    assert recycle.delete_recycled(str(root), '1' * 32, location='nas', expired_only=True, now=now)
+    for number, file in ((2, partial), (3, legacy), (4, young)):
+        assert not recycle.delete_recycled(str(root), str(number) * 32, location='nas', expired_only=True, now=now)
+        assert file.exists()
+    assert not old.exists()
+
+
+def test_smb_delete_checks_identity_and_readonly_acl(tmp_path):
+    host = os.environ.get('UAV_TEST_SMB_HOST')
+    if not host:
+        pytest.skip('requires disposable SMB test server')
+    from uav_downloader.daemon import nas
+    settings = {'host': host, 'share': 'check', 'directory': '',
+                'username': 'smbtest', 'password': 'smb-ci-only'}
+    root = nas.smb_destination()
+    with nas.open_smb_storage(settings, root) as writable:
+        path = os.path.join(root, 'ABP-996.mp4')
+        with writable.open(path, 'wb') as output:
+            output.write(b'original')
+        expected = recycle._identity(writable.stat(path))
+        other_root = nas.smb_destination()
+        readonly = dict(settings, share='read', username='smbreadonly', password='test-only-password')
+        with nas.open_smb_storage(readonly, other_root) as limited:
+            limited_path = os.path.join(other_root, 'ABP-996.mp4')
+            assert limited.listdir(other_root)
+            with pytest.raises(OSError):
+                limited.delete_checked(limited_path, recycle._identity(limited.stat(limited_path)))
+            assert limited.exists(limited_path)
+        writable.publish(path, path + '.old')
+        with writable.open(path, 'wb') as output:
+            output.write(b'replaced')
+        with pytest.raises(ValueError):
+            writable.delete_checked(path, expected)
+        writable.delete_checked(path, recycle._identity(writable.stat(path)))
+        assert not writable.exists(path)
+
+
+def test_direct_delete_failure_never_enables_automatic_cleanup(tmp_path, monkeypatch):
+    host = os.environ.get('UAV_TEST_SMB_HOST')
+    if not host:
+        pytest.skip('requires disposable SMB test server')
+    from datetime import datetime, timedelta, timezone
+    from uav_downloader.daemon import nas
+    monkeypatch.setattr(nas, '_directory', lambda: tmp_path)
+    settings = {'host': host, 'share': 'check', 'directory': '',
+                'username': 'smbtest', 'password': 'smb-ci-only'}
+    root = nas.smb_destination()
+    with nas.open_smb_storage(settings, root) as fs:
+        path = os.path.join(root, 'ABP-997.mp4')
+        subtitle = os.path.join(root, 'ABP-997.zh.srt')
+        for name in (path, subtitle):
+            with fs.open(name, 'wb') as output:
+                output.write(b'disposable')
+        index = DuplicateIndex(tmp_path / 'index.sqlite')
+        index.record(path, root, location='test')
+        row = index.lookup('ABP-997')[0]
+        token = recycle.preview(index, row['id'], root, location='test')['token']
+        delete = fs.delete_checked
+        def fail_sidecar(target, identity):
+            if os.path.basename(target).startswith('sidecar-'):
+                raise OSError('synthetic failure')
+            return delete(target, identity)
+        monkeypatch.setattr(fs, 'delete_checked', fail_sidecar)
+        with pytest.raises(ValueError, match='永久刪除未完成'):
+            recycle.delete_copy(index, row['id'], token, root, location='test')
+        monkeypatch.setattr(fs, 'delete_checked', delete)
+        record = next(item for item in recycle.recovery_records(root, location='test')
+                      if item['relative_path'] == 'ABP-997.mp4')
+        future = datetime.now(timezone.utc) + timedelta(days=8)
+        assert not recycle.delete_recycled(root, record['operation_id'], location='test', expired_only=True, now=future)
+        assert recycle.recovery_records(root, location='test')
+
+
+def test_expired_cleanup_waits_for_active_media_work(tmp_path, monkeypatch):
+    from uav_downloader.core.storage import LocalStorage
+    class DisposableStorage(LocalStorage):
+        remote = True
+    monkeypatch.setattr(recycle, 'storage_fs', lambda path: DisposableStorage())
+    entered, leave = threading.Event(), threading.Event()
+    @recycle.media_use
+    def active():
+        entered.set()
+        leave.wait()
+    thread = threading.Thread(target=active)
+    thread.start()
+    try:
+        assert entered.wait(2)
+        with pytest.raises(ValueError, match='使用中'):
+            recycle.delete_recycled(str(tmp_path), 'a' * 32, location='nas', expired_only=True)
+    finally:
+        leave.set()
+        thread.join()
+
+
+def test_smb_expired_complete_record_is_removed(tmp_path, monkeypatch):
+    host = os.environ.get('UAV_TEST_SMB_HOST')
+    if not host:
+        pytest.skip('requires disposable SMB test server')
+    import json
+    from datetime import datetime, timedelta, timezone
+    from uav_downloader.daemon import nas
+    monkeypatch.setattr(nas, '_directory', lambda: tmp_path)
+    settings = {'host': host, 'share': 'check', 'directory': '',
+                'username': 'smbtest', 'password': 'smb-ci-only'}
+    root = nas.smb_destination()
+    with nas.open_smb_storage(settings, root) as fs:
+        path = os.path.join(root, 'ABP-999.mp4')
+        with fs.open(path, 'wb') as stream:
+            stream.write(b'disposable')
+        index = DuplicateIndex(tmp_path / 'index.sqlite')
+        index.record(path, root, location='test')
+        row = index.lookup('ABP-999')[0]
+        view = recycle.preview(index, row['id'], root, location='test')
+        operation = recycle.recycle(index, row['id'], view['token'], root, location='test')['operation_id']
+        folder = os.path.join(root, '.uav-trash', operation)
+        record_path = os.path.join(folder, 'record.json')
+        with fs.open(record_path, 'r', encoding='utf-8') as stream:
+            record = json.load(stream)
+        record['created_at'] = (datetime.now(timezone.utc) - timedelta(days=8)).isoformat()
+        with fs.open(record_path, 'w', encoding='utf-8') as stream:
+            json.dump(record, stream)
+        assert recycle.delete_recycled(root, operation, location='test', expired_only=True)
+        assert not fs.exists(os.path.join(folder, 'video'))
+
+
+def test_invalid_retention_preserves_recovery_list(tmp_path, monkeypatch):
+    import json
+    from datetime import datetime, timezone
+    from uav_downloader.core.storage import LocalStorage
+    from uav_downloader.daemon import nas
+    class DisposableStorage(LocalStorage):
+        remote = True
+    monkeypatch.setattr(recycle, 'storage_fs', lambda path: DisposableStorage())
+    monkeypatch.setattr(nas, '_directory', lambda: tmp_path)
+    root = tmp_path / 'share'
+    folder = root / '.uav-trash' / ('a' * 32)
+    folder.mkdir(parents=True)
+    video = folder / 'video'
+    video.write_bytes(b'video')
+    record = {'id': 1, 'location': 'nas', 'relative_path': 'test.mp4',
+              'identity': recycle._identity(video.stat()), 'sidecars': [],
+              'created_at': datetime.now(timezone.utc).isoformat(), 'complete': True, 'auto_cleanup': True}
+    (folder / 'record.json').write_text(json.dumps(record))
+    (tmp_path / 'recycle-retention.json').write_text('{broken')
+    records = recycle.recovery_records(str(root), location='nas')
+    assert len(records) == 1 and records[0]['retention_unknown'] and records[0]['expires_at'] is None
+    with pytest.raises(ValueError):
+        recycle.delete_recycled(str(root), 'a' * 32, location='nas', expired_only=True)
+    assert video.exists()
+
+
+def test_partial_restore_disables_later_auto_cleanup(tmp_path, monkeypatch):
+    host = os.environ.get('UAV_TEST_SMB_HOST')
+    if not host:
+        pytest.skip('requires disposable SMB test server')
+    import json
+    from datetime import datetime, timedelta, timezone
+    from uav_downloader.daemon import nas
+    monkeypatch.setattr(nas, '_directory', lambda: tmp_path)
+    settings = {'host': host, 'share': 'check', 'directory': '', 'username': 'smbtest', 'password': 'smb-ci-only'}
+    root = nas.smb_destination()
+    with nas.open_smb_storage(settings, root) as fs:
+        path = os.path.join(root, 'ABP-994.mp4')
+        for name in (path, os.path.join(root, 'ABP-994.zh.srt')):
+            with fs.open(name, 'wb') as stream:
+                stream.write(b'disposable')
+        index = DuplicateIndex(tmp_path / 'index.sqlite')
+        index.record(path, root, location='test')
+        row = index.lookup('ABP-994')[0]
+        view = recycle.preview(index, row['id'], root, location='test')
+        operation = recycle.recycle(index, row['id'], view['token'], root, location='test')['operation_id']
+        folder = os.path.join(root, '.uav-trash', operation)
+        rename = fs.rename_checked
+        def fail_sidecar(source, target, expected):
+            if os.path.basename(source).startswith('sidecar-'):
+                raise OSError('synthetic')
+            return rename(source, target, expected)
+        monkeypatch.setattr(fs, 'rename_checked', fail_sidecar)
+        with pytest.raises(OSError):
+            recycle.restore(index, operation, root, location='test')
+        monkeypatch.setattr(fs, 'rename_checked', rename)
+        with fs.open(os.path.join(folder, 'record.json'), 'r', encoding='utf-8') as stream:
+            assert json.load(stream)['auto_cleanup'] is False
+        assert not recycle.delete_recycled(root, operation, location='test', expired_only=True,
+                                           now=datetime.now(timezone.utc) + timedelta(days=8))
+        assert fs.exists(os.path.join(folder, 'sidecar-0'))
+        recycle.restore(index, operation, root, location='test')

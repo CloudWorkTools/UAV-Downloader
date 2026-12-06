@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import json
 import re
 import os
@@ -242,6 +243,13 @@ class DaemonRequestHandler(BaseHTTPRequestHandler):
         path = parsed.path.rstrip("/") or "/"
 
         if path.startswith('/api/duplicates/'):
+            sensitive = path in ('/api/duplicates/login', '/api/duplicates/logout',
+                                 '/api/duplicates/recycle', '/api/duplicates/restore',
+                                 '/api/duplicates/delete', '/api/duplicates/purge')
+            if sensitive and (not self.auth_token or len(self.auth_token) < 32
+                              or self.headers.get('Origin')
+                              or not ipaddress.ip_address(self.client_address[0]).is_loopback):
+                return self._send_error('NAS 操作需要受保護的本機連線', 403)
             try:
                 body = self._read_subtitle_json_body()
             except SubtitleHttpError as exc:
@@ -559,6 +567,7 @@ class DaemonServer:
         self.server.subtitle_file_manager = self.subtitle_file_manager
         self.server.subtitle_task_manager = self.subtitle_task_manager
         self.task_manager.start_dispatcher()
+        self.server.duplicate_service.start_cleanup()
         self.thread = threading.Thread(
             target=self.server.serve_forever, daemon=True, name="uav-daemon-http"
         )
@@ -570,6 +579,7 @@ class DaemonServer:
         self.task_manager.stop_dispatcher()
         self.subtitle_task_manager.stop_dispatcher()
         if self.server:
+            self.server.duplicate_service.stop_cleanup()
             self.server.shutdown()
             self.server.server_close()
         if self.thread:
