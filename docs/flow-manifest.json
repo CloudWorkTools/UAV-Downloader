@@ -168,7 +168,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "11a35c56e89100edf13666ffc1783502"
+      "md5": "4eb4ecfcfa4faa3baa5fceeeec4ffcb0"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -301,7 +301,7 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "6f1709b59c99395c63edcbdbc21d71db"
+      "md5": "5ccf04459f361316cd4bef5076d06e7b"
     },
     {
       "path": "uav-web/frontend/appearance.js",
