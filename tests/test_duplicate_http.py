@@ -138,6 +138,19 @@ def test_lookup_keeps_existing_index_and_history_unchanged(tmp_path, monkeypatch
     assert (video.read_bytes(), (tmp_path / 'db.sqlite').read_bytes(), history_path.read_bytes()) == before
 
 
+def test_lookup_without_copies_survives_missing_direct_mount(tmp_path, monkeypatch):
+    from uav_downloader.daemon import nas
+
+    service = DuplicateService(DuplicateIndex(tmp_path / 'db.sqlite'), None)
+    monkeypatch.setattr(nas, 'load_settings', lambda: {
+        'enabled': True, 'mode': 'direct', 'direct_path': str(tmp_path / 'missing'),
+    })
+    url = 'https://example.invalid/ABP-123'
+    result = service.route('POST', '/api/duplicates/lookup', {'urls': [url]})
+    assert result['matches'][url]['matches'] == []
+    assert result['matches'][url]['skip'] is False
+
+
 def test_login_uses_configured_share_and_expires_on_change(tmp_path, monkeypatch):
     import pytest
     from contextlib import contextmanager

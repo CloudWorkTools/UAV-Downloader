@@ -267,7 +267,10 @@ class DuplicateService:
             if not isinstance(urls, list) or len(urls) > 500 or any(not isinstance(url, str) or len(url) > 4096 for url in urls):
                 raise ValueError('影片網址無效')
             history = get_history_manager()
-            root_ids = {root['label']: root['id'] for root in self.roots()}
+            try:
+                root_ids = {root['label']: root['id'] for root in self.roots()}
+            except (OSError, ValueError):
+                root_ids = {}
             results = {}
             for url in urls:
                 result = self.index.classify(url, config.get_resolution_pref(), self.open_location)
