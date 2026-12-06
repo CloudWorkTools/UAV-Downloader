@@ -3562,6 +3562,48 @@
       "reviewer": "獨立審查代理 release_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/da988432db835ee2e11411cc81b81acc701de261b2f4f542dd321d95e0c8877b.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "c1935b793eed1fed80314f41a543e80a04248895a40dbf176efd2260531b40ab",
+      "reviewer": "Codex independent flow reviewer",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/c1935b793eed1fed80314f41a543e80a04248895a40dbf176efd2260531b40ab.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "67ac8e88f34e28326175fa6af86c2070704286287f050c4d7a8669e83ad857a9",
+      "reviewer": "Codex independent flow reviewer",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/67ac8e88f34e28326175fa6af86c2070704286287f050c4d7a8669e83ad857a9.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "466458ec347d38cb45a5bd99c74e71bbed991abfeded8992dcb5a6c3db8d708b",
+      "reviewer": "Codex independent flow reviewer",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/466458ec347d38cb45a5bd99c74e71bbed991abfeded8992dcb5a6c3db8d708b.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "074f5a3a80515db5f4af73735b1b982cd05dcca8c93c2f76ff9261e80a5a28bb",
+      "reviewer": "Codex independent flow reviewer",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/074f5a3a80515db5f4af73735b1b982cd05dcca8c93c2f76ff9261e80a5a28bb.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "593bf49247c16041a32d53984bfa9713b5a597b30e60b978736b010c914a6472",
+      "reviewer": "Codex independent flow reviewer",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/593bf49247c16041a32d53984bfa9713b5a597b30e60b978736b010c914a6472.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "e3368c714c8a86b5957b46401c3de9e109d9dd0205d9a3734a0013c6a2039392",
+      "reviewer": "Codex independent flow reviewer",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/e3368c714c8a86b5957b46401c3de9e109d9dd0205d9a3734a0013c6a2039392.json"
     }
   ],
   "policy_inputs": [
