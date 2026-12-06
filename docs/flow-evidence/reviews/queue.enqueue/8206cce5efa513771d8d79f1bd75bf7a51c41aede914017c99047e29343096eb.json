@@ -1,0 +1,46 @@
+{
+  "candidate": "38acbdd14db3c9ff8a7fef3f0a3e4951af7f101e",
+  "base": "13ee18039bdc1e4ed35bd90aec0a723c1eec7f01",
+  "reviewer": "\u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow_review",
+  "newly_read_paths": [
+    "docs/agents/flow-docs-sync.md",
+    "docs/agents/review-efficiency.md",
+    ".github/workflows/web-check.yml",
+    "CONTRIBUTING.md",
+    "Dockerfile.web-tests",
+    "docs/agents/deployment-safety.md",
+    "docs/flow-manifest.json",
+    "scripts/check_web_container.sh",
+    "scripts/deploy_remote.py",
+    "scripts/deploy_web.py",
+    "tests/test_deploy_remote.py",
+    "tests/test_web_checks.py",
+    "tools/web-ci/check_mobile_actions.cjs",
+    "/tmp/uav-release-visual.zkqbxN/mobile-batch.png",
+    "/tmp/uav-release-visual.zkqbxN/desktop-selection.png",
+    "/tmp/uav-release-visual.zkqbxN/candidate.txt",
+    "/tmp/uav-release-visual.zkqbxN/screenshots.sha256"
+  ],
+  "reused_evidence": [
+    "\u4e03\u500b\u529f\u80fd\u6cbf\u7528\u57fa\u6e96 manifest \u767b\u8a18\u7684\u529f\u80fd\u8a9e\u7fa9\u5be9\u67e5\uff0cimpact \u78ba\u8a8d\u529f\u80fd\u4f86\u6e90 AST \u672a\u8b8a\uff0c\u91cd\u65b0\u6838\u5c0d\u5171\u7528\u653f\u7b56\u53ca\u65b0\u6307\u7d0b\u3002",
+    "\u6cbf\u7528\u524d\u4e00\u8f2a\u5c0d Docker \u539f\u7d81\u5b9a\u3001Flow CI \u540c\u5009\u8207 fork \u5206\u6d41\uff0c\u4ee5\u53ca\u700f\u89bd\u5668\u5408\u6210\u8cc7\u6599\u8207\u552f\u8b80\u64cd\u4f5c\u7684\u5be9\u67e5\u3002",
+    "\u63a1\u7528\u6e96\u5099\u7aef\u4ea4\u63a5\u7684 149 \u9805\u90e8\u7f72\u3001Web \u8207\u7522\u7269\u6e2c\u8a66\u53ca\u6b63\u5f0f\u6a5f HTTPS \u4ee3\u7406\u552f\u8b80\u9a57\u8b49\u7d50\u679c\u3002",
+    "\u8907\u5be9\u78ba\u8a8d\u5ba2\u6236\u7aef HTTPS \u7684\u78ba\u8a8d\u3001\u5931\u6557\u53ca EOF \u90fd\u7d93\u904e\u9060\u7aef\u90e8\u7f72\u9396\u5167\u7684\u56de\u6efe\u5340\u6bb5\uff0c\u624d\u4ee5\u5019\u9078\u6216\u820a\u5bb9\u5668\u5be6\u969b\u4f7f\u7528\u7684\u7db2\u5740\u6062\u5fa9\u4f47\u5217\u3002",
+    "\u7368\u7acb\u958b\u555f\u624b\u6a5f\u8207\u684c\u9762\u5169\u5716\uff0c\u5019\u9078\u8b58\u5225\u8207\u5169\u500b\u6a94\u6848\u96dc\u6e4a\u543b\u5408\uff0c\u7e41\u4e2d\u6a19\u984c\u3001\u9078\u9805\u8207\u64cd\u4f5c\u53ef\u8fa8\u8b80\u3002"
+  ],
+  "additional_reads": [
+    {
+      "path": "scripts/deploy_queue.py",
+      "reason": "\u6838\u5c0d\u90e8\u7f72\u5931\u6557\u5f8c\u4f7f\u7528\u820a\u7d81\u5b9a\u6062\u5fa9\u4f47\u5217\uff0c\u4ee5\u53ca\u65e5\u8a8c\u6e05\u9664\u689d\u4ef6\u3002"
+    },
+    {
+      "path": "src/uav_downloader/daemon/duplicate_http.py",
+      "reason": "\u78ba\u8a8d\u7a7a\u8cc7\u6599\u4e0d\u6703\u9032\u884c\u5be6\u969b NAS \u767b\u5165\u6216\u5efa\u7acb\u6703\u8a71\u3002"
+    }
+  ],
+  "token_usage": "unavailable",
+  "feature": "queue.enqueue",
+  "fingerprint": "8206cce5efa513771d8d79f1bd75bf7a51c41aede914017c99047e29343096eb",
+  "verdict": "pass",
+  "findings": []
+}

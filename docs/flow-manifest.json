@@ -3440,6 +3440,55 @@
       "reviewer": "claude-opus-high",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/9e60144bda3b64e26f90a20b2b3935774ef94672ec6489d5c279d138259ebc34.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "6fc210624c65c7457b63e8a1cb7c212c858bdf0784af5f52bc930da35d7e3326",
+      "reviewer": "獨立審查代理 release_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/6fc210624c65c7457b63e8a1cb7c212c858bdf0784af5f52bc930da35d7e3326.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "8f0d2735ae653b518c1a589ad0b11520bc92fada7c48739771f248406f465cf9",
+      "reviewer": "獨立審查代理 release_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/8f0d2735ae653b518c1a589ad0b11520bc92fada7c48739771f248406f465cf9.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "8206cce5efa513771d8d79f1bd75bf7a51c41aede914017c99047e29343096eb",
+      "reviewer": "獨立審查代理 release_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/8206cce5efa513771d8d79f1bd75bf7a51c41aede914017c99047e29343096eb.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "7d07419158167ad0b047f377efe530832cb6b0ff5c8119e82553c765400c8e0d",
+      "reviewer": "獨立審查代理 release_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/7d07419158167ad0b047f377efe530832cb6b0ff5c8119e82553c765400c8e0d.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "d43510bc75688989b026bc85d7e7083d93e21b33092537764f255628c643dde8",
+      "reviewer": "獨立審查代理 release_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/d43510bc75688989b026bc85d7e7083d93e21b33092537764f255628c643dde8.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "e2c64fe87fda0d2f3d0ac0bd377bcff25eec101619abdf7b2f762863e5a4a39f",
+      "reviewer": "獨立審查代理 release_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/e2c64fe87fda0d2f3d0ac0bd377bcff25eec101619abdf7b2f762863e5a4a39f.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "0b7dd047b73a21ec33477f9c2886e6e4a8b4b50ad1e1c8e94ed946fb03175292",
+      "reviewer": "獨立審查代理 release_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/0b7dd047b73a21ec33477f9c2886e6e4a8b4b50ad1e1c8e94ed946fb03175292.json"
     }
   ],
   "policy_inputs": [
