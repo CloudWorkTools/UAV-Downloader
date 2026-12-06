@@ -6,7 +6,15 @@ window.duplicates = (() => {
     sessionExpiry = 0;
     el('logout').hidden = true;
   }
-  function confirmOperation(title, detail, action, supported = true, unavailable = '此儲存位置目前不支援安全回收。') {
+  function showConfirmationDetail(detail) {
+    const content = el('confirm-detail');
+    content.textContent = detail;
+    content.scrollTop = 0;
+    const hint = el('confirm-scroll-hint');
+    hint.hidden = content.scrollHeight <= content.clientHeight;
+    hint.textContent = hint.hidden ? '' : '向下捲動查看其餘項目';
+  }
+  function confirmOperation(title, detail, action, supported = true, unavailable = '此儲存位置目前不支援安全回收。', onClose) {
     const revision = ++confirmRevision;
     const dialog = el('confirm'), form = dialog.querySelector('form');
     const isCurrent = () => dialog.open && revision === confirmRevision;
@@ -20,8 +28,6 @@ window.duplicates = (() => {
     el('confirm-submit').textContent = title === '確認回收' ? '回收' : title === '確認還原' ? '還原' : '永久刪除';
     el('confirm-submit').classList.toggle('bg-red-700', title === '確認永久刪除');
     el('confirm-submit').classList.toggle('bg-brand-600', title !== '確認永久刪除');
-    el('confirm-detail').textContent = detail;
-    el('confirm-detail').scrollTop = 0;
     el('confirm-error').textContent = !supported ? unavailable : window.location.protocol !== 'https:' ? '請透過受信任的 HTTPS 連線登入 NAS。' : '';
     el('confirm-submit').disabled = !supported || window.location.protocol !== 'https:';
     password.value = '';
@@ -29,12 +35,14 @@ window.duplicates = (() => {
       dialog.showModal();
       if (title === '確認永久刪除') el('confirm-cancel').focus();
     }
+    showConfirmationDetail(detail);
     let busy = false;
     const close = () => {
       if (!isCurrent() || busy) return;
       ++confirmRevision;
       password.value = '';
       dialog.close();
+      onClose?.();
     };
     dialog.oncancel = event => { event.preventDefault(); close(); };
     dialog.onclose = () => {
@@ -64,8 +72,7 @@ window.duplicates = (() => {
         busy = false;
         if (result) {
           el('confirm-title').textContent = '完整刪除結果';
-          el('confirm-detail').textContent = result;
-          el('confirm-detail').scrollTop = 0;
+          showConfirmationDetail(result);
           el('confirm-error').textContent = '';
           fields.hidden = true;
           el('confirm-submit').hidden = true;
@@ -95,6 +102,8 @@ window.duplicates = (() => {
     return isCurrent;
   }
   async function deleteTasks(tasks, report) {
+    if (el('confirm').open) return;
+    const trigger = document.activeElement;
     const isCurrent = confirmOperation('確認永久刪除', '', null, false, '正在確認任務成品…');
     const approved = [];
     const rejected = [];
@@ -160,7 +169,11 @@ window.duplicates = (() => {
       const refreshMessage = await report({deleted, refresh: !!unknown});
       if (deleted.length) void refreshGroups();
       return message + refreshMessage;
-    }, !!approved.length, '目前沒有可完整刪除的項目。');
+    }, !!approved.length, '目前沒有可完整刪除的項目。', () => {
+      if (trigger && (trigger.disabled || !trigger.isConnected)) {
+        document.getElementById('queue-title').focus({preventScroll: true});
+      }
+    });
   }
   async function request(path, body) {
     const response = await fetch('/api/duplicates/' + path, body === undefined ? {} : {
@@ -182,6 +195,11 @@ window.duplicates = (() => {
       try { await action(); } catch (error) { el('status').textContent = error.message; }
     });
     return item;
+  }
+  async function previewCopy(id) {
+    const revision = confirmRevision;
+    const preview = await request('recycle/preview', {id});
+    if (!el('confirm').open && revision === confirmRevision) return preview;
   }
   async function refreshGroups() {
     try { await groups(); }
@@ -227,14 +245,16 @@ window.duplicates = (() => {
           el('player-status').textContent = '瀏覽器若無法播放，可複製路徑至慣用播放器。';
           await player.play();
         }), button('複製路徑', () => navigator.clipboard.writeText(window.formatStoragePath(file.path))), button('回收這份', async () => {
-          const preview = await request('recycle/preview', {id: file.id});
+          const preview = await previewCopy(file.id);
+          if (!preview) return;
           const warning = preview.other_copies == null ? '其他副本數無法確認。' : preview.other_copies ? `至少 ${preview.other_copies} 份其他副本已確認。` : '未確認到其他副本，這可能是最後一份。';
           const sidecars = preview.sidecars.length ? `專屬附檔：${preview.sidecars.join('、')}。` : '沒有找到專屬附檔。';
           confirmOperation('確認回收', `${window.formatStoragePath(preview.path)}\n${warning}\n${sidecars}`, async session => {
             await request('recycle', {id: file.id, token: preview.token, session});
           }, preview.recycle_supported);
         }), button('永久刪除', async () => {
-          const preview = await request('recycle/preview', {id: file.id});
+          const preview = await previewCopy(file.id);
+          if (!preview) return;
           const warning = preview.other_copies == null ? '其他副本數無法確認。' : preview.other_copies ? `至少 ${preview.other_copies} 份其他副本已確認。` : '未確認到其他副本，這可能是最後一份。';
           const sidecars = preview.sidecars.length ? `專屬附檔：${preview.sidecars.join('、')}。` : '沒有找到專屬附檔。';
           confirmOperation('確認永久刪除', `${window.formatStoragePath(preview.path)}\n${warning}\n${sidecars}\n永久刪除後無法還原。`, async session => {

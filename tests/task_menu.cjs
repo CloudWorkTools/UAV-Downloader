@@ -14,7 +14,8 @@ try {
     fs.readFileSync('uav-web/frontend/download-batch.js', 'utf8') +
     fs.readFileSync('uav-web/frontend/video-selection.js', 'utf8') +
     fs.readFileSync('uav-web/frontend/task-selection.js', 'utf8') +
-    fs.readFileSync('uav-web/frontend/queue-summary.js', 'utf8') + script + `
+    fs.readFileSync('uav-web/frontend/queue-summary.js', 'utf8') +
+    fs.readFileSync('uav-web/frontend/duplicates.js', 'utf8') + script + `
     const check = (condition, message) => { if (!condition) throw new Error(message); };
     (async () => {
       const task = {task_id:'menu-test', status:'downloading', name:'Test video', progress:10, total_segments:100};
@@ -52,6 +53,29 @@ try {
       check(!document.querySelector('input[data-task-id=finished]'), 'The new filter must apply synchronously');
       document.querySelector('#queue-summary-filter button').click();
       check(!deleteSelected.disabled, 'Removing the filter must re-enable the visible selected output');
+      const previewResponses = [];
+      window.fetch = (url, options) => {
+        check(url === '/api/duplicates/task-delete/preview' && JSON.parse(options.body).task_id === 'finished',
+          'The visible selection must preview the completed task');
+        return new Promise(resolve => previewResponses.push(resolve));
+      };
+      const deleteDialog = document.getElementById('duplicate-confirm');
+      deleteSelected.focus();
+      deleteSelected.click();
+      check(deleteDialog.open && previewResponses.length === 1, 'Preview must open its modal while the request is pending');
+      deleteDialog.requestClose();
+      check(!deleteDialog.open && document.activeElement === deleteSelected && !deleteSelected.disabled,
+        'Closing a pending preview must return focus to the available delete trigger');
+      deleteSelected.click();
+      check(deleteDialog.open && previewResponses.length === 2, 'A second preview must open before the first request resolves');
+      previewResponses[1]({ok:false, status:400, json:async () => ({error:'Current preview was rejected'})});
+      await new Promise(resolve => setTimeout(resolve, 0));
+      previewResponses[0]({ok:false, status:400, json:async () => ({error:'Old preview was rejected'})});
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const details = document.getElementById('duplicate-confirm-detail').textContent;
+      check(details.includes('Current preview was rejected') && !details.includes('Old preview was rejected'),
+        'The cancelled preview response must leave the current dialog untouched');
+      deleteDialog.requestClose();
       document.querySelector('#tasks-container details').querySelector('summary').click();
       renderTasks([task]);
       check(deleteSelected.disabled && !taskSelection.has('finished'), 'An acknowledged removal must update selection even with a row menu open');

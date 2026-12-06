@@ -353,18 +353,11 @@ window.createTaskSelection = ({taskAction, onTasks, deleteCompletedDownload}) =>
     selected.clear();
     update();
   }
-  async function deleteSelected() {
+  function deleteSelected() {
     if (busy) return;
     const tasks = [...selected].filter(id => eligible.has(id)).map(id => tasksById.get(id));
     if (!tasks.some(task => task.can_delete_output)) return;
-    busy = true;
-    update();
-    try {
-      await deleteCompletedDownload(tasks);
-    } finally {
-      busy = false;
-      update();
-    }
+    return deleteCompletedDownload(tasks);
   }
   return {clearSelection, deleteSelected, setTasks, canAction, perform, canCancel, has: id => selected.has(id), toggle, toggleAll, selectForceMerged, clearCompleted, cancel, confirmCancel, forceMerge, confirmForceMerge, update, edit, saveEdit, updateEditStorage};
 };
