@@ -19,11 +19,26 @@ try {
     if (window.formatStoragePath('smb://nas/100%folder') !== 'smb://nas/100%folder') throw Error('Malformed escapes must remain visible');
     const dialog = document.getElementById('download-batch-dialog');
     const requests = [];
+    let lookupFails = false;
     let fail = false, lost = false, busy = false, overwriteBusy = false, conflictOnSubmit = false, slow, query = '台北空拍', received;
     window.fetch = async (url, options) => {
       if (url === '/api/duplicates/lookup') {
         const urls = JSON.parse(options.body).urls;
-        return {ok:true,json:async()=>({matches:Object.fromEntries(urls.map(value => [value, value.endsWith('/force') ? {skip:true,matches:[{path:'/videos/ABP-123.mp4'}]} : {skip:false,matches:[]}]))})};
+        if (lookupFails) return {ok:false,json:async()=>({error:'磁碟離線'})};
+        const matches = Object.fromEntries(urls.map(value => {
+          let result = {skip:false, matches:[]};
+          if (value.endsWith('/force') || value.endsWith('/other-resolution')) {
+            result = {skip:value.endsWith('/force'), matches:[{path:encodedPath, confirmed:true, source:value}]};
+          } else if (value.endsWith('/same-code')) {
+            result.matches = [{path:'/videos/ABP-123.mp4', confirmed:true, source:'https://another.example/ABP-123'}];
+          } else if (value.endsWith('/missing-copy')) {
+            result.matches = [{path:'/videos/ABP-123.mp4', confirmed:false, source:value}];
+          } else if (value.endsWith('/history')) {
+            result.history = true;
+          }
+          return [value, result];
+        }));
+        return {ok:true,json:async()=>({matches})};
       }
       check(url === '/api/download/batch', 'Wrong endpoint');
       const body = JSON.parse(options.body);
@@ -38,6 +53,24 @@ try {
     };
     const batch = createDownloadBatch({getQuery:()=>query,onTasks:tasks=>{received=tasks;}});
     (async () => {
+      const statusResult = batch.open(['/other-resolution', '/same-code', '/missing-copy', '/history', '/new'].map(path => 'https://example.com' + path));
+      await tick();
+      const rows = [...field('duplicate-rows').rows];
+      check(rows.map(row => row.cells[2].firstChild.textContent).join() === '已下載,無法確認,無法確認,無法確認,尚未下載',
+        'Download eligibility must not determine the displayed status');
+      check(rows.every(row => row.querySelector('input').checked), 'Only skip rows should be unchecked');
+      const details = rows[0].querySelector('details');
+      check(!details.open && details.textContent.includes('smb://nas/videos/中文 folder'), 'File details must be collapsed and use a readable path');
+      details.querySelector('summary').click();
+      check(details.open && details.querySelectorAll('button').length === 2, 'Expanded details must offer copy and play');
+      check(rows[2].querySelectorAll('button').length === 1, 'An unconfirmed copy must only offer copy');
+      field('cancel').click(); await statusResult;
+      lookupFails = true;
+      const failedLookupResult = batch.open(['https://example.com/new']); await tick();
+      check(field('duplicate-table').hidden && field('submit').disabled && field('lookup-status').textContent.includes('磁碟離線'),
+        'Lookup failure must display the error and block submission');
+      field('cancel').click(); await failedLookupResult;
+      lookupFails = false;
       let forceResult = batch.open(['https://example.com/force']); await tick();
       check(field('duplicates').textContent.includes('預設略過'), 'Duplicate warning missing');
       field('duplicates').querySelector('input').click();

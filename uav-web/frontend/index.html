@@ -112,6 +112,22 @@
     #download-batch-dialog { padding: 0; overflow: hidden; }
     #download-batch-form { display: flex; flex-direction: column; max-height: min(46rem, calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); }
     .batch-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px; }
+    #batch-duplicates { border: 1px solid var(--uav-line); border-radius: 8px; }
+    #batch-lookup-status:not(:empty) { padding: 8px 12px; overflow-wrap: anywhere; }
+    #batch-duplicate-table { width: 100%; table-layout: fixed; }
+    #batch-duplicate-table th, #batch-duplicate-table td { border-bottom: 1px solid var(--uav-line); text-align: left; vertical-align: top; padding: 6px 8px; }
+    #batch-duplicate-table thead { position: sticky; top: 0; background: #1a1a22; }
+    #batch-duplicate-table th { color: var(--uav-muted); }
+    #batch-duplicate-table tr:last-child td { border-bottom: 0; }
+    #batch-duplicate-table th:first-child { width: 3.5rem; text-align: center; }
+    #batch-duplicate-table th:last-child { width: 6rem; }
+    #batch-duplicate-table td { overflow-wrap: anywhere; }
+    #batch-duplicate-table td:first-child { padding: 0; }
+    .batch-choice { display: grid; min-height: 44px; place-items: center; cursor: pointer; }
+    .batch-download-state small { display: block; color: var(--uav-muted); }
+    #batch-duplicate-table details { margin-top: 4px; }
+    #batch-duplicate-table summary { cursor: pointer; color: var(--uav-muted); }
+    #batch-duplicate-table details div { margin: 6px 0; }
     .batch-footer { padding: 12px 20px; border-top: 1px solid var(--uav-line); }
     #batch-status:not(:empty) { max-height: min(18dvh, 6rem); margin-bottom: 8px; overflow-y: auto; overflow-wrap: anywhere; }
 
@@ -917,7 +933,13 @@
           </div>
         </fieldset>
         <p class="text-sm storage-path">本次儲存位置：<output id="batch-destination"></output></p>
-        <section id="batch-duplicates" class="space-y-2 rounded border border-[#3e3e4e] p-3 text-sm" aria-label="下載前查重"><p>正在檢查已有影片…</p></section>
+        <section id="batch-duplicates" class="text-sm" aria-label="下載前查重">
+          <p id="batch-lookup-status" role="status"></p>
+          <table id="batch-duplicate-table" aria-label="影片下載狀態" hidden>
+            <thead><tr><th scope="col">下載</th><th scope="col">影片網址</th><th scope="col">下載狀態</th></tr></thead>
+            <tbody id="batch-duplicate-rows"></tbody>
+          </table>
+        </section>
         <video id="batch-player" controls playsinline preload="metadata" class="max-h-72 w-full rounded bg-black" hidden></video><p id="batch-player-status" role="status" class="text-sm text-amber-300"></p>
         <fieldset id="batch-conflict" hidden class="space-y-3 border border-[#3e3e4e] rounded p-3">
           <legend>同名資料夾已存在</legend>
