@@ -77,7 +77,7 @@ jobs:
   compatibility:
     name: Web / UI compatibility
     needs: flow-docs
-    if: always() && (needs.flow-docs.result == 'success' || needs.flow-docs.result == 'skipped') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on:
       group: shared-runners
       labels: [self-hosted, Linux, X64, shared]
@@ -86,6 +86,16 @@ jobs:
       CI_IMAGE: uav-web-check:${{ github.run_id }}-${{ github.run_attempt }}
       CI_TEST_IMAGE: uav-web-tests:${{ github.run_id }}-${{ github.run_attempt }}
     steps:
+      - name: 要求流程文件檢查通過
+        env:
+          FLOW_RESULT: ${{ needs.flow-docs.result }}
+          DRAFT: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
+        run: |
+          if [[ "$FLOW_RESULT" == success || ( "$DRAFT" == true && "$FLOW_RESULT" == skipped ) ]]; then
+            exit 0
+          fi
+          echo "Flow docs consistency must succeed before Web / UI compatibility"
+          exit 1
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ inputs.candidate_sha || github.sha }}
@@ -127,7 +137,17 @@ jobs:
             --mount "type=bind,source=$PWD,target=/workspace,readonly" \
             --workdir /workspace "$CI_TEST_IMAGE"
       - name: 啟動正式 Web 容器並檢查
-        run: bash scripts/check_web_container.sh "$CI_IMAGE" "$CI_TEST_IMAGE"
+        run: |
+          evidence="$RUNNER_TEMP/web-visual-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -p "$evidence"
+          bash scripts/check_web_container.sh "$CI_IMAGE" "$CI_TEST_IMAGE" "$evidence"
+      - name: 保存隔離瀏覽器測試畫面
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: web-visual-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/web-visual-${{ github.run_id }}-${{ github.run_attempt }}/
+          retention-days: 90
+          if-no-files-found: error
       - name: 正式映像驗證 SMB 批次追加、並行寫入與清理
         run: bash scripts/check_smb_batch_container.sh "$CI_IMAGE"
       - name: 匯出並驗證部署映像
@@ -152,7 +172,9 @@ jobs:
           docker image rm "uav-downloader:$GITHUB_SHA" || true
       - name: 清理本次測試映像
         if: always()
-        run: docker image rm "$CI_TEST_IMAGE" "$CI_IMAGE" || true
+        run: |
+          rm -rf "$RUNNER_TEMP/web-visual-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker image rm "$CI_TEST_IMAGE" "$CI_IMAGE" || true
       - name: 評估摘要
         if: always()
         env:

@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -792,8 +793,10 @@ def test_running_container_image_identity_mismatch_rolls_back(monkeypatch, tmp_p
                           ['docker', 'start', 'uav-downloader']]
 
 
-def test_preflight_observes_without_writing_and_aggregates_unknown_status(monkeypatch, tmp_path, capsys):
+@pytest.mark.parametrize('private_https', [False, True])
+def test_preflight_observes_without_writing_and_aggregates_unknown_status(monkeypatch, tmp_path, capsys, private_https):
     import io
+    import urllib.error
     import urllib.request
     from types import SimpleNamespace
     staging = tmp_path / 'staging'
@@ -801,19 +804,39 @@ def test_preflight_observes_without_writing_and_aggregates_unknown_status(monkey
     (tmp_path / 'config').mkdir()
     (tmp_path / 'config' / 'ui_prefs.json').write_text(json.dumps({'staging_dir': str(staging)}))
     (tmp_path / '.deployment-queue.json').write_text(json.dumps({'resume_ids': ['secret']}))
-    info = [{'Config': {'Image': 'uav-downloader:' + 'a' * 40}, 'Mounts': [
+    info = [{'Config': {'Image': 'uav-downloader:' + 'a' * 40},
+             'HostConfig': {'PortBindings': {'8080/tcp': [{'HostIp': '127.0.0.1', 'HostPort': '8080'}]}},
+             'Mounts': [
         {'Source': str(staging), 'Destination': str(staging), 'RW': True}]}]
     monkeypatch.setattr(deploy.subprocess, 'check_output', lambda args, **kw:
         json.dumps(info) if 'inspect' in args else 'uav-downloader\n')
-    monkeypatch.setattr(urllib.request, 'build_opener', lambda *a: SimpleNamespace(open=lambda *a, **kw:
-        io.BytesIO(b'{"tasks":[{"status":"pending","url":"secret"},{"status":"private"}]}')))
-    monkeypatch.setattr(sys, 'argv', ['preflight', str(tmp_path), '127.0.0.1', '8080', str(staging)])
+    def open_url(request, **kwargs):
+        url = request.full_url if isinstance(request, urllib.request.Request) else request
+        if url.endswith('/api/duplicates/login'):
+            body = json.dumps({'error': '請輸入 NAS 帳號及密碼'}).encode()
+            raise urllib.error.HTTPError(url, 400, '', {}, io.BytesIO(body))
+        response = io.BytesIO(b'{"status":"ok"}' if url.endswith('/api/status')
+                              else b'{"tasks":[{"status":"pending","url":"secret"},{"status":"private"}]}')
+        response.geturl = lambda: url
+        return response
+    monkeypatch.setattr(urllib.request, 'build_opener', lambda *a: SimpleNamespace(open=open_url))
+    argv = ['preflight', str(tmp_path), '127.0.0.1', '8080', str(staging)]
+    if private_https:
+        for name, key in [('recycle-proxy.env', 'UAV_RECYCLE_HTTPS_PROXY_KEY'),
+                          ('recycle-daemon.env', 'UAV_DAEMON_TOKEN')]:
+            path = tmp_path / name
+            path.write_text(key + '=' + 'x' * 32)
+            path.chmod(0o600)
+        argv.append(json.dumps({'https_origin': 'https://app.example.com', 'https_proxy_port': 18081}))
+    monkeypatch.setattr(sys, 'argv', argv)
     before = sorted(str(p.relative_to(tmp_path)) for p in tmp_path.rglob('*'))
     exec(deploy.REMOTE_PREFLIGHT, {})
     result = json.loads(capsys.readouterr().out)
     assert result['queue'] == {'pending': 1, 'unknown': 1}
     assert result['recovery_pending'] == 1 and result['journal'] and result['mount'] == 'mounted' and result['source'] == 'present'
     assert result['available_bytes'] > 0
+    if private_https:
+        assert result['https'] == 'passed'
     assert sorted(str(p.relative_to(tmp_path)) for p in tmp_path.rglob('*')) == before
 
 
@@ -1076,3 +1099,110 @@ def test_proxy_and_daemon_keys_are_loaded_from_separate_private_files(monkeypatc
     exec(deploy.REMOTE_INSTALL, {})
     assert captured == [b'UAV_RECYCLE_HTTPS_PROXY_KEY=' + b'p' * 32 + b'\n',
                         b'UAV_DAEMON_TOKEN=' + b'd' * 32 + b'\n']
+
+
+@pytest.mark.parametrize('case', ['success', 'broken_proxy', 'missing_daemon', 'client_disconnect'])
+def test_https_migration_restores_queue_at_the_serving_address(monkeypatch, tmp_path, case):
+    import io
+    from types import SimpleNamespace
+    import urllib.error
+    import urllib.request
+
+    for name, key in [('recycle-proxy.env', 'UAV_RECYCLE_HTTPS_PROXY_KEY'),
+                      ('recycle-daemon.env', 'UAV_DAEMON_TOKEN')]:
+        if case == 'missing_daemon' and name == 'recycle-daemon.env':
+            continue
+        path = tmp_path / name
+        path.write_text(key + '=' + 'm' * 32)
+        path.chmod(0o600)
+    docker_calls, urls = [], []
+    old_address = 'http://192.0.2.10:8080'
+    new_address = 'http://127.0.0.1:8080'
+    origin = 'https://app.example.com'
+    storage = {'nas': 'passed'}
+
+    def output(args, **kwargs):
+        if args[:3] == ['docker', 'ps', '-a']:
+            return 'uav-downloader\n'
+        if args[:3] == ['docker', 'image', 'inspect']:
+            return 'sha256:test'
+        if '--format' in args:
+            return 'app:old'
+        return json.dumps([{'HostConfig': {'PortBindings': {
+            '8080/tcp': [{'HostIp': '192.0.2.10', 'HostPort': '8080'}]}}}])
+
+    def open_url(request, **kwargs):
+        url = request.full_url if isinstance(request, urllib.request.Request) else request
+        urls.append(url)
+        if url.endswith('/api/duplicates/login'):
+            assert request.get_header('Origin') == origin
+            assert request.get_header('Host') == 'app.example.com'
+            status = 403 if case == 'broken_proxy' else 400
+            body = json.dumps({'error': '請輸入 NAS 帳號及密碼'}).encode()
+            raise urllib.error.HTTPError(url, status, '', {}, io.BytesIO(body))
+        body = b'{"tasks":[]}' if url.endswith('/api/download/tasks') else b'{"status":"ok"}'
+        response = io.BytesIO(body)
+        response.geturl = lambda: url
+        return response
+
+    def run(args, **kwargs):
+        docker_calls.append(args)
+        return SimpleNamespace(returncode=0, stdout='STORAGE_RESULT: ' + json.dumps(storage) + '\n')
+
+    monkeypatch.setattr(deploy.subprocess, 'check_output', output)
+    monkeypatch.setattr(deploy.subprocess, 'run', run)
+    monkeypatch.setattr(urllib.request, 'build_opener', lambda *args: SimpleNamespace(open=open_url))
+    options = json.dumps({'https_origin': origin, 'https_proxy_port': 18081})
+    monkeypatch.setattr(sys, 'argv', ['installer', str(tmp_path), 'app:new', '192.0.2.10', '8080',
+                                     '', '1', '', '{}', 'app:old', 'sha256:test', '123', '', options])
+    if case == 'missing_daemon':
+        with pytest.raises(ValueError, match='Missing private HTTPS configuration'):
+            exec(deploy.REMOTE_INSTALL, {})
+        assert not urls and not docker_calls
+        return
+    reader, writer = os.pipe()
+    if case == 'success':
+        os.write(writer, b'pass\n')
+    os.close(writer)
+    with os.fdopen(reader) as client:
+        monkeypatch.setattr(sys, 'stdin', client)
+        if case in ('broken_proxy', 'client_disconnect'):
+            detail = 'Trusted proxy' if case == 'broken_proxy' else 'Client HTTPS verification failed'
+            with pytest.raises(RuntimeError, match=detail):
+                exec(deploy.REMOTE_INSTALL, {})
+        else:
+            exec(deploy.REMOTE_INSTALL, {})
+    if case != 'success':
+        assert docker_calls[-1] == ['docker', 'start', 'uav-downloader']
+    run_call = next(args for args in docker_calls if args[:2] == ['docker', 'run'])
+    assert run_call[run_call.index('-p') + 1] == '127.0.0.1:8080:8080'
+    assert urls[0] == old_address + '/api/download/tasks'
+    assert urls[-1] == (new_address if case == 'success' else old_address) + '/api/download/tasks'
+    assert not (tmp_path / '.deployment-queue.json').exists()
+
+
+@pytest.mark.parametrize('client_ok', [True, False])
+def test_https_client_holds_ssh_open_until_verification(monkeypatch, tmp_path, capsys, client_ok):
+    ssh = tmp_path / 'ssh'
+    ssh.write_text('#!/bin/sh\nexec sh -c "$1"\n')
+    ssh.chmod(0o755)
+    remote = f'''import sys
+print({deploy.CLIENT_HTTPS_CHECK!r}, flush=True)
+if sys.stdin.readline().strip() != 'pass':
+    print('Rollback from client failure')
+    sys.exit(1)
+print('Candidate accepted')
+'''
+    monkeypatch.setattr(deploy, 'REMOTE_INSTALL', remote)
+    def verify(url, origin):
+        assert url == origin == 'https://app.example.com'
+        if not client_ok:
+            raise OSError('TLS unavailable')
+    monkeypatch.setattr(deploy, 'probe_https', verify)
+    if client_ok:
+        deploy.install_private([str(ssh)], [], 'https://app.example.com')
+        assert 'Candidate accepted' in capsys.readouterr().out
+    else:
+        with pytest.raises(RuntimeError, match='Client HTTPS and NAS login validation failed'):
+            deploy.install_private([str(ssh)], [], 'https://app.example.com')
+        assert 'Rollback from client failure' in capsys.readouterr().out

@@ -1,9 +1,26 @@
 """The shared Web check command must fail closed and discover frontend tests."""
 import os
 from pathlib import Path
+import re
 import subprocess
+from textwrap import dedent
 
 import pytest
+
+
+@pytest.mark.parametrize('draft,flow,result', [
+    ('false', 'success', 0), ('true', 'skipped', 0),
+    ('false', 'skipped', 1), ('false', 'failure', 1), ('true', 'cancelled', 1),
+])
+def test_flow_job_cannot_skip_a_merge_candidate(draft, flow, result):
+    workflow = Path(__file__).resolve().parents[1] / '.github/workflows/web-check.yml'
+    script = re.search(r'name: 要求流程文件檢查通過\n.*?run: \|\n(.*?)(?=\n      - )',
+                       workflow.read_text(), re.DOTALL)
+    assert script
+    result_code = subprocess.run(['bash', '-c', dedent(script[1])],
+                                 env={**os.environ, 'FLOW_RESULT': flow, 'DRAFT': draft},
+                                 capture_output=True, text=True)
+    assert result_code.returncode == result
 
 
 @pytest.mark.parametrize('python_status,node_status,expected', [(9, 0, 9), (0, 7, 7), (0, 0, 0)])
