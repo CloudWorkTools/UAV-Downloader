@@ -1102,6 +1102,8 @@ class TaskManager:
     @contextmanager
     def completed_smb_output(self, task_id):
         with self._lock:
+            if self._persistence_stopped or self._state_path is None:
+                raise ValueError('下載佇列目前無法儲存，請稍後重試')
             task = self._tasks.get(task_id)
             if not task or task_id in self._active or not task.can_delete_output(indexed=True):
                 raise ValueError('此任務目前無法完整刪除')

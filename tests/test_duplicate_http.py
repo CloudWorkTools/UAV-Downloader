@@ -244,6 +244,10 @@ def test_task_delete_validates_ownership_and_removes_only_after_smb_delete(tmp_p
         with pytest.raises(PermissionError):
             service.route('POST', delete_route, body)
         body['session'] = service.login({'username': 'smbtest', 'password': 'smb-ci-only'})['session']
+        manager._persistence_stopped = True
+        with pytest.raises(ValueError, match='無法儲存'):
+            service.route('POST', delete_route, body)
+        manager._persistence_stopped = False
         with pytest.raises(ValueError, match='使用中'):
             duplicate_recycle.media_use(service.route)('POST', delete_route, body)
         assert task.task_id in manager._tasks and fs.isfile(path)
