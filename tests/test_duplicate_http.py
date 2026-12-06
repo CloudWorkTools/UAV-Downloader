@@ -214,6 +214,7 @@ def test_task_delete_validates_ownership_and_removes_only_after_smb_delete(tmp_p
                 stream.write(b'disposable')
         task.files.published.append(path)
         task.set_phase('完成')
+        manager._save_tasks()
         location = nas.public_destination(settings)
         manager.duplicate_index.record(path, task.dest, task.url, location=location)
         body = {'task_id': task.task_id}
@@ -232,8 +233,8 @@ def test_task_delete_validates_ownership_and_removes_only_after_smb_delete(tmp_p
         with pytest.raises(PermissionError):
             service.route('POST', delete_route, body)
         body['session'] = service.login({'username': 'smbtest', 'password': 'smb-ci-only'})['session']
-        with duplicate_recycle.media_use(), pytest.raises(ValueError, match='使用中'):
-            service.route('POST', delete_route, body)
+        with pytest.raises(ValueError, match='使用中'):
+            duplicate_recycle.media_use(service.route)('POST', delete_route, body)
         assert task.task_id in manager._tasks and fs.isfile(path)
 
         with fs.open(sidecar, 'ab') as stream:
