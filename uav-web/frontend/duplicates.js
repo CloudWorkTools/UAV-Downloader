@@ -212,7 +212,7 @@ window.duplicates = (() => {
       }
       const failed = errors.length - unknown;
       const message = [
-        `已完整刪除 ${deleted.length} 項、失敗 ${failed} 項、結果未確認 ${unknown} 項、未執行 ${unattempted} 項、預覽略過 ${rejected.length} 項。`,
+        `已永久刪除 ${deleted.length} 項、失敗 ${failed} 項、結果未確認 ${unknown} 項、未執行 ${unattempted} 項、預覽略過 ${rejected.length} 項。`,
         ...errors,
       ].join('\n');
       const refreshMessage = await report({deleted, refresh: !!unknown});

@@ -104,7 +104,7 @@ for (const script of ['duplicates', 'task-selection']) {
   assert.deepEqual(requests.filter(request => request.path.endsWith('/task-delete')).map(request => request.task_id),
     ['first', 'changed', 'interrupted']);
   assert.equal(requests.filter(request => request.path.endsWith('/login')).length, 1);
-  assert.match(detail.textContent, /已完整刪除 1 項、失敗 2 項、結果未確認 0 項、未執行 1 項、預覽略過 2 項/);
+  assert.match(detail.textContent, /已永久刪除 1 項、失敗 2 項、結果未確認 0 項、未執行 1 項、預覽略過 2 項/);
   assert.equal(selection.has('first'), false);
   assert.equal(requests.filter(request => request.path.endsWith('/groups')).length, 1);
   for (const id of ['changed', 'interrupted', 'remaining', 'missing', 'ineligible', 'outside']) {
