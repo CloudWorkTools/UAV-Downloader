@@ -424,6 +424,7 @@ html[data-ui="new"] body { isolation: isolate; }
   background: var(--queue-panel);
   box-shadow: 0 12px 28px #05070b99;
 }
+body:has(#tab-queue:not(.hidden)) #quick-modal { z-index: 60; }
 .queue-dock-count { grid-area: count; min-width: 0; display: grid; font-size: .875rem; line-height: 1.25; }
 #queue-selection-outside { color: var(--queue-muted); font-size: .75rem; }
 .queue-dock-secondary { grid-area: secondary; display: flex; gap: 4px; }

@@ -50,7 +50,15 @@ try {
       document.querySelector('input[data-task-id="menu-test"]').click();
       safeRemoval.click();
       check(document.getElementById('task-remove-running').disabled, 'Record removal must exclude the selected unfinished task');
-      document.getElementById('task-remove-dialog').close();
+      const recordRemovalRequests = [];
+      window.fetch = async (url, options) => {
+        recordRemovalRequests.push(url);
+        if (options) check(JSON.stringify(JSON.parse(options.body)) === JSON.stringify({action:'clear_completed', task_ids:['finished']}),
+          'Record removal must send only selected completed IDs to clear_completed');
+        return {ok:true, json:async () => ({success:true, removed:1, tasks:[task, completed]})};
+      };
+      await taskSelection.confirmCancel({preventDefault() {}});
+      check(recordRemovalRequests.join(',') === '/api/download/action,/api/download/tasks', 'Record removal must keep the existing endpoint contract');
       document.querySelector('input[data-task-id="menu-test"]').click();
       check(!deleteSelected.disabled, 'Visible completed selection should enable complete deletion');
       const filterMenu = document.querySelector('#tasks-container details');

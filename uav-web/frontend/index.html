@@ -587,15 +587,15 @@
         <div class="queue-dock-secondary">
           <button id="queue-selection-mode" class="queue-dock-control" type="button" onclick="taskSelection.clearSelection()">取消選取</button>
           <details id="queue-selected-more" class="relative" onkeydown="if (this.open &amp;&amp; event.key === 'Escape') { event.stopPropagation(); this.open = false; this.querySelector('summary').focus(); }">
-          <summary class="queue-dock-control">更多 <span aria-hidden="true">⋯</span><span class="sr-only">所選操作</span></summary>
-          <div onclick="if (event.target.closest('button')) this.closest('details').open = false" class="queue-menu queue-selected-menu">
-            <button id="pause-tasks-button" hidden onclick="taskSelection.perform('pause')" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">暫停所選</button>
-            <button id="resume-tasks-button" hidden onclick="taskSelection.perform('resume')" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">繼續所選</button>
-            <button id="retry-tasks-button" hidden onclick="taskSelection.perform('retry')" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">重新開始所選</button>
-            <button id="edit-tasks-button" hidden onclick="taskSelection.edit()" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">修改所選設定</button>
-            <button id="force-merge-selected-button" onclick="taskSelection.forceMerge()" hidden disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">強制合併所選</button>
-            <button id="cancel-tasks-button" hidden onclick="taskSelection.cancel()" disabled class="h-11 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">取消／移除所選 (0)</button>
-          </div>
+            <summary class="queue-dock-control">更多 <span aria-hidden="true">⋯</span><span class="sr-only">所選操作</span></summary>
+            <div onclick="if (event.target.closest('button')) this.closest('details').open = false" class="queue-menu queue-selected-menu">
+              <button id="pause-tasks-button" hidden onclick="taskSelection.perform('pause')" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">暫停所選</button>
+              <button id="resume-tasks-button" hidden onclick="taskSelection.perform('resume')" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">繼續所選</button>
+              <button id="retry-tasks-button" hidden onclick="taskSelection.perform('retry')" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">重新開始所選</button>
+              <button id="edit-tasks-button" hidden onclick="taskSelection.edit()" disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">修改所選設定</button>
+              <button id="force-merge-selected-button" onclick="taskSelection.forceMerge()" hidden disabled class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">強制合併所選</button>
+              <button id="cancel-tasks-button" hidden onclick="taskSelection.cancel()" disabled class="h-11 px-3.5 bg-[#282832] border border-[#3e3e4e] text-xs rounded-lg disabled:opacity-40">取消下載／清理 (0)</button>
+            </div>
           </details>
         </div>
         <button id="remove-selected-records-button" class="queue-neutral" type="button" onclick="taskSelection.clearSelectedCompleted()" disabled title="只移除目前清單中所選的已完成紀錄，保留檔案與下載歷史">僅移除紀錄</button>
