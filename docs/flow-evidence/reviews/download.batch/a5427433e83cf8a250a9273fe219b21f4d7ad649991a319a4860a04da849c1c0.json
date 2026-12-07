@@ -1,0 +1,61 @@
+{
+  "candidate": "749a7f7b49c99a387905f31a9b5be5dd203827ba",
+  "base": "41919395d7eca2f44973c059981a8bd0ba0aa5cb",
+  "reviewer": "Codex \u7368\u7acb\u90e8\u7f72\u5be9\u67e5 /root/deploy_image_review",
+  "newly_read_paths": [
+    "GLOSSARY.md",
+    "docs/agents/domain.md",
+    "docs/agents/deployment-safety.md",
+    "docs/agents/flow-docs-sync.md",
+    "docs/agents/review-efficiency.md",
+    "docs/flow-manifest.json",
+    "scripts/deploy_remote.py",
+    "tests/test_deploy_remote.py"
+  ],
+  "reused_evidence": [
+    "docs/flow-evidence/reviews/download.batch/67761daf119abde47055246b1c3f6ac9bf21a52c4390cb0205995cd343952b8c.json",
+    "docs/flow-evidence/reviews/download.execute/b3c212b0ba7f22b63677b89b28c9e0225c06ea6bd0f9a9be24dfb7dbd3169778.json",
+    "docs/flow-evidence/reviews/queue.enqueue/0c2622160ede1a1d231053ead8c20d10962b977310fe438b2f35be747c83a283.json",
+    "docs/flow-evidence/reviews/queue.presentation/6f6b23ae891c28f36f8364a1c0febf114c4fab3e25fcb3b2a19d435b4b6a74c1.json",
+    "docs/flow-evidence/reviews/storage.destination/57ca6cb91c92221c7a50692cb13803b3b8d11a0619e7760e6e3d85d2ea476e75.json",
+    "docs/flow-evidence/reviews/subtitle.library/66cd4190b99033cd1de29db28af21fb0dfdfdd3b2d17cd7daa9b6fa68f0c7140.json",
+    "docs/flow-evidence/reviews/video.duplicates/14d7389ea951b060462d52469ab37b4c4064559965fa9f586337f8c6ab45cd5a.json",
+    "\u5019\u9078 749a7f7 \u7684\u90e8\u7f72\u3001\u7522\u7269\u53ca\u6d41\u7a0b\u6aa2\u67e5\uff0c\u5171 175 \u500b\u6e2c\u8a66\u548c 13 \u500b\u5b50\u6e2c\u8a66\u901a\u904e\u3002",
+    ".audit/deploy-image-cleanup/impact.json",
+    ".audit/deploy-image-cleanup/docker-live-check.log"
+  ],
+  "additional_reads": [
+    {
+      "path": "scripts/deploy_queue.py",
+      "reason": "\u6838\u5c0d\u975e\u963b\u585e\u90e8\u7f72\u9396\u3001\u65e2\u6709\u6062\u5fa9\u7d00\u9304\u53ca\u4f47\u5217\u66ab\u505c\u8207\u6062\u5fa9\u7684\u908a\u754c\u3002"
+    },
+    {
+      "path": "scripts/deploy_artifact.py",
+      "reason": "\u6838\u5c0d\u5c01\u5b58 checksum\u3001\u6620\u50cf\u6a19\u7c64\u548c ID \u9a57\u8b49\u65e9\u65bc\u9060\u7aef\u6e05\u7406\u3002"
+    },
+    {
+      "path": "scripts/deploy_web.py",
+      "reason": "\u6838\u5c0d HTTPS \u78ba\u8a8d\u8a0a\u865f\u8207 SSH \u8f38\u5165 framing \u7684\u95dc\u806f\u3002"
+    },
+    {
+      "path": ".audit/deploy-image-cleanup/docker-live-check.py",
+      "reason": "\u6838\u5c0d\u771f Docker \u6e2c\u8a66\u7bc4\u570d\u53ca\u5176\u5728\u5207\u63db\u5bb9\u5668\u524d\u505c\u6b62\u7684\u754c\u7dda\u3002"
+    }
+  ],
+  "token_usage": "unavailable",
+  "verification": [
+    "\u7368\u7acb\u91cd\u8dd1 tests/test_deploy_remote.py\uff0c103 \u500b\u6e2c\u8a66\u901a\u904e\u3002",
+    "\u53e6\u7528\u672c\u6a5f SSH \u66ff\u8eab\u8207\u5be6\u969b\u6a94\u6848\u9396\uff0c\u78ba\u8a8d\u9396\u88ab\u5360\u7528\u3001\u6709\u65e2\u6709\u6062\u5fa9\u7d00\u9304\u53ca\u76ee\u524d\u7248\u5df2\u8b8a\u66f4\u6642\u90fd\u5148\u65bc\u6e05\u7406\u8207\u8f09\u5165\u505c\u6b62\u3002",
+    "\u5148\u524d\u5019\u9078\u7684\u77ed\u5c01\u5b58\u4e92\u7b49\u53ef\u91cd\u73fe\uff1b\u672c\u5019\u9078\u900f\u904e\u672c\u6a5f SSH \u66ff\u8eab\u6e2c\u8a66\u78ba\u8a8d\u77ed\u8b80\u95dc\u9589\u901a\u9053\u4e26\u4ea4\u4ed8 EOF\u3002",
+    "git diff --check \u901a\u904e\u3002"
+  ],
+  "limitations": [
+    "\u672a\u63a5\u89f8\u6b63\u5f0f\u90e8\u7f72\u4e3b\u6a5f\u3001NAS \u6216\u5be6\u969b\u9060\u7aef TLS\u3002",
+    "\u660e\u78ba\u66f4\u65b0\u9644\u5c6c\u670d\u52d9\u6642\uff0c\u9644\u5c6c\u6620\u50cf\u4ecd\u5728\u90e8\u7f72\u9396\u5916\u5148\u8f09\u5165\u3002"
+  ],
+  "feature": "download.batch",
+  "fingerprint": "a5427433e83cf8a250a9273fe219b21f4d7ad649991a319a4860a04da849c1c0",
+  "verdict": "pass",
+  "findings": [],
+  "conclusion": "\u90e8\u7f72\u7af6\u722d\u3001\u6062\u5fa9\u7d00\u9304\u5f85\u8655\u7406\u3001\u5c01\u5b58\u77ed\u8b80\u6216\u5019\u9078\u6620\u50cf\u8f09\u5165\u5931\u6557\u6642\uff0c\u6703\u5728\u66ab\u505c\u4f47\u5217\u524d\u505c\u6b62\uff0c\u7dad\u6301\u65e2\u6709\u6279\u6b21\u6062\u5fa9\u6d41\u7a0b\u3002"
+}
