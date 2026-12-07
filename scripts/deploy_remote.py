@@ -266,6 +266,27 @@ if len(sys.argv) > 9:
                if 'uav-downloader' in existing else '-')
     if current != expected:
         raise RuntimeError('Running deployment changed after revision check; retry deployment')
+if len(sys.argv) > 14:
+    ancestors = set(ANCESTORS_SOURCE)
+    candidate = sys.argv[2]
+    if ancestors:
+        exec(CLEANUP_SOURCE)
+    remaining = int(sys.argv[14])
+    process = subprocess.Popen(['docker', 'load'], stdin=subprocess.PIPE, stdout=sys.stderr)
+    try:
+        while remaining:
+            chunk = sys.stdin.buffer.read(min(1024 * 1024, remaining))
+            if not chunk:
+                raise RuntimeError('CI image archive stream ended early')
+            process.stdin.write(chunk)
+            remaining -= len(chunk)
+    finally:
+        try:
+            process.stdin.close()
+        finally:
+            status = process.wait()
+    if status:
+        raise RuntimeError('Docker image load failed; service remains unchanged')
 if len(sys.argv) > 10:
     loaded = subprocess.check_output(['docker', 'image', 'inspect', sys.argv[2], '--format', '{{.Id}}'], text=True).strip()
     if loaded != sys.argv[10]:
@@ -292,6 +313,44 @@ if len(sys.argv) > 11:
     except Exception as exc:
         print('Deployment receipt unavailable: ' + type(exc).__name__, flush=True)
 """.replace('INSTALL_SOURCE', repr(REMOTE_INSTALL))
+
+
+REMOTE_IMAGE_CLEANUP = r'''
+try:
+    containers = subprocess.check_output(['docker', 'ps', '-aq', '--no-trunc'], text=True).splitlines()
+    used = set()
+    if containers:
+        for container in json.loads(subprocess.check_output(['docker', 'inspect', *containers], text=True)):
+            used.update((container['Image'], container['Config']['Image']))
+    lines = subprocess.check_output(['docker', 'image', 'ls', '--no-trunc', '--format', '{{json .}}'], text=True).splitlines()
+    images = [json.loads(line) for line in lines]
+    protected = {candidate, current} | used
+    protected_ids = used | {item['ID'] for item in images
+                            if item['Repository'] + ':' + item['Tag'] in protected}
+    removed = failed = 0
+    for item in images:
+        tag = item['Repository'] + ':' + item['Tag']
+        match = re.fullmatch(r'uav-downloader:([0-9a-f]{40})', tag)
+        if match and match.group(1) in ancestors and tag not in protected and item['ID'] not in protected_ids:
+            if subprocess.run(['docker', 'image', 'rm', '--no-prune', tag], stdout=subprocess.DEVNULL, check=False).returncode:
+                failed += 1
+            else:
+                removed += 1
+    print(f'Old image cleanup: {removed} tags removed, {failed} failed', flush=True)
+except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as exc:
+    print('Old image cleanup skipped: ' + type(exc).__name__, flush=True)
+'''
+
+
+def image_ancestors(deployed_image):
+    if deployed_image == '-':
+        return []
+    try:
+        revisions = subprocess.check_output(['git', 'rev-list', deployed_image.split(':', 1)[1]], cwd=ROOT, text=True).splitlines()
+    except (OSError, subprocess.SubprocessError):
+        print('Old image cleanup skipped: Git history unavailable', flush=True)
+        return []
+    return [revision for revision in revisions[1:] if re.fullmatch(r'[0-9a-f]{40}', revision)]
 
 
 def check_ci(commit, run_id=None):
@@ -422,15 +481,27 @@ def remote_preflight(ssh, config):
     return image
 
 
-def install_private(ssh, args, origin):
-    source = REMOTE_INSTALL.encode()
+def install_remote(ssh, args, origin, archive=None, ancestors=()):
+    source = REMOTE_INSTALL.replace('CLEANUP_SOURCE', repr(REMOTE_IMAGE_CLEANUP)).replace('ANCESTORS_SOURCE', repr(list(ancestors))).encode()
     bootstrap = f'import sys; exec(sys.stdin.buffer.read({len(source)}))'
+    remaining = archive.stat().st_size if archive is not None else 0
+    if archive is not None:
+        args = [*args, str(remaining)]
     command = 'python3 -c ' + shlex.quote(bootstrap) + ' ' + shlex.join(args)
     verified = False
     client_error = None
     with subprocess.Popen([*ssh, command], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as process:
         process.stdin.write(source)
         process.stdin.flush()
+        if archive is not None:
+            with archive.open('rb') as image_file:
+                while remaining:
+                    chunk = image_file.read(min(1024 * 1024, remaining))
+                    if not chunk:
+                        raise RuntimeError('CI image archive changed during upload')
+                    process.stdin.write(chunk)
+                    remaining -= len(chunk)
+            process.stdin.flush()
         for raw in process.stdout:
             line = raw.decode(errors='replace').rstrip('\n')
             if line != CLIENT_HTTPS_CHECK:
@@ -448,8 +519,8 @@ def install_private(ssh, args, origin):
                 process.stdin.close()
         if client_error:
             raise RuntimeError('Client HTTPS and NAS login validation failed') from client_error
-        if process.wait() or not verified:
-            raise RuntimeError('Private HTTPS deployment did not complete')
+        if process.wait() or (origin and not verified):
+            raise RuntimeError('Remote deployment did not complete')
 
 
 def repository_preflight(image):
@@ -583,6 +654,7 @@ if queue.path.exists():
             if subprocess.run(['git', 'merge-base', '--is-ancestor', deployed_image.split(':', 1)[1], 'FETCH_HEAD'], cwd=ROOT).returncode:
                 print('Warning: deployed revision is not included in origin/master; retain and merge its PR', flush=True)
         subprocess.run([*ssh, 'docker info >/dev/null'], check=True)
+        ancestors = image_ancestors(deployed_image)
         bundle = ''
         if options.update_services or not options.with_firecrawl:
             bundle = base64.b64encode(json.dumps({
@@ -604,15 +676,11 @@ if queue.path.exists():
             subprocess.run(['docker', 'save', '-o', str(dependencies), *images], check=True)
             with dependencies.open('rb') as source:
                 subprocess.run([*ssh, 'docker load'], stdin=source, check=True)
-        with artifact['archive'].open('rb') as source:
-            subprocess.run([*ssh, 'docker load'], stdin=source, check=True)
         args = [config['remote_dir'], image, config['host'], str(config['port']), bundle, '1' if options.with_firecrawl else '0']
         args.extend([config.get('staging_host_dir', ''), json.dumps(artifact['assets']), deployed_image, artifact['image_id'], run_id, 'https://github.com/CloudWorkTools/UAV-Downloader/actions/runs/' + run_id])
-        if 'https_origin' in config:
-            args.append(json.dumps({key: config[key] for key in ('https_origin', 'https_proxy_port')}))
-            install_private(ssh, args, config['https_origin'])
-        else:
-            subprocess.run([*ssh, 'python3 - ' + ' '.join(map(shlex.quote, args))], input=REMOTE_INSTALL, text=True, check=True)
+        https = {key: config[key] for key in ('https_origin', 'https_proxy_port')} if 'https_origin' in config else {}
+        args.append(json.dumps(https))
+        install_remote(ssh, args, config.get('https_origin'), artifact['archive'], ancestors)
 
 
 
