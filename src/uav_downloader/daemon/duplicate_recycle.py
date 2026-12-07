@@ -180,10 +180,14 @@ def move_batch_copy(index, copy_id, root, location, folder):
         moves = [(os.path.join(os.path.dirname(source), name), os.path.join(directory, name), expected)
                  for name, expected in files]
         stem = os.path.splitext(files[0][0])[0].casefold()
-        shared_stem = any(os.path.splitext(name.casefold())[0] == stem
-                          and os.path.splitext(name.casefold())[1] in VIDEO_EXTENSIONS
-                          for name in fs.listdir(directory))
-        if shared_stem or any(fs.islink(target) or fs.exists(target) for _, target, _ in moves):
+        overlaps = _sidecar_pattern(stem)
+        for name in fs.listdir(directory):
+            other, extension = os.path.splitext(name.casefold())
+            related = extension in VIDEO_EXTENSIONS and (other == stem or other.startswith(stem + '.')
+                                                         or stem.startswith(other + '.'))
+            if related or overlaps.fullmatch(name.casefold()):
+                raise ValueError('目的地已有同名影片或可能共用的附檔，已保留原檔')
+        if any(fs.islink(target) or fs.exists(target) for _, target, _ in moves):
             raise ValueError('目的地已有同名影片或附檔，已保留原檔')
 
         directories = {}

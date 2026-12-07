@@ -255,7 +255,11 @@ def test_relocation_preserves_original_smb_task_location(tmp_path):
     original.rename(destination)
     index.relocate(row, str(destination.relative_to(root)))
     assert index.moved_origins() == {(row['path'], url)}
-    assert index.get(row['id'])['relative_path'] == 'batch/MIMK-290.mp4'
-    original.write_bytes(b'new download')
-    index.record(original, root, url, location=location)
+    moved = index.get(row['id'])
+    assert moved['relative_path'] == 'batch/MIMK-290.mp4'
+    destination.rename(original)
+    index.relocate(moved, original.name)
+    assert index.moved_origins() == {(moved['path'], url)}
+    destination.write_bytes(b'new download')
+    index.record(destination, root, url, location=location)
     assert not index.moved_origins()

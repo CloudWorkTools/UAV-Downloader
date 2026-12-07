@@ -184,6 +184,8 @@ class DuplicateIndex:
             if updated.rowcount != 1:
                 raise ValueError('影片索引已變更，請重新查重')
             if row['location'].startswith('smb://'):
+                db.execute('DELETE FROM moved_origins WHERE path=? AND source=?',
+                           (_display(row['location'], relative), row['source']))
                 db.execute('INSERT OR IGNORE INTO moved_origins VALUES (?, ?)', (row['path'], row['source']))
 
     def moved_origins(self):

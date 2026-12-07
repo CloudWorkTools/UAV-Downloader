@@ -658,7 +658,7 @@ def batch_preview(request, **options):
     return body, result
 
 
-@pytest.mark.parametrize('scenario', ['move', 'conflict', 'same_stem', 'changed', 'rollback', 'index_error', 'already'])
+@pytest.mark.parametrize('scenario', ['move', 'conflict', 'same_stem', 'longer_stem', 'changed', 'rollback', 'index_error', 'already'])
 def test_batch_moves_verified_duplicate_without_redownloading(web_settings, monkeypatch, scenario):
     import sqlite3
     from uav_downloader.daemon import duplicate_recycle
@@ -684,6 +684,8 @@ def test_batch_moves_verified_duplicate_without_redownloading(web_settings, monk
         (target / sidecar.name).write_bytes(b'existing')
     elif scenario == 'same_stem':
         (target / source.with_suffix('.mkv').name).write_bytes(b'other video')
+    elif scenario == 'longer_stem':
+        (target / source.with_suffix('.ja.mp4').name).write_bytes(b'other video')
     elif scenario == 'index_error':
         classify = index.classify
 

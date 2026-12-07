@@ -400,8 +400,8 @@
     {
       "path": "src/uav_downloader/daemon/duplicate_index.py",
       "kind": "python-module",
-      "md5": "7bcb1b4d331cd7e76f38db5b5345e890",
-      "semantic_hash": "23751ce47cef21f68a477b04a9630ce1b0045bc7a7b6757859ef7fcc2c2d7bb4"
+      "md5": "5fecdf8de51c67f53ba61c6df24a4caf",
+      "semantic_hash": "31fd52178d088f1b8f83d131e11f13a65a5812636ef1cb00eb6e5301892ceabc"
     },
     {
       "path": "src/uav_downloader/daemon/duplicate_http.py",
@@ -412,8 +412,8 @@
     {
       "path": "src/uav_downloader/daemon/duplicate_recycle.py",
       "kind": "python-module",
-      "md5": "7f017fd83d152b3fa5ecbaf63a4ee577",
-      "semantic_hash": "a300bf86933ac27fafbe8d0b6f46a4c848b2aa2d6f0291b14a47b0062907d3c7"
+      "md5": "8e6de29c95fa18fe22e95eaab9004047",
+      "semantic_hash": "cfc2e8a76210e50448fd815178a60bfaa1d13a76ba45442e3c1c2068175f9c85"
     },
     {
       "path": "uav-web/frontend/duplicates.js",
