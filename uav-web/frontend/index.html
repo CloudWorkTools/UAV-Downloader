@@ -540,7 +540,8 @@
               </tbody>
             </table>
             <p class="mt-2">此例假設原片段共 3 GB、成品 MP4 約 3 GB。加上排程預留的 256 MiB，空間預算約 <strong>9.27 GB</strong>。</p>
-            <p class="mt-2">容量包含同磁碟上的其他檔案。處理及儲存筆數只計入使用此暫存路徑的任務，等待筆數包含使用其他暫存路徑的任務。</p>
+            <p class="mt-2">強制清除後若顯示「沒有可清除的本機暫存。」，這次清理沒有釋放空間。可用容量以整顆暫存磁碟計算，即使下載暫存已清空，其他檔案和檔案系統保留空間仍會影響可用容量。</p>
+            <p class="mt-2">處理及儲存筆數只計入使用此暫存路徑的任務，等待筆數包含使用其他暫存路徑的任務。</p>
             <p class="mt-2">只列出可安全清理的失敗或等待中暫存。清除等待中的暫存會暫停該任務。既有任務保留建立時的暫存路徑。</p>
           </details>
           <fieldset id="staging-failed" class="min-w-0 space-y-2" aria-label="可逐筆清理的暫存任務"></fieldset>
@@ -1018,6 +1019,11 @@
         </div>
         <section id="batch-duplicates" class="text-sm" aria-label="下載前查重">
           <p id="batch-lookup-status" role="status"></p>
+          <div id="batch-move-option" class="mb-3 rounded border border-[#3e3e4e] px-3 py-1" hidden>
+            <label class="flex min-h-11 cursor-pointer items-center gap-2"><input id="batch-move-duplicates" type="checkbox" checked aria-describedby="batch-move-help" class="h-5 w-5 shrink-0 accent-brand-600">將重複影片搬到本次儲存位置</label>
+            <p id="batch-move-help" class="mb-2 text-xs text-gray-400">確認後會在同一儲存區內搬走已確認的影片及專屬附檔。目的地有同名檔會保留原檔。取消勾選會略過重複影片，也可在個別影片旁勾選「下載」來重新下載。</p>
+            <p id="batch-move-nas-hint" class="mb-2 text-xs text-amber-300" hidden>搬移 NAS 影片需要透過 HTTPS 登入 NAS。</p>
+          </div>
           <div id="batch-download-groups" hidden></div>
           <template id="batch-group-template">
             <details class="batch-download-group">
@@ -1059,6 +1065,7 @@
       </div>
       <div class="batch-footer">
         <p id="batch-status" role="status" class="text-sm text-amber-300"></p>
+        <div id="batch-move-outcome" class="max-h-32 overflow-auto break-all text-sm" hidden></div>
         <div class="flex flex-wrap items-center justify-end gap-3"><output id="batch-selected-count" class="mr-auto text-sm" hidden></output><button id="batch-cancel" type="button" class="min-h-11 px-3">取消</button><button id="batch-submit" type="submit" disabled class="min-h-11 px-4 bg-brand-600 rounded-lg disabled:opacity-40">開始下載</button></div>
       </div>
     </form>

@@ -19,6 +19,7 @@ try {
     if (window.formatStoragePath('smb://nas/100%folder') !== 'smb://nas/100%folder') throw Error('Malformed escapes must remain visible');
     const dialog = document.getElementById('download-batch-dialog');
     const requests = [];
+    const moveKey = 'c'.repeat(64);
     let lookupFails = false;
     let fail = false, lost = false, busy = false, overwriteBusy = false, conflictOnSubmit = false, slow, query = '台北空拍', received;
     window.fetch = async (url, options) => {
@@ -30,7 +31,7 @@ try {
           if (value.endsWith('/force') || value.endsWith('/other-resolution')) {
             result = {skip:value.endsWith('/force'), matches:[{path:encodedPath, location:'smb://nas/videos/%E4%B8%AD%E6%96%87', root_id:'nas', confirmed:true, source:value},
               {path:'/media/share/ABP-123.mp4', location:'/media/share', root_id:'nas', confirmed:true, source:value},
-              {path:'/downloads/ABP-123.mp4', location:'/downloads', root_id:'download', confirmed:true, source:value},
+              {path:'/downloads/ABP-123.mp4', location:'/downloads', root_id:'download', confirmed:true, source:value, move_key:moveKey},
               {path:'/downloads/ABP-124.mp4', location:'/downloads', root_id:'download', confirmed:true, source:value},
               {path:'/previous/ABP-123.mp4', location:'/previous', confirmed:false, source:value}]};
           } else if (value.endsWith('/same-code')) {
@@ -48,12 +49,13 @@ try {
       const body = JSON.parse(options.body);
       requests.push(body);
       if (body.name === 'slow') await new Promise(resolve => {slow = resolve;});
-      if (conflictOnSubmit && body.action === 'submit') {conflictOnSubmit=false; overwriteBusy=true; return {ok:false,json:async()=>({error:'此資料夾有未完成的覆寫任務，請待任務結束後再追加'})};}
+      if (conflictOnSubmit && body.action === 'submit') {conflictOnSubmit=false; overwriteBusy=true; return {ok:false,status:400,json:async()=>({error:'此資料夾有未完成的覆寫任務，請待任務結束後再追加'})};}
       if (lost && body.action === 'submit') {lost=false; throw Error('connection lost');}
-      if (fail && body.action === 'submit') return {ok:false, json:async()=>({error:'磁碟離線'})};
+      if (fail && body.action === 'submit') return {ok:false, status:400, json:async()=>({error:'磁碟離線'})};
       return {ok:true,json:async()=>({success:true, name:body.name, base_destination:'/downloads', destination:body.storage === 'settings' ? '/downloads' : '/downloads/' + body.name,
         exists:body.name === '台北空拍', file_count:2, can_submit:!busy || (body.policy === 'merge' && !overwriteBusy), busy, overwrite_busy:overwriteBusy,
-        tasks:[{task_id:'test',dest:'/downloads/' + body.name}]})};
+        moves:body.move_items?.map(item=>({url:item.url,status:'moved'})),
+        tasks:body.urls?.length ? [{task_id:'test',dest:'/downloads/' + body.name}] : []})};
     };
     const batch = createDownloadBatch({getQuery:()=>query,onTasks:tasks=>{received=tasks;}});
     (async () => {
@@ -89,7 +91,7 @@ try {
       field('cancel').click(); await failedLookupResult;
       lookupFails = false;
       let forceResult = batch.open(['https://example.com/force', 'https://example.com/new', 'https://example.com/history']); await tick();
-      check(field('duplicates').textContent.includes('預設略過'), 'Duplicate warning missing');
+      check(field('move-duplicates').checked && field('duplicates').textContent.includes('預定搬移'), 'Duplicate move default missing');
       field('download-groups').lastElementChild.querySelector('input').click();
       await tick();
       field('submit').click(); await tick(); await tick();
@@ -98,14 +100,23 @@ try {
       check(requests.at(-1).urls.join() === 'https://example.com/force,https://example.com/new,https://example.com/history',
         'Grouping must preserve the original batch order');
       requests.length = 0;
+      const movedResult = batch.open(['https://example.com/force']); await tick();
+      field('submit').click(); await tick(); await tick();
+      check(JSON.stringify(requests.at(-1).move_items) === JSON.stringify([{url:'https://example.com/force',copies:[moveKey]}]),
+        'Default move must submit the verified copy without downloading');
+      check(requests.at(-1).urls.length === 0 && field('status').textContent.includes('已搬移 1 部'),
+        'Move-only submission must report its result');
+      field('cancel').click(); check(await movedResult === true, 'Move outcome did not settle');
+      requests.length = 0;
       const skippedResult = batch.open(['https://example.com/force']); await tick();
+      field('move-duplicates').click();
       field('submit').click(); await tick();
       check(dialog.open && field('status').textContent.includes('全部略過'), 'All skipped needs an explanation');
       check(!requests.some(body => body.action === 'submit'), 'All skipped must not submit');
       field('cancel').click(); await skippedResult;
       requests.length = 0;
       const partialResult = batch.open(['https://example.com/a','https://example.com/b']); await tick();
-      field('duplicates').querySelector('input').click();
+      field('download-groups').querySelector('input').click();
       field('submit').click(); await tick(); await tick();
       check(await partialResult === true, 'Partial selection did not submit');
       check(JSON.stringify(requests.at(-1).urls) === JSON.stringify(['https://example.com/b']), 'Skipped item was submitted');

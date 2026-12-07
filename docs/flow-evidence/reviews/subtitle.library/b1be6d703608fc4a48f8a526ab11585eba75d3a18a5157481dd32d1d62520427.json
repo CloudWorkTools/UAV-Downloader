@@ -1,0 +1,29 @@
+{
+  "candidate": "ced539ca2e8cbc55f2312a8b7a01efd2ba14eb2d",
+  "base": "43e0d31d0181fe0062201f22f23039d2be99a492",
+  "reviewer": "Codex independent agent /root/release_flow_review",
+  "newly_read_paths": [
+    "docs/flow-manifest.json",
+    "src/uav_downloader/daemon/duplicate_index.py",
+    "src/uav_downloader/daemon/duplicate_recycle.py",
+    "tests/test_duplicate_index.py",
+    "tests/test_web_download_settings.py"
+  ],
+  "reused_evidence": [
+    "ac5f847/2060a81 \u7684\u5171\u7528\u653f\u7b56\u3001\u6d41\u7a0b\u5716\u3001HTTP \u8207\u4f47\u5217\u908a\u754c\u3001NAS \u767b\u5165\u8207\u76f8\u9130\u5165\u53e3\u5df2\u8b80\uff0c\u8907\u67e5\u5176\u76f8\u540c\u4f86\u6e90\u3002",
+    "2060a81 \u5df2\u8907\u67e5\u7684\u8eab\u5206\u9396\u3001SQLite \u9010\u7b46\u7d50\u679c\u3001SMB \u4e0d\u660e\u7d50\u679c\u8655\u7406\u8207\u56fa\u5b9a\u63d0\u4ea4\u5efa\u7f6e\u6cbf\u7528\uff0c\u4f86\u6e90\u5728\u672c\u8f2a\u672a\u8b8a\u3002"
+  ],
+  "additional_reads": [
+    "\u8907\u8b80\u9644\u6a94\u6b78\u5c6c\u898f\u5247\u8207\u642c\u79fb\u6a19\u8a18\u4ea4\u6613\uff0c\u78ba\u8a8d\u540c\u540d\u8207\u76f8\u9130\u4e3b\u6a94\u540d\u90fd\u80fd\u64cb\u4e0b\uff0c\u642c\u56de\u539f\u4f4d\u6703\u6e05\u9664\u904e\u671f\u642c\u96e2\u6a19\u8a18\u3002"
+  ],
+  "test_evidence": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 /home/karl/orca/UAV-Downloader/.venv/bin/python -m pytest -q -p no:cacheprovider tests/test_duplicate_index.py tests/test_web_download_settings.py -k \"batch or relocation\"",
+    "result": "37 passed, 75 deselected",
+    "unverified": "\u672c\u8f2a\u672a\u57f7\u884c\u771f\u5be6 SMB \u6216\u8996\u89ba\u9a57\u6536\u3002"
+  },
+  "token_usage": "unavailable",
+  "feature": "subtitle.library",
+  "fingerprint": "b1be6d703608fc4a48f8a526ab11585eba75d3a18a5157481dd32d1d62520427",
+  "verdict": "pass",
+  "findings": []
+}

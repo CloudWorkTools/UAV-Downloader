@@ -543,10 +543,13 @@ class TaskManager:
             indexed = (self.duplicate_index.task_output_ids() if self.duplicate_index
                        and any(task.can_delete_output(indexed=True) and not task.can_delete_output()
                                for task in self._tasks.values()) else set())
+            moved_origins = self.duplicate_index.moved_origins() if self.duplicate_index else set()
             # Return ordered list, newest first
             return [dict(task.to_dict(), can_force_merge=task.can_force_merge(),
                          can_delete_output=task.task_id not in self._active
-                         and task.can_delete_output(indexed=task.task_id in indexed),
+                         and task.can_delete_output(indexed=task.task_id in indexed)
+                         and (nas.public_destination(task.nas_settings, task.name + '.mp4'), task.url)
+                         not in moved_origins,
                          force_merged_file=task.force_merged_file)
                     for task in reversed(list(self._tasks.values()))]
 
@@ -1199,7 +1202,10 @@ class TaskManager:
                 raise ValueError('此任務目前無法完整刪除')
             settings = task.nas_settings
             filename = task.name + '.mp4'
-            destination = unquote(nas.public_destination(settings, filename)).casefold()
+            original = nas.public_destination(settings, filename)
+            if self.duplicate_index and (original, task.url) in self.duplicate_index.moved_origins():
+                raise ValueError('成品已搬離原儲存位置，這筆下載僅保留原紀錄')
+            destination = unquote(original).casefold()
             if any(other is not task and other.name and other.status == 'completed'
                    and other.nas_settings.get('enabled') and other.nas_settings.get('mode') in ('smb', 'upload')
                    and unquote(nas.public_destination(other.nas_settings, other.name + '.mp4')).casefold() == destination

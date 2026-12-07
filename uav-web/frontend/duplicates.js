@@ -60,7 +60,7 @@ window.duplicates = (() => {
     el('confirm-submit').hidden = false;
     el('confirm-cancel').removeAttribute('aria-describedby');
     el('confirm-cancel').textContent = '取消';
-    submit.textContent = showBatch && batch.approved.length ? `永久刪除 ${batch.approved.length} 項` : title === '確認回收' ? '回收' : title === '確認還原' ? '還原' : '永久刪除';
+    submit.textContent = showBatch && batch.approved.length ? `永久刪除 ${batch.approved.length} 項` : title.slice(2);
     el('confirm-submit').classList.toggle('bg-red-700', title === '確認永久刪除');
     el('confirm-submit').classList.toggle('bg-brand-600', title !== '確認永久刪除');
     el('confirm-error').textContent = !supported ? unavailable : window.location.protocol !== 'https:' ? '請透過受信任的 HTTPS 連線登入 NAS。' : '';
@@ -154,6 +154,13 @@ window.duplicates = (() => {
     };
     el('confirm-cancel').onclick = close;
     return isCurrent;
+  }
+  function authorizeMove(destination) {
+    return new Promise(resolve => {
+      let authorized = null;
+      confirmOperation('確認搬移', `搬移到：${destination}\n登入後，符合條件的影片及專屬附檔會從原位置移走。`,
+        token => { authorized = token; }, true, undefined, () => resolve(authorized));
+    });
   }
   async function deleteTasks(tasks, report) {
     if (el('confirm').open) return;
@@ -389,5 +396,5 @@ window.duplicates = (() => {
       await status();
     } catch (error) { el('status').textContent = error.message; }
   }
-  return {bind, deleteTasks};
+  return {bind, deleteTasks, authorizeMove, forgetSession: clearSession};
 })();

@@ -1303,3 +1303,16 @@ pathlib.Path({str(acknowledged)!r}).write_bytes(data)
     with pytest.raises(RuntimeError, match='archive changed during upload'):
         deploy.install_remote([str(ssh)], [], 'https://app.example.com', changed)
     assert acknowledged.read_bytes() == b'short'
+
+
+def test_preview_requires_confirmed_live_ancestor():
+    from preview_web import preview_revisions
+
+    record = {'deployed': 'a' * 40, 'local_head': 'b' * 40, 'deployed_on_head': True}
+    line = lambda value: 'Repository preflight: ' + json.dumps(value)
+    assert preview_revisions(line(record)) == ('a' * 40, 'b' * 40)
+    for state in (False, None):
+        with pytest.raises(ValueError, match='未確認包含線上版'):
+            preview_revisions(line(dict(record, deployed_on_head=state)))
+    with pytest.raises(ValueError, match='無法確認線上版本'):
+        preview_revisions('')
