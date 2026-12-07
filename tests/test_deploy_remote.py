@@ -146,6 +146,7 @@ def test_deployment_promotes_tested_app_and_only_updates_services_explicitly(mon
     monkeypatch.setattr(deploy.subprocess, 'run', run)
     monkeypatch.setattr(deploy, 'check_ci', lambda *a: '123')
     monkeypatch.setattr(deploy, 'remote_preflight', lambda ssh, config: '-')
+    monkeypatch.setattr(deploy, 'install_remote', lambda ssh, args, origin, archive, ancestors: calls.append([*ssh, 'python3 - ' + __import__('shlex').join(args)]))
     deploy.main()
     assert not any('Dockerfile.web' in args or 'Dockerfile.web-tests' in args for args in calls)
     assert not any(args[:2] == ['bash', 'scripts/check_web_container.sh'] for args in calls)
@@ -1200,9 +1201,105 @@ print('Candidate accepted')
             raise OSError('TLS unavailable')
     monkeypatch.setattr(deploy, 'probe_https', verify)
     if client_ok:
-        deploy.install_private([str(ssh)], [], 'https://app.example.com')
+        deploy.install_remote([str(ssh)], [], 'https://app.example.com')
         assert 'Candidate accepted' in capsys.readouterr().out
     else:
         with pytest.raises(RuntimeError, match='Client HTTPS and NAS login validation failed'):
-            deploy.install_private([str(ssh)], [], 'https://app.example.com')
+            deploy.install_remote([str(ssh)], [], 'https://app.example.com')
         assert 'Rollback from client failure' in capsys.readouterr().out
+
+
+def test_old_image_cleanup_protects_containers_and_other_tags(monkeypatch):
+    from types import SimpleNamespace
+    old, used, shared, current, candidate = (char * 40 for char in 'abcde')
+    tag = lambda revision: 'uav-downloader:' + revision
+    entries = [
+        {'Repository': 'uav-downloader', 'Tag': rev, 'ID': image_id}
+        for rev, image_id in [(old, 'id-old'), (used, 'id-used'), (shared, 'id-current'),
+                              (current, 'id-current'), (candidate, 'id-candidate')]
+    ] + [{'Repository': 'other', 'Tag': old, 'ID': 'other'},
+         {'Repository': 'uav-downloader', 'Tag': 'latest', 'ID': 'latest'}]
+    calls = []
+    def output(args, **kwargs):
+        if args[1:4] == ['ps', '-a', '--format']:
+            return 'uav-downloader\nuav-downloader-previous\n'
+        if args[1:3] == ['inspect', 'uav-downloader']:
+            return tag(current)
+        if args[1:3] == ['ps', '-aq']:
+            return 'container-id\n'
+        if args[1] == 'inspect':
+            return json.dumps([{'Image': 'id-used', 'Config': {'Image': tag(used)}}])
+        if args[1:3] == ['image', 'ls']:
+            return '\n'.join(map(json.dumps, entries))
+        raise AssertionError(args)
+    monkeypatch.setattr(subprocess, 'check_output', output)
+    monkeypatch.setattr(subprocess, 'run', lambda args, **kwargs: calls.append(args) or SimpleNamespace(returncode=0))
+    exec(deploy.REMOTE_IMAGE_CLEANUP, {'subprocess': subprocess, 'json': json, 're': __import__('re'), 'ancestors': {old, used, shared, candidate}, 'candidate': tag(candidate), 'current': tag(current)})
+    assert calls == [['docker', 'image', 'rm', '--no-prune', tag(old)]]
+
+
+def test_archive_load_occurs_inside_deployment_lock():
+    code = deploy.REMOTE_INSTALL
+    assert code.index('queue.lock()') < code.index('exec(CLEANUP_SOURCE)') < code.index("subprocess.Popen(['docker', 'load']")
+    assert code.index("subprocess.Popen(['docker', 'load']") < code.index("queue.pause()")
+    assert code.index("Loaded CI image ID mismatch") < code.index("queue.pause()")
+
+
+def test_incomplete_archive_stops_before_queue_pause(monkeypatch, tmp_path):
+    import io
+    from types import SimpleNamespace
+    monkeypatch.setattr(sys, 'argv', ['installer', str(tmp_path), 'candidate', 'host', '8080', '', '1', '', '{}', '-', 'id', '123', '', '{}', '10'])
+    monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO(b'short')))
+    monkeypatch.setattr(subprocess, 'check_output', lambda *args, **kwargs: '')
+    process = SimpleNamespace(stdin=io.BytesIO(), wait=lambda: 0)
+    monkeypatch.setattr(subprocess, 'Popen', lambda *args, **kwargs: process)
+    with pytest.raises(RuntimeError, match='archive stream ended early'):
+        exec(deploy.REMOTE_INSTALL.replace('ANCESTORS_SOURCE', '[]'), {})
+
+
+@pytest.mark.parametrize('private', [False, True])
+def test_archive_stream_keeps_https_ack_separate(monkeypatch, tmp_path, private, capsys):
+    ssh = tmp_path / 'ssh'
+    ssh.write_text('#!/bin/sh\nexec sh -c "$1"\n')
+    ssh.chmod(0o755)
+    archive = tmp_path / 'image.tar'
+    archive.write_bytes(b'archive\nbytes')
+    monkeypatch.setattr(deploy, 'REMOTE_INSTALL', f'''import sys
+assert sys.stdin.buffer.read(int(sys.argv[-1])) == b'archive\\nbytes'
+if {private!r}:
+    print({deploy.CLIENT_HTTPS_CHECK!r}, flush=True)
+    assert sys.stdin.readline().strip() == 'pass'
+print('stream accepted', flush=True)
+''')
+    monkeypatch.setattr(deploy, 'probe_https', lambda *args: None)
+    deploy.install_remote([str(ssh)], [], 'https://app.example.com' if private else None, archive)
+    assert 'stream accepted' in capsys.readouterr().out
+
+
+def test_failed_docker_load_stops_before_queue_pause(monkeypatch, tmp_path):
+    import io
+    from types import SimpleNamespace
+    monkeypatch.setattr(sys, 'argv', ['installer', str(tmp_path), 'candidate', 'host', '8080', '', '1', '', '{}', '-', 'id', '123', '', '{}', '5'])
+    monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO(b'bytes')))
+    monkeypatch.setattr(subprocess, 'check_output', lambda *args, **kwargs: '')
+    monkeypatch.setattr(subprocess, 'Popen', lambda *args, **kwargs: SimpleNamespace(stdin=io.BytesIO(), wait=lambda: 1))
+    with pytest.raises(RuntimeError, match='Docker image load failed'):
+        exec(deploy.REMOTE_INSTALL.replace('ANCESTORS_SOURCE', '[]'), {})
+
+
+def test_short_local_archive_closes_ssh_input(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    ssh = tmp_path / 'ssh'
+    ssh.write_text('#!/bin/sh\nexec timeout 5s sh -c "$1"\n')
+    ssh.chmod(0o755)
+    archive = tmp_path / 'image.tar'
+    archive.write_bytes(b'short')
+    changed = SimpleNamespace(stat=lambda: SimpleNamespace(st_size=10), open=archive.open)
+    acknowledged = tmp_path / 'received-eof'
+    monkeypatch.setattr(deploy, 'REMOTE_INSTALL', f'''import pathlib, sys
+data = sys.stdin.buffer.read(int(sys.argv[-1]))
+pathlib.Path({str(acknowledged)!r}).write_bytes(data)
+''')
+    with pytest.raises(RuntimeError, match='archive changed during upload'):
+        deploy.install_remote([str(ssh)], [], 'https://app.example.com', changed)
+    assert acknowledged.read_bytes() == b'short'
