@@ -1,0 +1,26 @@
+{
+  "candidate": "95714f2bdce38362aeb61eb3f251b9aa95a4a8dd",
+  "base": "43e0d31d0181fe0062201f22f23039d2be99a492",
+  "reviewer": "Codex independent agent /root/release_flow_review",
+  "newly_read_paths": [
+    "tests/download_batch.cjs"
+  ],
+  "reused_evidence": [
+    "download.execute",
+    "queue.enqueue",
+    "queue.presentation",
+    "storage.destination",
+    "subtitle.library",
+    "video.duplicates"
+  ],
+  "additional_reads": [],
+  "test_evidence": {
+    "command": "node tests/download_batch.cjs",
+    "result": "\u901a\u904e\u3002\u5305\u542b\u9810\u8a2d\u642c\u79fb\u3001\u50c5\u642c\u79fb\u7684\u7d50\u679c\u3001\u53d6\u6d88\u52fe\u9078\u5f8c\u7565\u904e\u3001\u9010\u7b46\u4e0b\u8f09\u9078\u64c7\u53ca\u539f\u6709\u91cd\u8a66\u884c\u70ba\u3002"
+  },
+  "token_usage": "unavailable",
+  "feature": "download.batch",
+  "fingerprint": "3b6786450adcb13fa7b8f890c04de0e803701f7d2b2a63a57c977187b88df4af",
+  "verdict": "pass",
+  "findings": []
+}

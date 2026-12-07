@@ -3979,6 +3979,13 @@
       "reviewer": "Codex independent agent /root/release_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/75a3a99d19d7c384ab931c664ac30698dedcb5c23fc49f97692ed1ebb2596ee3.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "3b6786450adcb13fa7b8f890c04de0e803701f7d2b2a63a57c977187b88df4af",
+      "reviewer": "Codex independent agent /root/release_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/3b6786450adcb13fa7b8f890c04de0e803701f7d2b2a63a57c977187b88df4af.json"
     }
   ],
   "policy_inputs": [
