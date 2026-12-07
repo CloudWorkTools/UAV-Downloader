@@ -2,7 +2,7 @@
 import os
 import re
 import uuid
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, nullcontext
 from datetime import datetime
 
 from uav_downloader.core import config
@@ -80,6 +80,7 @@ def destination(manager, body, *, commit=False):
         count = sum(filesystem.isfile(os.path.join(target, item)) and not item.startswith('.uav-') for item in filesystem.listdir(target)) if filesystem.isdir(target) else 0
         result = {'success': True, 'name': name, 'destination': display,
                   'base_destination': nas.public_destination(settings) if remote else base, 'exists': original_exists,
+                  'move_requires_nas_login': bool(remote),
                   'file_count': count, 'busy': busy, 'overwrite_busy': overwrite_busy,
                   'can_submit': (not busy or (policy == 'merge' and not overwrite_busy))
                   and not (name and original_exists and policy == 'new' and naming == 'custom')}
@@ -106,10 +107,64 @@ def destination(manager, body, *, commit=False):
         return result, local, final_settings
 
 
-def submit(manager, body):
+def move_duplicates(service, moves, result, credentials):
+    from uav_downloader.daemon.duplicate_recycle import move_batch_copy
+
+    location = result['base_destination']
+    with nas._lock:
+        root_id = next((root['id'] for root in service.roots() if root['label'] == location), None)
+        if root_id is None:
+            return [dict(url=url, error='儲存位置已變更，請重新查重') for url in moves]
+        try:
+            with service.root(root_id, credentials=credentials) as (root, current_location):
+                if current_location != location:
+                    raise ValueError('儲存位置已變更，請重新查重')
+                outcomes = []
+                resolution = config.get_resolution_pref()
+                def open_same_location(path):
+                    if path != location:
+                        raise ValueError('影片位於其他儲存位置')
+                    return nullcontext(root)
+
+                for url, copies in moves.items():
+                    try:
+                        matches = service.index.classify(url, resolution, open_same_location)
+                        eligible = [m for m in matches['matches'] if m.get('move_key')]
+                        target = [m for m in eligible if os.path.dirname(m['relative_path']) == result['name']]
+                        if not target and len(eligible) != 1:
+                            raise ValueError('找到多份相符影片，已保留原檔' if eligible
+                                             else '未找到同一儲存位置內可確認的副本，已保留原檔')
+                        item = (target or eligible)[0]
+                        if not target and item['move_key'] not in copies:
+                            raise ValueError('原檔位置或內容已變更，請重新查重')
+                        state = move_batch_copy(service.index, item['id'], root, location, result['name'])
+                        outcomes.append(dict(url=url, status=state))
+                    except ValueError as exc:
+                        outcomes.append(dict(url=url, error=str(exc)))
+                    except OSError:
+                        outcomes.append(dict(url=url, error='無法存取檔案，請確認儲存位置及權限'))
+                return outcomes
+        except (OSError, ValueError):
+            return [dict(url=url, error='無法開啟搬移位置，請確認儲存設定及權限') for url in moves]
+
+
+def submit(manager, body, *, duplicate_service=None):
     urls = body.get('urls')
-    if not isinstance(urls, list) or not urls or len(urls) > 500 or any(not isinstance(url, str) or not url.startswith(('http://', 'https://')) or len(url) > 4096 for url in urls):
+    moves = body.get('move_items', [])
+    if (not isinstance(moves, list) or len(moves) > 500
+            or any(not isinstance(item, dict) or not isinstance(item.get('url'), str)
+                   or not isinstance(item.get('copies'), list) or len(item['copies']) > 500
+                   or any(not isinstance(key, str) or not re.fullmatch(r'[0-9a-f]{64}', key) for key in item['copies'])
+                   for item in moves)):
+        raise ValueError('搬移影片清單無效')
+    move_urls = {item['url']: set(item['copies']) for item in moves}
+    if (not isinstance(urls, list) or not 1 <= len(urls) + len(moves) <= 500
+            or len(move_urls) != len(moves)
+            or any(not isinstance(url, str) or not url.startswith(('http://', 'https://')) or len(url) > 4096
+                   for url in [*urls, *move_urls])):
         raise ValueError('請提供 1 至 500 個有效影片網址')
+    if set(urls).intersection(move_urls):
+        raise ValueError('同一部影片只能選擇下載或搬移')
     force_urls = body.get('force_urls', [])
     if (not isinstance(force_urls, list) or len(force_urls) > 500 or any(not isinstance(url, str) or url not in urls for url in force_urls)):
         raise ValueError('仍要下載的影片清單無效')
@@ -123,31 +178,35 @@ def submit(manager, body):
             subtitle_request = prepare_download_request(body['subtitle_request'])
         except Exception as exc:
             raise ValueError(str(getattr(exc, 'message', '字幕工作要求格式無效'))) from None
-    duplicate_reasons = {}
-    if getattr(manager, 'duplicate_index', None):
+    if duplicate_service is None and getattr(manager, 'duplicate_index', None):
         from uav_downloader.daemon.duplicate_http import DuplicateService
-        service = DuplicateService(manager.duplicate_index, None)
+        duplicate_service = DuplicateService(manager.duplicate_index, None)
 
-        @contextmanager
-        def open_location(location):
-            root_id = next((root['id'] for root in service.roots() if root['label'] == location), None)
-            if root_id is None:
-                raise ValueError('儲存位置已變更')
-            with service.root(root_id) as (root, _location):
-                yield root
-
+    duplicate_reasons = {}
+    if duplicate_service:
         for url in dict.fromkeys(urls):
-            if url not in force_urls and manager.duplicate_index.classify(url, config.get_resolution_pref(), open_location)['skip']:
+            if url not in force_urls and duplicate_service.index.classify(
+                    url, config.get_resolution_pref(), duplicate_service.open_location)['skip']:
                 duplicate_reasons[url] = '相同來源及畫質偏好已有可用的完整影片，已略過'
 
-    with manager._lock:
+    with manager._lock, (nas._lock if move_urls else nullcontext()):
+        request_body = {key: value for key, value in body.items() if key != 'move_session'}
         if not hasattr(manager, '_batch_results'):
             manager._batch_results = {}
         if request_id in manager._batch_results:
             previous_body, response = manager._batch_results[request_id]
-            if previous_body != body:
+            if previous_body != request_body:
                 raise ValueError('此批次已加入佇列，請關閉視窗後重新下載')
             return response
+        credentials = None
+        if move_urls:
+            if manager._persistence_stopped:
+                raise ValueError('服務正在停止，請稍後重新確認下載')
+            if not duplicate_service:
+                raise ValueError('查重索引無法使用，請重新開啟下載視窗')
+            current = nas.load_settings()
+            if current.get('enabled') and current.get('mode') in ('smb', 'upload'):
+                credentials = duplicate_service.session_credentials(body.get('move_session'))
         result, dest, settings = destination(manager, body, commit=True)
         previous_ids = set(manager._tasks)
         try:
@@ -162,9 +221,11 @@ def submit(manager, body):
                 if task_id in manager._queue:
                     manager._queue.remove(task_id)
             raise
-        manager.start_dispatcher()
         response = dict(result, tasks=[task.to_dict() for task in tasks])
-        manager._batch_results[request_id] = (dict(body), response)
+        if move_urls:
+            response['moves'] = move_duplicates(duplicate_service, move_urls, result, credentials)
+        manager.start_dispatcher()
+        manager._batch_results[request_id] = (request_body, response)
         if len(manager._batch_results) > 100:
             del manager._batch_results[next(iter(manager._batch_results))]
         return response

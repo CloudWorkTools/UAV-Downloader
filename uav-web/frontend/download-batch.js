@@ -17,6 +17,8 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
   } catch {}
   let urls = [], resolve, preview, revision = 0, submitting = false, requestId, pendingRequest;
   let duplicateReady = false, duplicateRevision = 0, playbackRevision = 0;
+  let completed = false;
+  const moveCopies = new Map();
   const groupLabels = {new: '尚未下載', uncertain: '待確認', downloaded: '已下載'};
   let choices = [];
   let groups = [];
@@ -24,6 +26,14 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
     field('selected-count').textContent = `已選 ${choices.filter(input => input.checked).length} 部`;
     for (const {count, inputs} of groups) {
       count.textContent = `已選 ${inputs.filter(input => input.checked).length}／${inputs.length} 部`;
+    }
+  }
+  function updateMoveHelp() {
+    const moving = field('move-duplicates').checked;
+    field('move-nas-hint').hidden = !moving || !preview?.move_requires_nas_login;
+    for (const hint of field('download-groups').querySelectorAll('[data-move-hint]')) {
+      const download = hint.closest('tr').querySelector('input');
+      hint.textContent = download.checked ? '重新下載' : moving ? '預定搬移' : '略過';
     }
   }
   async function checkDuplicates() {
@@ -35,6 +45,8 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
     field('selected-count').hidden = true;
     choices = [];
     groups = [];
+    field('move-option').hidden = true;
+    moveCopies.clear();
     field('player-status').textContent = '';
     target.replaceChildren();
     status.textContent = '正在檢查下載狀態…';
@@ -87,7 +99,12 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
         if (result.skip || (!downloaded && result.history)) {
           const hint = document.createElement('small');
           hint.className = 'batch-choice-note';
-          hint.textContent = result.skip ? '預設略過，可勾選仍要下載' : '有下載紀錄';
+          if (result.skip) {
+            hint.dataset.moveHint = '';
+            moveCopies.set(url, matches.flatMap(match => match.move_key ? [match.move_key] : []));
+          } else {
+            hint.textContent = '有下載紀錄';
+          }
           source.append(hint);
         }
         if (!matches.length) continue;
@@ -136,6 +153,8 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
       target.hidden = false;
       field('selected-count').hidden = false;
       updateSelectionCount();
+      field('move-option').hidden = !target.querySelector('[data-move-hint]');
+      updateMoveHelp();
       status.textContent = '';
       duplicateReady = true;
       if (preview) field('submit').disabled = !preview.can_submit;
@@ -180,7 +199,8 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
     const data = await response.json();
     if (!response.ok || !data.success) {
       const error = Error(data.error || '資料夾操作失敗');
-      error.serverRejected = true;
+      error.status = response.status;
+      error.serverRejected = response.status < 500;
       throw error;
     }
     return data;
@@ -198,6 +218,7 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
       const data = await request({action:'preview', ...options});
       if (version !== revision || !dialog.open) return;
       preview = data;
+      updateMoveHelp();
       field('base-destination').textContent = window.formatStoragePath(data.base_destination);
       field('destination').textContent = window.formatStoragePath(data.destination);
       field('conflict').hidden = !data.exists;
@@ -214,9 +235,10 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
     }
   }
   form.addEventListener('input', event => {
-    if (submitting) return;
-    if (event.target.dataset.downloadUrl) {
+    if (submitting || completed) return;
+    if (event.target.dataset.downloadUrl || event.target === field('move-duplicates')) {
       updateSelectionCount();
+      updateMoveHelp();
       return;
     }
     if (event.target.name === 'batch-storage') {
@@ -229,9 +251,13 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
   });
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (submitting || !preview || field('submit').disabled) return;
+    if (submitting || completed || !preview || field('submit').disabled) return;
     const checked = choices.filter(input => input.checked);
-    if (!pendingRequest && !checked.length) {
+    const moveItems = field('move-duplicates').checked
+      ? [...field('duplicates').querySelectorAll('input[data-duplicate-skip="true"]:not(:checked)')]
+        .map(input => ({url:input.dataset.downloadUrl, copies:moveCopies.get(input.dataset.downloadUrl)}))
+      : [];
+    if (!pendingRequest && !checked.length && !moveItems.length) {
       field('status').textContent = '本批全部略過，沒有加入下載。';
       return;
     }
@@ -242,19 +268,60 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
     field('cancel').disabled = true;
     for (const control of form.querySelectorAll('input, select')) control.disabled = true;
     try {
-      if(field('subtitles').checked&&!pendingRequest){
-        try{const subtitle_request=getSubtitleRequest?.();if(!subtitle_request)throw Error('請先選擇字幕階段');pendingRequest={action:'submit',...values(),expected_destination:preview.destination,urls:selectedUrls,request_id:requestId,subtitle_request};}
-        catch(error){field('status').textContent=error.message;submitting=false;field('submit').disabled=false;field('cancel').disabled=false;return;}
+      if (!pendingRequest) {
+        const body = {action:'submit', ...values(), expected_destination:preview.destination,
+          urls:selectedUrls, request_id:requestId, force_urls:forceUrls, move_items:moveItems};
+        if (field('subtitles').checked && selectedUrls.length) {
+          try {
+            body.subtitle_request = getSubtitleRequest?.();
+            if (!body.subtitle_request) throw Error('請先選擇字幕階段');
+          } catch (error) {
+            field('status').textContent = error.message;
+            field('submit').disabled = false;
+            return;
+          }
+        }
+        if (moveItems.length && preview.move_requires_nas_login) {
+          if (location.protocol !== 'https:') {
+            field('status').textContent = '請改用 HTTPS 登入 NAS，或取消勾選搬移後繼續下載。';
+            field('submit').disabled = false;
+            return;
+          }
+          body.move_session = await window.duplicates.authorizeMove(window.formatStoragePath(preview.destination));
+          if (!body.move_session) {
+            field('submit').disabled = false;
+            return;
+          }
+        }
+        pendingRequest = body;
       }
-      pendingRequest ||= {action:'submit', ...values(), expected_destination:preview.destination, urls:selectedUrls, request_id:requestId};
-      pendingRequest.force_urls ||= forceUrls;
+      field('status').textContent = pendingRequest.move_items.length ? '正在處理影片搬移…' : '正在加入下載佇列…';
       const data = await request(pendingRequest);
       pendingRequest = null;
       onTasks(data.tasks);
-      dialog.close('submitted');
-      settle(true);
+      if (data.moves?.length) {
+        const moved = data.moves.filter(item => item.status === 'moved').length;
+        const already = data.moves.filter(item => item.status === 'already').length;
+        const errors = data.moves.filter(item => item.error);
+        const outcome = field('move-outcome');
+        for (const item of errors) {
+          const line = document.createElement('p');
+          line.textContent = `${item.url}：${item.error}`;
+          outcome.append(line);
+        }
+        outcome.hidden = !errors.length;
+        field('status').textContent = `已搬移 ${moved} 部，已在目的地 ${already} 部，未搬移 ${errors.length} 部。${data.tasks.length ? '其他已選影片已送入下載佇列。' : ''}`;
+        completed = true;
+        if (moved || already || data.tasks.length) dialog.returnValue = 'submitted';
+        field('cancel').textContent = '關閉';
+        field('submit').hidden = true;
+      } else {
+        dialog.close('submitted');
+        settle(true);
+      }
     } catch (error) {
       if (error.serverRejected) {
+        if (error.status === 403 && pendingRequest?.move_session) window.duplicates.forgetSession();
         pendingRequest = null;
         await refresh();
         field('status').textContent = error.message + '；請重新確認後再試。';
@@ -265,21 +332,28 @@ window.createDownloadBatch = ({getQuery, getSubtitleRequest, onTasks}) => {
     } finally {
       submitting = false;
       field('cancel').disabled = false;
-      for (const control of form.querySelectorAll('input, select')) control.disabled = !!pendingRequest;
-      field('name').disabled = !!pendingRequest || storage() === 'settings';
+      if (completed) field('cancel').focus();
+      for (const control of form.querySelectorAll('input, select')) control.disabled = completed || !!pendingRequest;
+      field('name').disabled = completed || !!pendingRequest || storage() === 'settings';
     }
   });
-  field('cancel').addEventListener('click', () => {dialog.close(); settle(false);});
+  const close = () => { dialog.close(); settle(dialog.returnValue === 'submitted'); };
+  field('cancel').addEventListener('click', close);
   dialog.addEventListener('cancel', event => {
     event.preventDefault();
-    if (!submitting) {dialog.close(); settle(false);}
+    if (!submitting) close();
   });
   dialog.addEventListener('close', () => { ++playbackRevision; field('player').pause(); field('player').removeAttribute('src'); field('player').hidden = true; if (!dialog.open) settle(dialog.returnValue === 'submitted'); });
   return {open(selected) {
     if (dialog.open || !selected.length) return Promise.resolve(false);
     urls = [...selected];
+    completed = false;
     duplicateReady = false;
     pendingRequest = null;
+    field('cancel').textContent = '取消';
+    field('submit').hidden = false;
+    field('move-outcome').hidden = true;
+    field('move-outcome').replaceChildren();
     for (const control of form.querySelectorAll('input, select')) control.disabled = false;
     requestId = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
     form.reset();

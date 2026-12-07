@@ -316,7 +316,15 @@ class DaemonRequestHandler(BaseHTTPRequestHandler):
                 if body.get('action') == 'preview':
                     result = download_batch.destination(self.task_manager, body)
                 elif body.get('action') == 'submit':
-                    result = download_batch.submit(self.task_manager, body)
+                    if body.get('move_session') is not None and (
+                            not self.auth_token or len(self.auth_token) < 32 or self.headers.get('Origin')
+                            or not ipaddress.ip_address(self.client_address[0]).is_loopback):
+                        return self._send_error('NAS 搬移需要受保護的本機連線', 403)
+                    try:
+                        result = download_batch.submit(self.task_manager, body,
+                                                       duplicate_service=self.server.duplicate_service)
+                    except PermissionError as exc:
+                        return self._send_error(str(exc), 403)
                 else:
                     raise ValueError('不支援的批次操作')
                 return self._send_json(result)

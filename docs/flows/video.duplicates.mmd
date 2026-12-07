@@ -3,6 +3,7 @@ ROOT["選擇允許的影片根目錄並啟動掃描"]
 SCAN["列舉影片並保存位置與檔案身分"]
 PARTIAL["取消或讀取失敗：保留未確認的既有紀錄"]
 GROUP["按番號或內容比較結果列出副本"]
+MOVE["下載確認可搬移符合來源、畫質及檔案身分的唯一副本。附檔一併搬移，成功後更新索引"]
 HASH["選定候選後讀取完整內容計算雜湊"]
 PLAY["重新驗證所選副本後註冊播放來源"]
 PREVIEW["預覽路徑、可辨認附檔及回收支援狀態"]
@@ -25,6 +26,7 @@ PURGE -->|任務成品已刪除| REMOVETASK
 REMOVETASK -->|儲存失敗| ERROR
 SCAN -->|取消或失敗| PARTIAL
 SCAN -->|完成| GROUP
+GROUP -->|下載確認；依儲存區權限| MOVE
 GROUP --> HASH
 GROUP --> PLAY
 GROUP --> PREVIEW

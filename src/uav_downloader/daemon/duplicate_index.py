@@ -171,6 +171,15 @@ class DuplicateIndex:
         with self._lock, self._connect() as db:
             db.execute('UPDATE copies SET available=0 WHERE id=?', (copy_id,))
 
+    def relocate(self, row, relative):
+        with self._lock, self._connect() as db:
+            db.execute('DELETE FROM copies WHERE location=? AND relative_path=? AND id!=?',
+                       (row['location'], relative, row['id']))
+            updated = db.execute('UPDATE copies SET relative_path=?, checked=? WHERE id=? AND relative_path=?',
+                                 (relative, time.time(), row['id'], row['relative_path']))
+            if updated.rowcount != 1:
+                raise ValueError('影片索引已變更，請重新查重')
+
     def lookup(self, code):
         code = canonical_code(code) or str(code or '').casefold()
         if not code:
@@ -202,6 +211,8 @@ class DuplicateIndex:
             if (row['confirmed'] and not row['part'] and row['source'] == url
                     and resolution in ('1080', '720', '480', '360')
                     and row['resolution'] == resolution and row['height'] == int(resolution)):
+                identity = [row[key] for key in ('id', 'location', 'relative_path', 'size', 'mtime_ns', 'st_dev', 'st_ino')]
+                row['move_key'] = hashlib.sha256(json.dumps(identity).encode()).hexdigest()
                 skip = True
         return {'matches': matches, 'skip': skip}
 

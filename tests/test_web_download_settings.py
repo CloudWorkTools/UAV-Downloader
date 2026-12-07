@@ -658,6 +658,68 @@ def batch_preview(request, **options):
     return body, result
 
 
+@pytest.mark.parametrize('scenario', ['move', 'conflict', 'changed', 'rollback', 'already'])
+def test_batch_moves_verified_duplicate_without_redownloading(web_settings, monkeypatch, scenario):
+    from uav_downloader.daemon import duplicate_recycle
+
+    request, server, root = web_settings
+    videos = root / 'videos'
+    target = videos / '本次下載'
+    target.mkdir(parents=True)
+    source = (target if scenario == 'already' else videos) / 'MIMK-290.mp4'
+    source.write_bytes(b'video')
+    sidecar = source.with_suffix('.ja.srt')
+    sidecar.write_bytes(b'subtitle')
+    url = 'https://missav.ai/mimk-290'
+    other_url = 'https://missav.ai/mimk-291'
+    index = server.task_manager.duplicate_index
+    index.record(source, videos, url, resolution='1080')
+    with index._connect() as db:
+        db.execute('UPDATE copies SET height=1080')
+    monkeypatch.setattr(config, 'get_resolution_pref', lambda: '1080')
+    _, lookup = request('/api/duplicates/lookup', {'urls': [url]})
+    copy = lookup['matches'][url]['matches'][0]
+    if scenario == 'conflict':
+        (target / sidecar.name).write_bytes(b'existing')
+    elif scenario == 'changed':
+        source.write_bytes(b'changed')
+        index.record(source, videos, url, resolution='1080')
+        with index._connect() as db:
+            db.execute('UPDATE copies SET height=1080')
+    elif scenario == 'rollback':
+        rename = duplicate_recycle._rename
+
+        def fail_sidecar(old, new, **fds):
+            if old.endswith('.srt'):
+                raise OSError('test sidecar failure')
+            rename(old, new, **fds)
+
+        monkeypatch.setattr(duplicate_recycle, '_rename', fail_sidecar)
+
+    options = {'name': target.name, 'policy': 'merge'}
+    status, preview = request('/api/download/batch', dict(options, action='preview'))
+    assert status == 200 and not preview['move_requires_nas_login']
+    body = dict(options, action='submit', request_id='move', expected_destination=preview['destination'],
+                urls=[other_url] if scenario == 'move' else [],
+                move_items=[{'url': url, 'copies': [copy['move_key']]}])
+    status, result = request('/api/download/batch', body)
+    assert status == 200, result
+    assert [task['url'] for task in result['tasks']] == body['urls']
+    assert request('/api/download/batch', body) == (200, result)
+    if scenario in ('move', 'already'):
+        assert result['moves'] == [{'url': url, 'status': 'moved' if scenario == 'move' else 'already'}]
+        assert (target / source.name).read_bytes() == b'video'
+        assert (target / sidecar.name).read_bytes() == b'subtitle'
+        assert index.get(copy['id'])['path'] == str(target / source.name)
+        if scenario == 'move':
+            assert not source.exists() and not sidecar.exists()
+    else:
+        assert result['moves'][0]['error']
+        assert source.is_file() and sidecar.read_bytes() == b'subtitle'
+        assert not (target / source.name).exists()
+        assert index.get(copy['id'])['path'] == str(source)
+
+
 def test_batch_preview_cancel_and_submit_are_one_destination(web_settings):
     request, server, root = web_settings
     body, preview = batch_preview(request)

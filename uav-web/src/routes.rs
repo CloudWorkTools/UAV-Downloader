@@ -160,7 +160,13 @@ async fn cancel_search_handler(State(state): State<AppState>, Json(body): Json<s
     }
 }
 
-async fn download_batch_handler(State(state): State<AppState>, Json(body): Json<serde_json::Value>) -> impl IntoResponse {
+async fn download_batch_handler(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<serde_json::Value>) -> impl IntoResponse {
+    if body.get("move_session").is_some_and(|value| !value.is_null()) {
+        let key = std::env::var("UAV_RECYCLE_HTTPS_PROXY_KEY").ok();
+        if !trusted_https(&headers, key.as_deref()) {
+            return (StatusCode::FORBIDDEN, Json(serde_json::json!({"error": "請透過受信任的 HTTPS 連線登入 NAS"}))).into_response();
+        }
+    }
     match state.client.download_batch(body).await {
         Ok((status, value)) => (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY), Json(value)).into_response(),
         Err(e) => (StatusCode::BAD_GATEWAY, Json(serde_json::json!({"error": e.to_string()}))).into_response(),

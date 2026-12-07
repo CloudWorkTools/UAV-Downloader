@@ -5,11 +5,12 @@ import functools
 import json
 import os
 import re
+import sqlite3
 import stat
 import threading
 import uuid
 from datetime import datetime, timedelta, timezone
-from contextlib import contextmanager, nullcontext
+from contextlib import ExitStack, contextmanager, nullcontext
 
 from uav_downloader.core.storage import storage_fs
 
@@ -140,14 +141,85 @@ def preview(index, copy_id, root, *, location=None, open_location=None):
             'sidecars': names, 'recycle_supported': fs.remote}
 
 
-def _rename(source, target):
+def _rename(source, target, *, source_fd=-100, target_fd=-100):
     libc = ctypes.CDLL(None, use_errno=True)
     rename = getattr(libc, 'renameat2', None)
     if rename is None:
         raise OSError(errno.ENOTSUP, '此系統無法安全重新命名')
-    if rename(-100, os.fsencode(source), -100, os.fsencode(target), 1):
+    if rename(source_fd, os.fsencode(source), target_fd, os.fsencode(target), 1):
         code = ctypes.get_errno()
         raise OSError(code, os.strerror(code))
+
+
+def _open_move_directory(stack, root, directory):
+    if not hasattr(os, 'O_NOFOLLOW') or not hasattr(os, 'O_DIRECTORY'):
+        raise ValueError('此系統無法安全搬移本機影片')
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    fd = os.open(root, flags)
+    stack.callback(os.close, fd)
+    for part in os.path.relpath(directory, root).split(os.sep):
+        if part == '.':
+            continue
+        fd = os.open(part, flags, dir_fd=fd)
+        stack.callback(os.close, fd)
+    return fd
+
+
+def move_batch_copy(index, copy_id, root, location, folder):
+    with _exclusive(), index._lock, ExitStack() as stack:
+        root, row, source, identity = _validated(index, copy_id, root, location)
+        fs = storage_fs(root)
+        directory = os.path.join(root, folder) if folder else root
+        if fs.islink(root) or fs.islink(directory) or not fs.isdir(directory):
+            raise ValueError('目的地已變更，請重新確認')
+        if os.path.dirname(source) == directory:
+            return 'already'
+        files = [(os.path.basename(source), identity)]
+        files.extend((name, _identity(fs.stat(os.path.join(os.path.dirname(source), name), follow_symlinks=False)))
+                     for name in _sidecars(fs, source))
+        moves = [(os.path.join(os.path.dirname(source), name), os.path.join(directory, name), expected)
+                 for name, expected in files]
+        if any(fs.islink(target) or fs.exists(target) for _, target, _ in moves):
+            raise ValueError('目的地已有同名影片或附檔，已保留原檔')
+
+        directories = {}
+        if not fs.remote:
+            for path in (os.path.dirname(source), directory):
+                directories[path] = _open_move_directory(stack, root, path)
+
+        def rename(old, new, expected):
+            if fs.remote:
+                fs.rename_checked(old, new, expected)
+            else:
+                old_dir, old_name = os.path.split(old)
+                new_dir, new_name = os.path.split(new)
+                old_fd, new_fd = directories[old_dir], directories[new_dir]
+                info = os.stat(old_name, dir_fd=old_fd, follow_symlinks=False)
+                if not stat.S_ISREG(info.st_mode) or _identity(info) != expected:
+                    raise ValueError('影片或附檔已變更，請重新查重')
+                _rename(old_name, new_name, source_fd=old_fd, target_fd=new_fd)
+
+        moved = []
+        try:
+            for old, new, expected in moves:
+                rename(old, new, expected)
+                moved.append((old, new, expected))
+                if _identity(fs.stat(new, follow_symlinks=False)) != expected:
+                    raise ValueError('搬移結果無法確認，請檢查來源及目的地')
+            index.relocate(row, os.path.relpath(moves[0][1], root))
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            rollback_failed = False
+            for old, new, expected in reversed(moved):
+                try:
+                    rename(new, old, expected)
+                except (OSError, ValueError):
+                    rollback_failed = True
+            if rollback_failed:
+                raise ValueError('搬移中斷，部分檔案未能移回，請檢查來源及目的地') from exc
+            if isinstance(exc, ValueError):
+                raise
+            raise ValueError('儲存位置無法完成搬移，請確認磁碟及檔案權限') from exc
+        return 'moved'
 
 
 def recycle(index, copy_id, token, root, *, location=None):
