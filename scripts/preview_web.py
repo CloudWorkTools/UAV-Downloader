@@ -41,7 +41,11 @@ def main():
     if args.check_only:
         return
     image = f'uav-web-preview:{head[:12]}'
-    subprocess.run(['docker', 'build', '-f', 'Dockerfile.web', '-t', image, '.'], cwd=ROOT, check=True)
+    with subprocess.Popen(['git', 'archive', head], cwd=ROOT, stdout=subprocess.PIPE) as archive:
+        subprocess.run(['docker', 'build', '-f', 'Dockerfile.web', '-t', image, '-'],
+                       stdin=archive.stdout, check=True)
+        if archive.wait():
+            raise RuntimeError('無法建立候選提交的建置內容')
     container = subprocess.check_output(
         ['docker', 'run', '--rm', '-d', '-p', '127.0.0.1::8080', '-e',
          'UAV_FIRECRAWL_ENABLED=0', image], text=True).strip()

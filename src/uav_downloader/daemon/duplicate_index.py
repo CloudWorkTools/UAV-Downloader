@@ -66,6 +66,7 @@ class DuplicateIndex:
                     db.execute(f'ALTER TABLE copies ADD COLUMN {field} {kind}')
             db.execute('CREATE INDEX IF NOT EXISTS copies_code ON copies(code, available)')
             db.execute('CREATE INDEX IF NOT EXISTS copies_size ON copies(size, available)')
+            db.execute('CREATE TABLE IF NOT EXISTS moved_origins (path TEXT, source TEXT, PRIMARY KEY(path, source))')
 
     def _connect(self):
         db = sqlite3.connect(self.db_path, timeout=30)
@@ -106,6 +107,9 @@ class DuplicateIndex:
                 task_id=CASE WHEN excluded.source != '' THEN excluded.task_id WHEN copies.size=excluded.size AND copies.mtime_ns=excluded.mtime_ns AND copies.st_dev=excluded.st_dev AND copies.st_ino=excluded.st_ino THEN copies.task_id ELSE '' END,
                 resolution=CASE WHEN excluded.source != '' THEN excluded.resolution WHEN copies.size=excluded.size AND copies.mtime_ns=excluded.mtime_ns AND copies.st_dev=excluded.st_dev AND copies.st_ino=excluded.st_ino THEN copies.resolution ELSE '' END''',
                 (location, relative, canonical_code(os.path.basename(path)), _part(os.path.basename(path)), size, mtime, time.time(), source, str(dev), str(ino), resolution or '', task_id))
+            if source:
+                db.execute('DELETE FROM moved_origins WHERE path=? AND source=?',
+                           (_display(location, relative), source))
 
     def scan(self, root, *, location=None, scope='', cancel=None, progress=None):
         root = os.path.abspath(root)
@@ -179,6 +183,12 @@ class DuplicateIndex:
                                  (relative, time.time(), row['id'], row['relative_path']))
             if updated.rowcount != 1:
                 raise ValueError('影片索引已變更，請重新查重')
+            if row['location'].startswith('smb://'):
+                db.execute('INSERT OR IGNORE INTO moved_origins VALUES (?, ?)', (row['path'], row['source']))
+
+    def moved_origins(self):
+        with self._lock, self._connect() as db:
+            return {tuple(row) for row in db.execute('SELECT path, source FROM moved_origins')}
 
     def lookup(self, code):
         code = canonical_code(code) or str(code or '').casefold()

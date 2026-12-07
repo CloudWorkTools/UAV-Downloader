@@ -236,3 +236,26 @@ def test_uncertain_quality_never_skips(tmp_path):
     with index._connect() as db:
         db.execute("UPDATE copies SET resolution='highest', height=1080")
     assert not index.classify(url, 'highest', open_root)['skip']
+
+
+def test_relocation_preserves_original_smb_task_location(tmp_path):
+    from uav_downloader.daemon.duplicate_index import DuplicateIndex
+
+    index = DuplicateIndex(tmp_path / 'copies.sqlite')
+    root = tmp_path / 'videos'
+    root.mkdir()
+    original = root / 'MIMK-290.mp4'
+    original.write_bytes(b'fixture')
+    destination = root / 'batch' / original.name
+    destination.parent.mkdir()
+    location = 'smb://fixture/share'
+    url = 'https://example.invalid/mimk-290'
+    index.record(original, root, url, location=location, resolution='1080')
+    row = index.published_copy(location, original.name, url)
+    original.rename(destination)
+    index.relocate(row, str(destination.relative_to(root)))
+    assert index.moved_origins() == {(row['path'], url)}
+    assert index.get(row['id'])['relative_path'] == 'batch/MIMK-290.mp4'
+    original.write_bytes(b'new download')
+    index.record(original, root, url, location=location)
+    assert not index.moved_origins()

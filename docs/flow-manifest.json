@@ -110,12 +110,12 @@
     {
       "path": "src/uav_downloader/daemon/download_batch.py",
       "kind": "python",
-      "md5": "6fdc8116055de49df9d403a5bda2bab1",
-      "context_hash": "15fdd089ca41b17022522a9a5dac0cac68e344325003e7a7b3cedbd7153099cb",
+      "md5": "af1380625cff7f3ffdc9e3085520eef5",
+      "context_hash": "f452b24c57090fdb9ad84aafc5500a1bbe9b8838d8c4f80b7516300b5636d0ee",
       "symbols": {
         "folder_name": "2196496ad73a3d91460307f3872d7858c075ce0f148aa8b0d426ab529184e590",
         "destination": "8ea2afe07d11c6946803ee845981cda5039b6ee2fc05cf57ffd7f81488e0c2cd",
-        "move_duplicates": "9033f2ee9872922dba5cfa806f7cc110be4848e10c5752b572ec2a04c5b46f49",
+        "move_duplicates": "10fe8d7d7b8b1827a03c2daed29bd5667fc77801077bce97793d08dcf1dd37f6",
         "submit": "de7237e9fcf44383a66a7fea1b9aa8f93573f7416fecb7b9da1d9b2be9e6b8fe"
       }
     },
@@ -140,8 +140,8 @@
     {
       "path": "src/uav_downloader/daemon/task_manager.py",
       "kind": "python-module",
-      "md5": "f5616faf02b601f011c6823fdc14d9a9",
-      "semantic_hash": "64309f2131e247ca1341b44e81f988780754a71989c3418dc7c6b6c8101a9ff1"
+      "md5": "a14ea65fe32b9b156bece7a66dab4564",
+      "semantic_hash": "abe8893e74dd8766c8cc8a6bd8df7f9a826f2638e6c04e6d8bb42e4d7df2ab40"
     },
     {
       "path": "src/uav_downloader/metadata.py",
@@ -400,8 +400,8 @@
     {
       "path": "src/uav_downloader/daemon/duplicate_index.py",
       "kind": "python-module",
-      "md5": "b6bb58a9dfe4e3b1ca3d9c569c1c6ad9",
-      "semantic_hash": "acbb60418272a1de7189edb61db4ad801c7b8bc95b3aabbbe0a66406b74858b7"
+      "md5": "7bcb1b4d331cd7e76f38db5b5345e890",
+      "semantic_hash": "23751ce47cef21f68a477b04a9630ce1b0045bc7a7b6757859ef7fcc2c2d7bb4"
     },
     {
       "path": "src/uav_downloader/daemon/duplicate_http.py",
@@ -412,8 +412,8 @@
     {
       "path": "src/uav_downloader/daemon/duplicate_recycle.py",
       "kind": "python-module",
-      "md5": "3e587ca5f07f973ddb5d6b8cf486d860",
-      "semantic_hash": "561464a7bfb3c337927f6c0cea889845d77d1590e9dd5a0fa30e24ad5d2a54df"
+      "md5": "7f017fd83d152b3fa5ecbaf63a4ee577",
+      "semantic_hash": "a300bf86933ac27fafbe8d0b6f46a4c848b2aa2d6f0291b14a47b0062907d3c7"
     },
     {
       "path": "uav-web/frontend/duplicates.js",

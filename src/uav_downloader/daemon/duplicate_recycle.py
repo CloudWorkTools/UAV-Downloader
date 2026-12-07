@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from contextlib import ExitStack, contextmanager, nullcontext
 
 from uav_downloader.core.storage import storage_fs
+from uav_downloader.daemon.download_files import VIDEO_EXTENSIONS
 
 _condition = threading.Condition()
 _active = 0
@@ -86,12 +87,11 @@ def _sidecars(fs, path):
     directory, name = os.path.split(path)
     stem = os.path.splitext(name)[0].casefold()
     names = fs.listdir(directory)
-    video_extensions = {'.mp4', '.mkv', '.avi', '.mov', '.webm', '.m4v', '.ts'}
     if sum(os.path.splitext(item)[0].casefold() == stem and
-           os.path.splitext(item)[1].casefold() in video_extensions for item in names) != 1:
+           os.path.splitext(item)[1].casefold() in VIDEO_EXTENSIONS for item in names) != 1:
         return []
     longer_stems = [os.path.splitext(item)[0].casefold() for item in names
-                    if os.path.splitext(item)[1].casefold() in video_extensions
+                    if os.path.splitext(item)[1].casefold() in VIDEO_EXTENSIONS
                     and os.path.splitext(item)[0].casefold().startswith(stem + '.')]
     pattern = _sidecar_pattern(stem)
     return sorted(item for item in names if
@@ -179,7 +179,11 @@ def move_batch_copy(index, copy_id, root, location, folder):
                      for name in _sidecars(fs, source))
         moves = [(os.path.join(os.path.dirname(source), name), os.path.join(directory, name), expected)
                  for name, expected in files]
-        if any(fs.islink(target) or fs.exists(target) for _, target, _ in moves):
+        stem = os.path.splitext(files[0][0])[0].casefold()
+        shared_stem = any(os.path.splitext(name.casefold())[0] == stem
+                          and os.path.splitext(name.casefold())[1] in VIDEO_EXTENSIONS
+                          for name in fs.listdir(directory))
+        if shared_stem or any(fs.islink(target) or fs.exists(target) for _, target, _ in moves):
             raise ValueError('目的地已有同名影片或附檔，已保留原檔')
 
         directories = {}
@@ -200,15 +204,33 @@ def move_batch_copy(index, copy_id, root, location, folder):
                 _rename(old_name, new_name, source_fd=old_fd, target_fd=new_fd)
 
         moved = []
+        unknown = False
         try:
             for old, new, expected in moves:
-                rename(old, new, expected)
+                try:
+                    rename(old, new, expected)
+                except OSError:
+                    if fs.remote:
+                        try:
+                            if _identity(fs.stat(old, follow_symlinks=False)) != expected:
+                                unknown = True
+                        except FileNotFoundError:
+                            try:
+                                if _identity(fs.stat(new, follow_symlinks=False)) == expected:
+                                    moved.append((old, new, expected))
+                                else:
+                                    unknown = True
+                            except OSError:
+                                unknown = True
+                        except OSError:
+                            unknown = True
+                    raise
                 moved.append((old, new, expected))
                 if _identity(fs.stat(new, follow_symlinks=False)) != expected:
                     raise ValueError('搬移結果無法確認，請檢查來源及目的地')
             index.relocate(row, os.path.relpath(moves[0][1], root))
         except (OSError, ValueError, sqlite3.Error) as exc:
-            rollback_failed = False
+            rollback_failed = unknown
             for old, new, expected in reversed(moved):
                 try:
                     rename(new, old, expected)

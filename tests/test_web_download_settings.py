@@ -658,8 +658,9 @@ def batch_preview(request, **options):
     return body, result
 
 
-@pytest.mark.parametrize('scenario', ['move', 'conflict', 'changed', 'rollback', 'already'])
+@pytest.mark.parametrize('scenario', ['move', 'conflict', 'same_stem', 'changed', 'rollback', 'index_error', 'already'])
 def test_batch_moves_verified_duplicate_without_redownloading(web_settings, monkeypatch, scenario):
+    import sqlite3
     from uav_downloader.daemon import duplicate_recycle
 
     request, server, root = web_settings
@@ -681,6 +682,17 @@ def test_batch_moves_verified_duplicate_without_redownloading(web_settings, monk
     copy = lookup['matches'][url]['matches'][0]
     if scenario == 'conflict':
         (target / sidecar.name).write_bytes(b'existing')
+    elif scenario == 'same_stem':
+        (target / source.with_suffix('.mkv').name).write_bytes(b'other video')
+    elif scenario == 'index_error':
+        classify = index.classify
+
+        def fail_move_lookup(candidate_url, *args):
+            if candidate_url == url:
+                raise sqlite3.OperationalError('test index read failure')
+            return classify(candidate_url, *args)
+
+        monkeypatch.setattr(index, 'classify', fail_move_lookup)
     elif scenario == 'changed':
         source.write_bytes(b'changed')
         index.record(source, videos, url, resolution='1080')
@@ -700,7 +712,7 @@ def test_batch_moves_verified_duplicate_without_redownloading(web_settings, monk
     status, preview = request('/api/download/batch', dict(options, action='preview'))
     assert status == 200 and not preview['move_requires_nas_login']
     body = dict(options, action='submit', request_id='move', expected_destination=preview['destination'],
-                urls=[other_url] if scenario == 'move' else [],
+                urls=[other_url] if scenario in ('move', 'index_error') else [],
                 move_items=[{'url': url, 'copies': [copy['move_key']]}])
     status, result = request('/api/download/batch', body)
     assert status == 200, result

@@ -1,6 +1,7 @@
 """Preview and confirm one batch's destination without changing preferences."""
 import os
 import re
+import sqlite3
 import uuid
 from contextlib import ExitStack, nullcontext
 from datetime import datetime
@@ -128,23 +129,24 @@ def move_duplicates(service, moves, result, credentials):
 
                 for url, copies in moves.items():
                     try:
-                        matches = service.index.classify(url, resolution, open_same_location)
-                        eligible = [m for m in matches['matches'] if m.get('move_key')]
-                        target = [m for m in eligible if os.path.dirname(m['relative_path']) == result['name']]
-                        if not target and len(eligible) != 1:
-                            raise ValueError('找到多份相符影片，已保留原檔' if eligible
-                                             else '未找到同一儲存位置內可確認的副本，已保留原檔')
-                        item = (target or eligible)[0]
-                        if not target and item['move_key'] not in copies:
-                            raise ValueError('原檔位置或內容已變更，請重新查重')
-                        state = move_batch_copy(service.index, item['id'], root, location, result['name'])
+                        with service.index._lock:
+                            matches = service.index.classify(url, resolution, open_same_location)
+                            eligible = [m for m in matches['matches'] if m.get('move_key')]
+                            target = [m for m in eligible if os.path.dirname(m['relative_path']) == result['name']]
+                            if not target and len(eligible) != 1:
+                                raise ValueError('找到多份相符影片，已保留原檔' if eligible
+                                                 else '未找到同一儲存位置內可確認的副本，已保留原檔')
+                            item = (target or eligible)[0]
+                            if not target and item['move_key'] not in copies:
+                                raise ValueError('原檔位置或內容已變更，請重新查重')
+                            state = move_batch_copy(service.index, item['id'], root, location, result['name'])
                         outcomes.append(dict(url=url, status=state))
                     except ValueError as exc:
                         outcomes.append(dict(url=url, error=str(exc)))
-                    except OSError:
+                    except (OSError, sqlite3.Error):
                         outcomes.append(dict(url=url, error='無法存取檔案，請確認儲存位置及權限'))
                 return outcomes
-        except (OSError, ValueError):
+        except (OSError, ValueError, sqlite3.Error):
             return [dict(url=url, error='無法開啟搬移位置，請確認儲存設定及權限') for url in moves]
 
 
