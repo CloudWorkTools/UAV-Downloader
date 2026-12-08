@@ -29,16 +29,31 @@ class NasBrowserTest(unittest.TestCase):
         self.assertEqual(nas_browser.list_files(['z'])['entries'], [])
 
     def test_rejects_traversal_and_symlink(self):
-        for path in (['..'], ['a/b'], ['a\\b'], ['C:'], [''], [None], 'x'):
+        for path in (['..'], ['a/b'], [''], [None], 'x'):
             self.assertEqual(nas_browser.list_files(path)['code'], 'invalid_path')
         os.symlink(self.root.parent, self.root / 'outside')
         self.assertEqual(nas_browser.list_files(['outside'])['code'], 'invalid_path')
         self.assertEqual(nas_browser.list_files([])['entries'], [])
 
+    @unittest.skipUnless(os.name == 'posix', 'POSIX filename semantics')
+    def test_mounted_filenames_are_browsable_but_smb_separators_are_rejected(self):
+        for name in ('目錄:一', '目錄\\二'):
+            (self.root / name).mkdir()
+            self.assertEqual(nas_browser.list_files([name]), {'success': True, 'entries': []})
+            with patch.object(nas_browser.nas, 'load_settings', return_value={'enabled': True, 'mode': 'smb'}):
+                self.assertEqual(nas_browser.list_files([name])['code'], 'invalid_path')
+
     def test_missing_disabled_and_safe_error(self):
         self.assertEqual(nas_browser.list_files(['gone'])['code'], 'missing')
         with patch.object(nas_browser.nas, 'load_settings', return_value={'enabled': False}):
             self.assertEqual(nas_browser.list_files([])['code'], 'disabled')
+        with patch.object(nas_browser.nas, 'load_settings',
+                          return_value={'enabled': True, 'mode': 'direct', 'direct_path': str(self.root / 'gone')}):
+            self.destination.stop()
+            try:
+                self.assertEqual(nas_browser.list_files([])['code'], 'missing')
+            finally:
+                self.destination.start()
         with patch.object(nas_browser.nas, 'direct_destination', side_effect=OSError('secret')):
             result = nas_browser.list_files([])
             self.assertEqual(result['code'], 'unavailable')

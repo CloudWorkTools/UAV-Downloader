@@ -2337,9 +2337,8 @@
           ? `同步中，已檢查 ${sync.count} 部影片` : labels[sync.state] || '等待同步');
         document.getElementById('nas-index-sync-last-success').textContent = sync.last_success_at
           ? `上次成功：${new Date(sync.last_success_at * 1000).toLocaleString('zh-TW')}` : '尚無成功同步紀錄';
-        if (sync.state === 'running' || sync.state === 'deferred') {
-          nasIndexTimer = setTimeout(refreshNasIndex, 1500);
-        }
+        const active = sync.state === 'running' || sync.state === 'deferred';
+        nasIndexTimer = setTimeout(refreshNasIndex, active ? 1500 : 15000);
       } catch (error) {
         if (request === nasIndexRequest) status.textContent = error.message;
       }

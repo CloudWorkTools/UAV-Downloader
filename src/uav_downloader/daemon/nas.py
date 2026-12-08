@@ -410,8 +410,8 @@ def direct_destination(settings, *, probe=False):
                 stream.write(b'UAV NAS write test')
                 stream.flush()
                 os.fsync(stream.fileno())
-    except OSError:
-        raise NasError('NAS 路徑不存在或無法寫入，請確認掛載與權限') from None
+    except OSError as exc:
+        raise NasError('NAS 路徑不存在或無法寫入，請確認掛載與權限') from exc
     return path
 
 

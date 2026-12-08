@@ -26,6 +26,9 @@ def main():
     for path in (['外部指標'], ['..', '範圍外']):
         result = nas_browser.list_files(path)
         assert result['success'] is False and 'entries' not in result, result
+    nas.save_settings({**settings, 'directory': '不存在的下載目錄'})
+    missing = nas_browser.list_files([])
+    assert missing.get('code') == 'missing' and 'entries' not in missing, missing
     print('NAS browsing against Samba: PASS (download root, empty folder, traversal and link rejected)')
 
 

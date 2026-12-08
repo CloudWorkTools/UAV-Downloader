@@ -131,8 +131,8 @@
     {
       "path": "src/uav_downloader/daemon/nas.py",
       "kind": "python-module",
-      "md5": "7b34a6063795af381404571e09b43a45",
-      "semantic_hash": "4f2609dfc81a590c489838070a9a95436bc50a6154ac95feb52916cad7f31b7f"
+      "md5": "fcdad393e1d08df8873c14c62204377c",
+      "semantic_hash": "1bfdc9ec805520a83f654c9dee33a8c153ac1720ff177c522d09725b36408367"
     },
     {
       "path": "src/uav_downloader/daemon/server.py",
@@ -172,7 +172,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "9bd77d74e8e44e3547db6509c0444af4"
+      "md5": "7a98714c72faa07d15e73e0b2f94684d"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -403,8 +403,8 @@
     {
       "path": "src/uav_downloader/daemon/duplicate_index.py",
       "kind": "python-module",
-      "md5": "896784ecefaa18943a9856941581a31f",
-      "semantic_hash": "1c0eaa7f45b170ee2e2905ceab0bae5b42a5f6f60189b70fedc02dad5210747a"
+      "md5": "8deae2f0867908439235a43e81bf407c",
+      "semantic_hash": "b91ee9a4f070db15b2acc8a70273e9e4853cc69d8c2f742eda8ec922c1c87c86"
     },
     {
       "path": "src/uav_downloader/daemon/duplicate_http.py",
@@ -428,8 +428,8 @@
     {
       "path": "src/uav_downloader/daemon/nas_browser.py",
       "kind": "python-module",
-      "md5": "88c03a860efbb3782c0f4286a70a0d4d",
-      "semantic_hash": "df2115ce166e32675c0e74d87add784c4646edb72937ffffa5fe219a6d7f3926"
+      "md5": "a1aa1e2a9acaa6cc162450ea3fd8da9e",
+      "semantic_hash": "58b7e04e7829832730433196ef6636aeb25545265ee1f9b9356c918a72b68693"
     },
     {
       "path": "uav-web/frontend/nas-browser.js",
@@ -1569,6 +1569,10 @@
         {
           "node": "SYNC_FAILED",
           "path": "src/uav_downloader/daemon/duplicate_http.py"
+        },
+        {
+          "node": "SYNC_PUBLISH",
+          "path": "src/uav_downloader/daemon/nas_browser.py"
         }
       ],
       "policy_inputs": [

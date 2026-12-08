@@ -5,7 +5,6 @@ from unittest.mock import patch
 
 import pytest
 
-from uav_downloader.core.storage import storage_fs
 from uav_downloader.daemon.duplicate_http import DuplicateService
 from uav_downloader.daemon.duplicate_index import DuplicateIndex
 
@@ -38,6 +37,21 @@ def test_sync_is_atomic_and_keeps_concurrent_registration(tmp_path):
     assert not index.lookup('ABC-123')
     assert index.lookup('DEF-789')[0]['source'] == 'concurrent'
     assert index.lookup('XYZ-456')
+
+
+def test_sync_keeps_a_copy_unavailable_if_recycled_after_reading_it(tmp_path):
+    video = tmp_path / 'ABC-123.mp4'
+    video.write_bytes(b'video')
+    index = DuplicateIndex(tmp_path / 'index.db')
+    index.record(video, tmp_path)
+    copy_id = index.lookup('ABC-123')[0]['id']
+
+    def recycle(_):
+        video.unlink()
+        index.mark_missing(copy_id)
+
+    assert not index.sync_metadata(tmp_path, str(tmp_path), progress=recycle)['cancelled']
+    assert not index.lookup('ABC-123')
 
 
 def test_sync_preserves_metadata_and_refuses_changed_settings(tmp_path):
@@ -96,7 +110,7 @@ def test_sync_failure_does_not_change_other_roots_or_last_success(tmp_path):
     index.record(video, root, location='second')
     index.sync_metadata(root, 'first')
     last = index.last_sync('first')
-    with patch.object(storage_fs(str(root)), 'listdir', side_effect=OSError('offline')):
+    with patch('uav_downloader.daemon.nas_browser.os.scandir', side_effect=OSError('offline')):
         with pytest.raises(OSError):
             index.sync_metadata(root, 'first')
     assert index.last_sync('first') == last

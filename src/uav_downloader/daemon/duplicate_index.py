@@ -172,17 +172,28 @@ class DuplicateIndex:
             return row['location'] if row else configured
 
     @staticmethod
-    def _sync_entries(fs, directory):
-        if not fs.remote:
-            yield from fs.listdir(directory)
-            return
-        with fs.scandir(directory) as entries:
-            for entry in entries:
-                attributes = entry.smb_info.file_attributes
-                if not attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT and (
-                        attributes & stat.FILE_ATTRIBUTE_DIRECTORY
-                        or os.path.splitext(entry.name)[1].casefold() in VIDEO_EXTENSIONS):
-                    yield entry.name
+    def _sync_entries(fs, root, directory):
+        from uav_downloader.daemon.nas_browser import _mounted_directory, _safe, _smb_items
+
+        parts = [] if directory == root else os.path.relpath(directory, root).split(os.sep)
+        if fs.remote:
+            for name, attributes, _ in _smb_items(fs, parts):
+                if attributes & stat.FILE_ATTRIBUTE_DIRECTORY:
+                    yield name, None
+                elif os.path.splitext(name)[1].casefold() in VIDEO_EXTENSIONS:
+                    info = fs.stat(os.path.join(directory, name), follow_symlinks=False)
+                    if _safe(info) and stat.S_ISREG(info.st_mode):
+                        yield name, info
+        else:
+            with _mounted_directory(root, parts) as entries:
+                for entry in entries:
+                    if entry.is_dir(follow_symlinks=False):
+                        if _safe(entry.stat(follow_symlinks=False)):
+                            yield entry.name, None
+                    elif os.path.splitext(entry.name)[1].casefold() in VIDEO_EXTENSIONS:
+                        info = entry.stat(follow_symlinks=False)
+                        if _safe(info) and stat.S_ISREG(info.st_mode):
+                            yield entry.name, info
 
     def sync_metadata(self, root, location, *, cancel=None, progress=None, validate=None, final_guard=None, alias=None):
         root = os.path.abspath(root)
@@ -194,18 +205,15 @@ class DuplicateIndex:
             if cancel and cancel.is_set():
                 return {'cancelled': True, 'count': len(found)}
             directory = pending.pop()
-            for name in self._sync_entries(fs, directory):
+            for name, info in self._sync_entries(fs, root, directory):
                 if cancel and cancel.is_set():
                     return {'cancelled': True, 'count': len(found)}
                 if name.casefold().startswith(('.uav-', '.trash', '@eadir', '$recycle.bin')):
                     continue
                 path = os.path.join(directory, name)
-                info = fs.stat(path, follow_symlinks=False)
-                if getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
-                    continue
-                if stat.S_ISDIR(info.st_mode):
+                if info is None:
                     pending.append(path)
-                elif stat.S_ISREG(info.st_mode) and os.path.splitext(name)[1].casefold() in VIDEO_EXTENSIONS:
+                else:
                     found[os.path.relpath(path, root)] = (
                         info.st_size, getattr(info, 'st_mtime_ns', int(info.st_mtime * 1_000_000_000)),
                         getattr(info, 'st_dev', 0), getattr(info, 'st_ino', 0))
@@ -249,7 +257,7 @@ class DuplicateIndex:
 
     def mark_missing(self, copy_id):
         with self._lock, self._connect() as db:
-            db.execute('UPDATE copies SET available=0 WHERE id=?', (copy_id,))
+            db.execute('UPDATE copies SET available=0, checked=? WHERE id=?', (time.time(), copy_id))
 
     def relocate(self, row, relative):
         with self._lock, self._connect() as db:

@@ -52,7 +52,7 @@ ERROR --> RECOVER
 RECOVER --> RESTORE
 RESTORE -->|失敗| ERROR
 NAS_SYNC["排程或使用者啟動 NAS 索引同步。背景遇執行中的 NAS 任務延後，與查重掃描互斥"]
-SYNC_PUBLISH["列舉檔案資訊。完整成功才提交缺少的項目與成功時間，保留同步期間的新登記"]
+SYNC_PUBLISH["固定目錄後列舉檔案資訊。完整成功才提交缺少的項目與成功時間，保留同步期間的新登記及回收標記"]
 SYNC_FAILED["斷線、取消或設定改變時保留原索引，回報同步狀態"]
 NAS_SYNC -->|可開始| SYNC_PUBLISH
 SYNC_PUBLISH -->|成功| GROUP

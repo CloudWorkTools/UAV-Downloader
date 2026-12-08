@@ -36,6 +36,7 @@ async function nasAction(action, fields = {}) {
 
 async function checkOnline() {
   await c.start(url);
+  await c.waitForStyles('#duplicate-username', {minHeight: '40px'});
   await resize(1440, 900);
   await check("window.nasBrowser && !!document.querySelector('#tab-btn-nas-files')");
   for (const width of [320, 390]) {
@@ -137,6 +138,7 @@ async function checkOffline() {
   assert.equal(status.state,'failed');
   assert.equal(status.last_success_at,priorSync);
   await c.start(url);
+  await c.waitForStyles('#duplicate-username', {minHeight: '40px'});
   await resize(390, 844);
   await click('#tab-btn-nas-files');
   await c.until("document.querySelector('#nas-browser-status').textContent.includes('無法讀取 NAS') && document.querySelector('#nas-browser-refresh').textContent === '重試'");
