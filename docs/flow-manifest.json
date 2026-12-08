@@ -64,7 +64,8 @@
       "uav-web/frontend/subtitle-tasks.js",
       "src/uav_downloader/subtitles/engine.py",
       "src/uav_downloader/sites/missav.py",
-      "src/uav_downloader/daemon/browse_service.py"
+      "src/uav_downloader/daemon/browse_service.py",
+      "src/uav_downloader/apps/watch.py"
     ],
     "exclude": {}
   },
@@ -471,6 +472,12 @@
       "kind": "python-module",
       "md5": "cdb8d4cb9c6ab81aaadfffa80d32947d",
       "semantic_hash": "bc48e5c1d7d896e0f34848cac2d6b7e5bb8cb7c4c74f1a5c46985fdd119c1a55"
+    },
+    {
+      "path": "src/uav_downloader/apps/watch.py",
+      "kind": "python-module",
+      "md5": "8a08da818e2548585ed00a88c52faecd",
+      "semantic_hash": "87fd16765b6c0db72eb30f1728d569cea79bb2801f740cd97f1fc69e29dd343d"
     }
   ],
   "features": [
@@ -1808,11 +1815,16 @@
         {
           "node": "ERROR",
           "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "WATCHER",
+          "path": "src/uav_downloader/apps/watch.py"
         }
       ],
       "policy_inputs": [
         "tests/test_missav_parsing.py",
-        "tests/test_search_intersection.py"
+        "tests/test_search_intersection.py",
+        "tests/test_smalltool_monitoring.py"
       ]
     }
   ],
