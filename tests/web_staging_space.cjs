@@ -41,6 +41,7 @@ async function test() {
   ];
   const context = vm.createContext({
     document:{getElementById, createElement:element},
+    window:{},
     latestDownloadTasks:[],
     clearInterval:id => intervals.delete(id),
     setInterval:(_callback, delay) => { intervals.set(++nextTimer, delay); return nextTimer; },

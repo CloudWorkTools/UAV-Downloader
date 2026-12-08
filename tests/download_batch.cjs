@@ -50,7 +50,11 @@ try {
       requests.push(body);
       if (body.name === 'slow') await new Promise(resolve => {slow = resolve;});
       if (conflictOnSubmit && body.action === 'submit') {conflictOnSubmit=false; overwriteBusy=true; return {ok:false,status:400,json:async()=>({error:'此資料夾有未完成的覆寫任務，請待任務結束後再追加'})};}
-      if (lost && body.action === 'submit') {lost=false; throw Error('connection lost');}
+      if (lost && body.action === 'submit') {
+        const failure = lost; lost = false;
+        if (failure === 'network') throw Error('connection lost');
+        return {ok:false, status:failure, json:async()=>({error:'提交失敗'})};
+      }
       if (fail && body.action === 'submit') return {ok:false, status:400, json:async()=>({error:'磁碟離線'})};
       return {ok:true,json:async()=>({success:true, name:body.name, base_destination:'/downloads', destination:body.storage === 'settings' ? '/downloads' : '/downloads/' + body.name,
         exists:body.name === '台北空拍', file_count:2, can_submit:!busy || (body.policy === 'merge' && !overwriteBusy), busy, overwrite_busy:overwriteBusy,
@@ -107,6 +111,14 @@ try {
       check(requests.at(-1).urls.length === 0 && field('status').textContent.includes('已搬移 1 部'),
         'Move-only submission must report its result');
       field('cancel').click(); check(await movedResult === true, 'Move outcome did not settle');
+      requests.length = 0;
+      const mixedResult = batch.open(['https://example.com/force', 'https://example.com/new']); await tick();
+      field('submit').click(); await tick(); await tick();
+      check(JSON.stringify(requests.at(-1).move_items) === JSON.stringify([{url:'https://example.com/force',copies:[moveKey]}]) &&
+        JSON.stringify(requests.at(-1).urls) === JSON.stringify(['https://example.com/new']), 'Mixed batch must move the verified copy and download the new URL');
+      check(dialog.open && field('status').textContent.includes('已搬移 1 部') && field('status').textContent.includes('已送入下載佇列'),
+        'Mixed batch must show both outcomes');
+      field('cancel').click(); check(await mixedResult === true, 'Mixed batch did not settle');
       requests.length = 0;
       const skippedResult = batch.open(['https://example.com/force']); await tick();
       field('move-duplicates').click();
@@ -172,15 +184,17 @@ try {
       const submits = requests.filter(body=>body.action==='submit');
       check(submits.length === 2, 'Double click submitted more than once');
       check(submits[0].request_id === submits[1].request_id, 'Retry lost batch identity');
-      result = batch.open(['https://example.com/lost']); await tick();
-      lost = true;
-      field('submit').click(); await tick(); await tick();
-      check(dialog.open && field('name').disabled, 'Unknown submission result allowed destination changes');
-      check(field('status').textContent.includes('同一批任務'), 'Lost response recovery missing');
-      const uncertain = requests.at(-1);
-      field('submit').click(); await tick(); await tick();
-      check(await result === true, 'Lost-response retry did not complete');
-      check(JSON.stringify(requests.at(-1)) === JSON.stringify(uncertain), 'Lost-response retry changed the request');
+      for (const failure of ['network', 502, 403]) {
+        result = batch.open(['https://example.com/lost-' + failure]); await tick();
+        lost = failure;
+        field('submit').click(); await tick(); await tick();
+        check(dialog.open && field('name').disabled === (failure !== 403), 'Unexpected controls after failure: ' + failure);
+        check(field('status').textContent.includes(failure === 403 ? '重新確認' : '同一批任務'), 'Recovery message missing: ' + failure);
+        const original = requests.filter(body => body.action === 'submit').at(-1);
+        field('submit').click(); await tick(); await tick();
+        check(await result === true, 'Retry did not complete: ' + failure);
+        check(JSON.stringify(requests.filter(body => body.action === 'submit').at(-1)) === JSON.stringify(original), 'Retry changed the request: ' + failure);
+      }
       result = batch.open(['https://example.com/b']); await tick();
       const editedName = field('name').value;
       field('storage-settings').click();

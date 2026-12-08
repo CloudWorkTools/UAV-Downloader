@@ -226,14 +226,14 @@
 
   <!-- Header -->
   <header class="app-header border-b border-[#2e2e3a] sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-4 min-h-16 py-3 flex flex-wrap lg:flex-nowrap gap-3 items-center justify-between">
-      <div class="flex items-center space-x-3">
+    <div class="app-header-inner max-w-7xl mx-auto px-4 min-h-16 py-3 flex flex-wrap lg:flex-nowrap gap-3 items-center justify-between">
+      <div class="app-brand flex items-center gap-3">
         <img src="/brand-icon.svg" alt="" width="40" height="40" class="w-10 h-10 shrink-0">
         <div class="shrink-0">
           <p class="font-bold text-lg tracking-wider text-white leading-tight">影匣</p>
           <p class="app-brand-description text-[11px] text-gray-400 mt-0.5">影片搜尋與下載</p>
         </div>
-        <span id="daemon-status-badge" class="ml-3 px-2 py-0.5 text-xs rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5">
+        <span id="daemon-status-badge" class="px-2 py-0.5 text-xs rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> 連線正常
         </span>
       </div>
@@ -265,16 +265,17 @@
         </details>
       </nav>
 
-      <fieldset class="appearance-selector" aria-label="介面外觀">
-        <label><input type="radio" name="appearance" value="classic" checked>經典介面</label>
-        <label><input type="radio" name="appearance" value="new">新版介面</label>
-      </fieldset>
-      <button id="uav-motion-toggle" type="button" hidden>暫停動畫</button>
+      <div class="app-header-tools">
+        <fieldset class="appearance-selector" aria-label="介面外觀">
+          <label><input type="radio" name="appearance" value="classic" checked>經典介面</label>
+          <label><input type="radio" name="appearance" value="new">新版介面</label>
+        </fieldset>
+        <button id="uav-motion-toggle" type="button" hidden>暫停動畫</button>
 
-      <!-- Quick Download URL Button -->
-      <button onclick="openQuickDownloadModal()" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[#282832] hover:bg-[#343442] border border-[#3e3e4e] rounded-lg text-gray-200 transition">
-        貼上網址
-      </button>
+        <button type="button" onclick="openQuickDownloadModal()" class="app-quick-download hidden md:flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[#282832] hover:bg-[#343442] border border-[#3e3e4e] rounded-lg text-gray-200 transition">
+          貼上網址
+        </button>
+      </div>
     </div>
   </header>
 
@@ -745,20 +746,12 @@
 
     <!-- TAB 5: SETTINGS -->
     <section id="tab-settings" class="tab-content hidden space-y-6">
-      <div class="bg-[#1a1a22] p-6 rounded-xl border border-[#2e2e3a] max-w-3xl space-y-6">
+      <div class="settings-panel bg-[#1a1a22] p-6 rounded-xl border border-[#2e2e3a] max-w-3xl space-y-6">
         <h2 class="text-lg font-bold text-white border-b border-[#2e2e3a] pb-4">系統與下載設定</h2>
 
-        <div class="space-y-4 text-sm">
+        <div class="settings-columns text-sm">
 
-          <fieldset class="p-4 bg-[#23232c] border border-[#3e3e4e] rounded-lg space-y-3">
-            <legend class="font-medium text-white">獨立 Firecrawl 擷取服務</legend>
-            <label class="flex items-center gap-2"><input type="checkbox" id="firecrawl-enabled" onchange="updateFirecrawlStatus()">站台連線失敗時使用 Firecrawl</label>
-            <p class="text-xs text-gray-400">使用此 Docker 部署專屬的服務，不連接本機 MCP。開關控制是否使用；服務隨 Docker 部署啟停。</p>
-            <button type="button" id="firecrawl-test-button" onclick="testFirecrawl()" class="h-10 px-3 rounded-lg border border-[#3e3e4e] bg-[#282832] disabled:opacity-50">儲存並測試目前站台</button>
-            <p id="firecrawl-status" role="status" class="text-xs text-gray-400">尚未測試</p>
-          </fieldset>
-
-          <fieldset class="p-4 bg-[#23232c] border border-[#3e3e4e] rounded-lg space-y-3">
+          <fieldset class="settings-group p-4 bg-[#23232c] border border-[#3e3e4e] rounded-lg space-y-3">
             <legend class="font-medium text-white">下載存放</legend>
             <div>
               <label class="flex items-center gap-2 mb-1"><input id="setting-staging-enabled" type="checkbox" onchange="document.getElementById('setting-staging-dir').disabled = !this.checked">使用暫存區</label>
@@ -771,7 +764,7 @@
               <input id="setting-staging-refresh" type="number" min="1" max="300" step="1" required value="5" aria-describedby="setting-staging-refresh-help" class="h-10 w-28 bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 text-white">
               <p id="setting-staging-refresh-help" class="mt-1 text-xs text-gray-400">可設 1 至 300 秒，預設 5 秒。只影響下載佇列的容量顯示，自動續傳由後端判斷。</p>
             </div>
-            <label for="nas-storage-mode" class="block">2. 完成後存放位置</label>
+            <label for="nas-storage-mode" class="block">完成後存放位置</label>
             <select id="nas-storage-mode" onchange="NasSettings.updateMode()" class="h-10 w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 text-white">
               <option value="local">本機資料夾</option>
               <option value="smb">NAS（帳密連線）</option>
@@ -791,7 +784,7 @@
             <div id="nas-upload-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-3 hidden">
               <div><label for="nas-host" class="block mb-1">NAS 位址（IP、主機名稱或 SMB 網址）</label><input id="nas-host" type="text" placeholder="smb://nas.local/download 或 nas.local/download" autocomplete="off" aria-describedby="nas-address-help" class="h-10 w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 text-white"></div>
               <div><label for="nas-share" class="block mb-1">共享資料夾（網址已包含時可留空）</label><input id="nas-share" type="text" placeholder="video" autocomplete="off" class="h-10 w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 text-white"></div>
-              <div><label for="nas-directory" class="block mb-1">子目錄（可留空，不存在時自動建立）</label><input id="nas-directory" type="text" placeholder="影匣" autocomplete="off" class="h-10 w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 text-white"></div>
+              <div class="sm:col-span-2"><label for="nas-directory" class="block mb-1">子目錄（可留空，不存在時自動建立）</label><input id="nas-directory" type="text" placeholder="影匣" autocomplete="off" class="h-10 w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 text-white"></div>
 
             </div>
             <div id="nas-credentials" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -828,98 +821,108 @@
       </div>
           </fieldset>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-gray-300 font-medium mb-1">畫質偏好</label>
-              <select id="setting-resolution" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
-                <option value="highest">最高畫質 (Highest)</option>
-                <option value="1080">1080p</option>
-                <option value="720">720p</option>
-                <option value="480">480p</option>
-                <option value="360">360p</option>
-                <option value="lowest">最低畫質 (Lowest)</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-gray-300 font-medium mb-1">檔名格式</label>
-              <select id="setting-filename-mode" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
-                <option value="full-title">番號 + 完整標題</option>
-                <option value="code-only">僅番號 (例如 FC2-PPV-123456)</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-gray-300 font-medium mb-1">同時下載影片數 (1-32)</label>
-              <input type="number" id="setting-concurrency" min="1" max="32" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
-            </div>
-            <div>
-              <label class="block text-gray-300 font-medium mb-1">單片下載執行緒 (1-16)</label>
-              <input type="number" id="setting-workers" min="1" max="16" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
-            </div>
-          </div>
-
-          <label class="flex items-center justify-between gap-3 p-4 bg-[#23232c] border border-[#3e3e4e] rounded-lg">
-            <span>下載影片封面<span class="block text-xs text-gray-400">封面圖片與影片存放在同一目錄</span></span>
-            <input type="checkbox" id="setting-download-cover" checked class="w-5 h-5 accent-brand-600 rounded">
-          </label>
-
-          <!-- AI Subtitle Setting -->
-          <div class="p-4 bg-[#23232c] border border-[#3e3e4e] rounded-lg space-y-2">
-            <div class="flex items-center justify-between">
-              <div>
-                <span class="font-medium text-white">AI 自動生成字幕</span>
-                <p class="text-xs text-gray-400">日語音軌辨識並輸出 .srt（NAS 上預設停用以降低 CPU 負載）</p>
+          <div class="settings-secondary space-y-4">
+            <fieldset class="settings-group p-4 bg-[#23232c] border border-[#3e3e4e] rounded-lg space-y-3">
+              <legend class="font-medium text-white">下載偏好</legend>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="setting-resolution" class="block text-gray-300 font-medium mb-1">畫質偏好</label>
+                  <select id="setting-resolution" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
+                    <option value="highest">最高畫質 (Highest)</option>
+                    <option value="1080">1080p</option>
+                    <option value="720">720p</option>
+                    <option value="480">480p</option>
+                    <option value="360">360p</option>
+                    <option value="lowest">最低畫質 (Lowest)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="setting-filename-mode" class="block text-gray-300 font-medium mb-1">檔名格式</label>
+                  <select id="setting-filename-mode" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
+                    <option value="full-title">番號 + 完整標題</option>
+                    <option value="code-only">僅番號 (例如 FC2-PPV-123456)</option>
+                  </select>
+                </div>
               </div>
-              <input type="checkbox" id="setting-subtitles" aria-label="AI 自動生成字幕" onchange="updateSubtitleOptions()" class="w-5 h-5 accent-brand-600 rounded">
-            </div>
-            <div id="subtitles-options" class="hidden pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-              <label>字幕語言
-                <select id="setting-subtitle-mode" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
-                  <option value="ja">日文（僅語音辨識）</option>
-                  <option value="en">英文翻譯</option>
-                  <option value="zh" selected>繁體中文翻譯</option>
-                  <option value="all">日文／英文／繁中三語</option>
-                </select>
-              </label>
-              <label>本機翻譯品質
-                <select id="setting-translation-quality" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
-                  <option value="fast">快速（較省運算）</option>
-                  <option value="balanced" selected>平衡（預設）</option>
-                  <option value="quality">精細（較慢）</option>
-                </select>
-              </label>
-              <p class="text-xs text-gray-400 sm:col-span-2">三檔使用相同翻譯模型；精細模式搜尋更多候選，較耗 CPU 與記憶體，不保證每句都更準。僅影響英文／繁中翻譯，不影響日文辨識；新開始的字幕工作使用儲存後的設定。</p>
-              <label class="sm:col-span-2">語音辨識 API 網址
-                <input id="setting-asr-url" type="url" placeholder="http://uav-speaches:8000/v1" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
-              </label>
-              <label>辨識模型
-                <input id="setting-asr-model" type="text" placeholder="Systran/faster-whisper-small" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
-              </label>
-              <label>API 金鑰（選填）
-                <input id="setting-asr-key" type="password" autocomplete="new-password" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
-                <span id="setting-asr-key-status" class="block text-xs text-gray-400"></span>
-              </label>
-              <label class="sm:col-span-2"><input id="setting-asr-clear-key" type="checkbox"> 清除已儲存的 API 金鑰</label>
-              <p class="text-xs text-gray-400 sm:col-span-2">預設使用同機 Speaches；首次辨識及翻譯會下載模型。可改用提供音訊辨識的 OpenAI 相容 API，音訊將傳至該服務。外部服務建議使用 HTTPS。預設使用 small CPU INT8 模型，較大的模型需要更多資源。</p>
-            </div>
-          </div>
 
-          <div>
-            <label for="setting-proxy-mode" class="block text-gray-300 font-medium mb-1">代理模式</label>
-            <select id="setting-proxy-mode" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white mb-3">
-              <option value="direct">直接連線</option>
-              <option value="manual">手動代理</option>
-              <option value="system">使用系統代理</option>
-            </select>
-            <label for="setting-proxy-url" class="block text-gray-300 font-medium mb-1">代理伺服器 (Proxy URL)</label>
-            <input type="text" id="setting-proxy-url" placeholder="例如 http://127.0.0.1:7890 或 socks5://..." class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="setting-concurrency" class="block text-gray-300 font-medium mb-1">同時下載影片數（1–32）</label>
+                  <input type="number" id="setting-concurrency" min="1" max="32" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
+                </div>
+                <div>
+                  <label for="setting-workers" class="block text-gray-300 font-medium mb-1">單片下載執行緒（1–16）</label>
+                  <input type="number" id="setting-workers" min="1" max="16" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
+                </div>
+              </div>
+
+              <label class="flex items-center justify-between gap-3">
+                <span>下載影片封面<span class="block text-xs text-gray-400">封面圖片與影片存放在同一目錄</span></span>
+                <input type="checkbox" id="setting-download-cover" checked class="w-5 h-5 accent-brand-600 rounded">
+              </label>
+            </fieldset>
+
+            <fieldset class="settings-group p-4 bg-[#23232c] border border-[#3e3e4e] rounded-lg space-y-2">
+              <legend class="font-medium text-white">自動字幕</legend>
+              <label class="flex items-center justify-between gap-3">
+                <span>AI 自動生成字幕<span class="block text-xs text-gray-400">日語音軌辨識並輸出 .srt（NAS 上預設停用以降低 CPU 負載）</span></span>
+                <input type="checkbox" id="setting-subtitles" aria-label="AI 自動生成字幕" onchange="updateSubtitleOptions()" class="w-5 h-5 shrink-0 accent-brand-600 rounded">
+              </label>
+              <div id="subtitles-options" class="hidden pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                <label>字幕語言
+                  <select id="setting-subtitle-mode" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
+                    <option value="ja">日文（僅語音辨識）</option>
+                    <option value="en">英文翻譯</option>
+                    <option value="zh" selected>繁體中文翻譯</option>
+                    <option value="all">日文／英文／繁中三語</option>
+                  </select>
+                </label>
+                <label>本機翻譯品質
+                  <select id="setting-translation-quality" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
+                    <option value="fast">快速（較省運算）</option>
+                    <option value="balanced" selected>平衡（預設）</option>
+                    <option value="quality">精細（較慢）</option>
+                  </select>
+                </label>
+                <p class="text-xs text-gray-400 sm:col-span-2">三檔使用相同翻譯模型；精細模式搜尋更多候選，較耗 CPU 與記憶體，不保證每句都更準。僅影響英文／繁中翻譯，不影響日文辨識；新開始的字幕工作使用儲存後的設定。</p>
+                <label class="sm:col-span-2">語音辨識 API 網址
+                  <input id="setting-asr-url" type="url" placeholder="http://uav-speaches:8000/v1" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
+                </label>
+                <label>辨識模型
+                  <input id="setting-asr-model" type="text" placeholder="Systran/faster-whisper-small" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
+                </label>
+                <label>API 金鑰（選填）
+                  <input id="setting-asr-key" type="password" autocomplete="new-password" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
+                  <span id="setting-asr-key-status" class="block text-xs text-gray-400"></span>
+                </label>
+                <label class="sm:col-span-2"><input id="setting-asr-clear-key" type="checkbox"> 清除已儲存的 API 金鑰</label>
+                <p class="text-xs text-gray-400 sm:col-span-2">預設使用同機 Speaches；首次辨識及翻譯會下載模型。可改用提供音訊辨識的 OpenAI 相容 API，音訊將傳至該服務。外部服務建議使用 HTTPS。預設使用 small CPU INT8 模型，較大的模型需要更多資源。</p>
+              </div>
+            </fieldset>
+
+            <fieldset class="settings-group p-4 bg-[#23232c] border border-[#3e3e4e] rounded-lg space-y-3">
+              <legend class="font-medium text-white">網路連線</legend>
+              <label class="flex items-center gap-2"><input type="checkbox" id="firecrawl-enabled" onchange="updateFirecrawlStatus()">站台連線失敗時使用 Firecrawl</label>
+              <p class="text-xs text-gray-400">使用此 Docker 部署專屬的服務，不連接本機 MCP。開關控制是否使用，服務隨 Docker 部署啟停。</p>
+              <button type="button" id="firecrawl-test-button" onclick="testFirecrawl()" class="h-10 px-3 rounded-lg border border-[#3e3e4e] bg-[#282832] disabled:opacity-50">儲存並測試目前站台</button>
+              <p id="firecrawl-status" role="status" class="text-xs text-gray-400">尚未測試</p>
+              <div>
+                <label for="setting-proxy-mode" class="block text-gray-300 font-medium mb-1">代理模式</label>
+                <select id="setting-proxy-mode" class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white mb-3">
+                  <option value="direct">直接連線</option>
+                  <option value="manual">手動代理</option>
+                  <option value="system">使用系統代理</option>
+                </select>
+                <label for="setting-proxy-url" class="block text-gray-300 font-medium mb-1">代理伺服器 (Proxy URL)</label>
+                <input type="text" id="setting-proxy-url" placeholder="例如 http://127.0.0.1:7890 或 socks5://..." class="w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 py-2 text-white">
+              </div>
+            </fieldset>
           </div>
         </div>
 
-        <div class="pt-4 border-t border-[#2e2e3a] flex justify-end">
-          <button onclick="saveSettings()" class="px-6 py-2 bg-brand-600 hover:bg-brand-700 text-white font-medium rounded-lg transition shadow-md">
+        <div class="pt-4 border-t border-[#2e2e3a] flex flex-wrap items-center justify-end gap-3">
+          <p id="settings-save-status" role="status" class="mr-auto min-w-0 text-sm break-words"></p>
+          <button type="button" id="settings-save-button" onclick="saveSettings()" class="px-6 py-2 bg-brand-600 hover:bg-brand-700 text-white font-medium rounded-lg transition shadow-md disabled:opacity-50">
             儲存所有設定
           </button>
         </div>
@@ -1205,7 +1208,7 @@
             document.getElementById('backend-last-update').textContent = '後端重新連線中，畫面保留最後回報狀態';
             document.getElementById('backend-summary-preview').textContent = '後端重新連線中，保留最後回報狀態';
             daemonBadge.dataset.connection = 'offline';
-            daemonBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> 守護進程重新連線中...';
+            daemonBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> 重新連線中';
           }
         } catch (e) {}
       };
@@ -1216,7 +1219,7 @@
         document.getElementById('backend-last-update').textContent = '連線中斷，畫面保留最後回報狀態';
         document.getElementById('backend-summary-preview').textContent = '連線中斷，保留最後回報狀態';
         daemonBadge.dataset.connection = 'offline';
-        daemonBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> 連線中斷，重試中...';
+        daemonBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> 連線重試中';
         setTimeout(initWebSocket, 2000);
       };
     }
@@ -1419,11 +1422,17 @@
       }
     }
 
+    const navExtras = document.getElementById('app-nav-extras');
+    const compactNav = window.matchMedia?.('(max-width: 639px)');
+
     // Tabs switching
     function switchTab(tabId) {
       if (tabId !== 'browse' && 'popover' in HTMLElement.prototype) document.querySelectorAll('.video-details:popover-open').forEach(panel => panel.hidePopover());
       document.body.dataset.currentTab = tabId;
-      if (window.matchMedia?.('(max-width: 639px)').matches) document.getElementById('app-nav-extras').open = false;
+      if (compactNav?.matches && navExtras.open) {
+        navExtras.open = false;
+        if (navExtras.contains(document.activeElement)) navExtras.querySelector('summary').focus();
+      }
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.remove('bg-brand-600', 'text-white', 'shadow-brand-600/30');
         btn.removeAttribute('aria-current');
@@ -1449,12 +1458,16 @@
       if (tabId === 'subtitles') window.subtitleTasks?.refresh({scanVideos:true});
     }
 
-    if (window.matchMedia) {
+    if (compactNav) {
       document.getElementById('category-sidebar').open = window.matchMedia('(min-width: 900px)').matches;
-      const compactNav = window.matchMedia('(max-width: 639px)');
-      const syncNav = () => { document.getElementById('app-nav-extras').open = !compactNav.matches; };
+      const syncNav = () => { navExtras.open = !compactNav.matches; };
       compactNav.addEventListener?.('change', syncNav);
       syncNav();
+      navExtras.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !compactNav.matches || !navExtras.open) return;
+        navExtras.open = false;
+        navExtras.querySelector('summary').focus();
+      });
     }
     const categoryBrowser = window.createCategoryBrowser?.(
       document.getElementById('category-groups'), item => {
@@ -2391,6 +2404,12 @@
     }
 
     async function saveSettings() {
+      const button = document.getElementById('settings-save-button');
+      if (button.disabled) return;
+      const status = document.getElementById('settings-save-status');
+      status.textContent = '';
+      status.classList.toggle('settings-status-error', false);
+      status.classList.toggle('settings-status-success', false);
       const stagingRefresh = document.getElementById('setting-staging-refresh');
       const refreshSeconds = Number(stagingRefresh.value);
       if (!Number.isInteger(refreshSeconds) || refreshSeconds < 1 || refreshSeconds > 300) {
@@ -2398,7 +2417,8 @@
         return;
       }
       if (document.getElementById('setting-staging-enabled').checked && !document.getElementById('setting-staging-dir').value.trim()) {
-        alert('請填寫暫存區 path，或關閉使用暫存區');
+        status.textContent = '請填寫暫存區路徑，或關閉「使用暫存區」。';
+        status.classList.toggle('settings-status-error', true);
         document.getElementById('setting-staging-dir').focus();
         return;
       }
@@ -2425,6 +2445,8 @@
         subtitle_pref: document.getElementById('setting-subtitles').checked ? document.getElementById('setting-subtitle-mode').value : 'none'
       };
 
+      button.disabled = true;
+      status.textContent = '正在儲存設定…';
       try {
         const resp = await fetch('/api/settings', {
           method: 'POST',
@@ -2435,9 +2457,13 @@
         if (!resp.ok || !res.success) throw new Error(res.error || '儲存失敗');
         globalThis.nasBrowser?.invalidate();
         await loadSettings();
-        alert('設定已成功儲存！');
+        status.textContent = '設定已成功儲存。';
+        status.classList.toggle('settings-status-success', true);
       } catch (e) {
-        alert('儲存失敗: ' + e);
+        status.textContent = '儲存失敗：' + e.message;
+        status.classList.toggle('settings-status-error', true);
+      } finally {
+        button.disabled = false;
       }
     }
 

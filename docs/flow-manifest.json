@@ -172,7 +172,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "7a98714c72faa07d15e73e0b2f94684d"
+      "md5": "e739e037a04e7883b7897adab68fe475"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -285,8 +285,8 @@
       "path": "uav-web/frontend/nas-settings.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "ce471eef6ee7e374e47a73fae1cce30d",
-      "semantic_hash": "901642f9786df680ae9ab45e1a508d29355fdd5fb68aada0c870279983a3c0a6"
+      "md5": "201fede5ad0ae9c35b055c2d69b43cb5",
+      "semantic_hash": "3d007dfda20cf904aa45ce46e37089924339c8d6038ab59cd324b99236fc5cab"
     },
     {
       "path": "tools/uav-tui/index.js",
@@ -305,7 +305,7 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "422f51ff533d1af5c063606eaf961542"
+      "md5": "30ca23030cb889fc167b33a288541605"
     },
     {
       "path": "uav-web/frontend/appearance.js",
@@ -450,7 +450,8 @@
       "flow": "docs/flows/download.batch.mmd",
       "depends_on": [
         "storage.destination",
-        "queue.enqueue"
+        "queue.enqueue",
+        "video.duplicates"
       ],
       "mappings": [
         {
@@ -666,6 +667,26 @@
           "node": "RECHECK",
           "path": "src/uav_downloader/daemon/download_batch.py",
           "symbol": "submit"
+        },
+        {
+          "node": "CONFIRM",
+          "path": "uav-web/frontend/duplicates.js"
+        },
+        {
+          "node": "CONFIRM",
+          "path": "uav-web/src/routes.rs"
+        },
+        {
+          "node": "CONFIRM",
+          "path": "src/uav_downloader/daemon/server.py"
+        },
+        {
+          "node": "CONFIRM",
+          "path": "src/uav_downloader/daemon/duplicate_http.py"
+        },
+        {
+          "node": "MOVE",
+          "path": "src/uav_downloader/daemon/duplicate_index.py"
         }
       ],
       "policy_inputs": [
@@ -897,12 +918,25 @@
         {
           "node": "FORCE_CLEAR",
           "path": "src/uav_downloader/daemon/task_manager.py"
+        },
+        {
+          "node": "WEBSET",
+          "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "WEBSET",
+          "path": "uav-web/frontend/nas-settings.js"
+        },
+        {
+          "node": "WEBSET",
+          "path": "uav-web/frontend/appearance.css"
         }
       ],
       "policy_inputs": [
         "tests/test_web_download_settings.py",
         "tests/web_staging_space.cjs",
-        "tests/web_nas_space.cjs"
+        "tests/web_nas_space.cjs",
+        "tests/web_settings.cjs"
       ]
     },
     {
@@ -1422,6 +1456,14 @@
         {
           "node": "NAS_CAPACITY",
           "path": "uav-web/frontend/nas-settings.js"
+        },
+        {
+          "node": "HEADER",
+          "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "HEADER",
+          "path": "uav-web/frontend/appearance.css"
         }
       ],
       "policy_inputs": [
@@ -4175,6 +4217,104 @@
       "reviewer": "Codex 獨立審查代理 /root/nas_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/47629a806a1b0e050e1087c35ca494602d6eb9fc4101fda033fd0674b4b0c3a7.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "bca105718e023f47992dbe25c393c54b13096deed8fd8994590eeb5475eec3ae",
+      "reviewer": "Codex 獨立流程審查 /root/flow_batch_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/bca105718e023f47992dbe25c393c54b13096deed8fd8994590eeb5475eec3ae.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "3bb45f385993ae9732752aa78b86b33d90d1ee55b4168d5a3f83b5dd9ec29a52",
+      "reviewer": "Codex 獨立流程審查 /root/flow_batch_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/3bb45f385993ae9732752aa78b86b33d90d1ee55b4168d5a3f83b5dd9ec29a52.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "06503aa7081b89aec5fe3a5c82d6e08844df71096d73ce100c9d98903e199c12",
+      "reviewer": "Codex 獨立流程審查 /root/flow_batch_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/06503aa7081b89aec5fe3a5c82d6e08844df71096d73ce100c9d98903e199c12.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "449a4bab1224cc9b3094f216dd12e98e772ddfbb20efba1b478de1081e2e1a84",
+      "reviewer": "Codex 獨立流程審查 /root/flow_batch_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/449a4bab1224cc9b3094f216dd12e98e772ddfbb20efba1b478de1081e2e1a84.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "1435d28b17983038d4a8c8bc17526fbd08799a6702bddaa888768e0ee87b1d82",
+      "reviewer": "Codex 獨立流程審查 /root/flow_batch_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/1435d28b17983038d4a8c8bc17526fbd08799a6702bddaa888768e0ee87b1d82.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "e2d1c6851be69f190360a1c1c267a6149c043fd53ec2f7eb7bd877683d3248df",
+      "reviewer": "Codex independent agent /root/flow_ui_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/e2d1c6851be69f190360a1c1c267a6149c043fd53ec2f7eb7bd877683d3248df.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "637988afcd56c55714a5cd9a3b01e3f2601f35c5441d01a0c98111ac0a663823",
+      "reviewer": "Codex independent agent /root/flow_ui_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/637988afcd56c55714a5cd9a3b01e3f2601f35c5441d01a0c98111ac0a663823.json"
+    },
+    {
+      "feature": "nas.files",
+      "fingerprint": "e41806f0832e846265df637013677edcc1b0ae566850783acce6235d2d77fbb5",
+      "reviewer": "Codex independent agent /root/flow_ui_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/nas.files/e41806f0832e846265df637013677edcc1b0ae566850783acce6235d2d77fbb5.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "b17dd5ffd0a0451f5967e3c673c52a811e00dee81799364b4b9cdfbb97c76038",
+      "reviewer": "Codex 獨立流程審查 /root/flow_batch_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/b17dd5ffd0a0451f5967e3c673c52a811e00dee81799364b4b9cdfbb97c76038.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "2a7799f77f0efcfd5f1345e907ff8090a47e8263677b1af767fa7a2520ba75d8",
+      "reviewer": "Codex 獨立流程審查 /root/flow_batch_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/2a7799f77f0efcfd5f1345e907ff8090a47e8263677b1af767fa7a2520ba75d8.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "2224a02813878423db40b608b61efbbe111c615f92352e3eea9377b5dc1aa7c8",
+      "reviewer": "Codex 獨立流程審查 /root/flow_batch_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/2224a02813878423db40b608b61efbbe111c615f92352e3eea9377b5dc1aa7c8.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "9eaf9548329e9b344582468e9c6664cdc513c6efde8ebf5a9e9318bd129ea491",
+      "reviewer": "Codex 獨立流程審查 /root/flow_batch_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/9eaf9548329e9b344582468e9c6664cdc513c6efde8ebf5a9e9318bd129ea491.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "64624fcfc7b80c428473a6c9f1faec1ece6558c17eb45e2292e3973133889a9a",
+      "reviewer": "Codex independent agent /root/flow_ui_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/64624fcfc7b80c428473a6c9f1faec1ece6558c17eb45e2292e3973133889a9a.json"
+    },
+    {
+      "feature": "nas.files",
+      "fingerprint": "5f1e1c8807b6893dcf3dbde620fc8aedbf61cc816eb2b2cb371ae6d9d69489de",
+      "reviewer": "Codex independent agent /root/flow_ui_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/nas.files/5f1e1c8807b6893dcf3dbde620fc8aedbf61cc816eb2b2cb371ae6d9d69489de.json"
     }
   ],
   "policy_inputs": [

@@ -5,6 +5,7 @@ window.NasSettings = (() => {
     let pollTimer = null;
     let pollingStarted = false;
     let settingsVersion = 0;
+    let connectionTestVersion = 0;
     let savedReading = null;
 
     function formatSize(bytes) {
@@ -126,6 +127,16 @@ window.NasSettings = (() => {
 
     function updateMode() {
       const mode = document.getElementById('nas-storage-mode').value;
+      connectionTestVersion++;
+      const status = document.getElementById('nas-status');
+      status.textContent = mode === 'local' ? '' : '設定隨下方儲存按鈕永久保存';
+      status.classList.toggle('settings-status-error', false);
+      status.classList.toggle('settings-status-success', false);
+      if (testedSpace) {
+        testedSpace = false;
+        document.getElementById('nas-space-settings-label').textContent = '已儲存 NAS 的容量';
+        renderSpace({}, 'nas-space-settings');
+      }
       document.getElementById('nas-maintenance-fields')?.classList.toggle('hidden', mode === 'local');
       if (mode === 'local') document.getElementById('nas-space-settings')?.classList.toggle('hidden', true);
       document.getElementById('nas-direct-fields').classList.toggle('hidden', mode !== 'direct');
@@ -147,26 +158,34 @@ window.NasSettings = (() => {
     async function testConnection() {
       const button = document.getElementById('nas-test-button');
       const status = document.getElementById('nas-status');
+      const version = ++connectionTestVersion;
       button.disabled = true;
       status.textContent = '連線與寫入測試中…';
+      status.classList.toggle('settings-status-error', false);
+      status.classList.toggle('settings-status-success', false);
       try {
         const settings = payload();
         if (settings.mode === 'direct' && /^smb:/i.test(settings.direct_path.trim())) {
-          throw new Error('此欄位需要已掛載路徑，例如 /nas。若要以網址與帳密直接寫入 NAS，請選「透過 SMB 直接儲存至 NAS」，不需掛載。');
+          throw new Error('請填寫已掛載路徑，例如 /nas。使用 SMB 網址時，請選「NAS（帳密連線）」。');
         }
         const response = await fetch('/api/settings', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({test_nas: true, nas: settings})});
         const result = await response.json();
+        if (version !== connectionTestVersion) return;
         if (!response.ok || !result.success) throw new Error(result.error || '測試失敗');
-        status.textContent = '連線與寫入成功；請按下方儲存設定以永久保存';
+        status.textContent = '連線與寫入成功。請按「儲存所有設定」保留設定。';
+        status.classList.toggle('settings-status-success', true);
         testedSpace = true;
         document.getElementById('nas-space-settings-label').textContent = '本次連線測試容量';
         renderSpace(result, 'nas-space-settings');
       } catch (error) {
-        status.textContent = error.message;
+        if (version !== connectionTestVersion) return;
+        status.textContent = `測試失敗：${error.message}`;
+        status.classList.toggle('settings-status-error', true);
         testedSpace = true;
         renderSpace({}, 'nas-space-settings');
+      } finally {
+        if (version === connectionTestVersion) button.disabled = false;
       }
-      finally { updateMode(); }
     }
 
     return {load, payload, updateMode, testConnection, refreshSpace, startPolling, renderSpace, formatSize};

@@ -6,9 +6,9 @@
 
 | 方法與路徑 | 輸入與作用 | 成功輸出 | 失敗 |
 | --- | --- | --- | --- |
-| `POST /api/download/batch` | JSON 物件；依 action 預覽或提交 | 200；預覽資料或帶有 `tasks` 的提交資料 | daemon 授權失敗 401；JSON 讀取／ValueError 400；其他例外 500；Rust 連線或回應解析失敗 502 |
+| `POST /api/download/batch` | JSON 物件；依 action 預覽或提交 | 200；預覽資料或帶有 `tasks` 的提交資料 | JSON 讀取或驗證失敗 400；daemon 授權失敗 401；搬移連線防護或 NAS 工作階段驗證失敗 403；其他例外 500；Rust 連線或回應解析失敗 502 |
 
-Rust 的 `download_batch_handler` 與 `DaemonClient::download_batch` 原樣轉送 JSON，保留 daemon HTTP 狀態。daemon 可配置 Bearer 或 `X-Auth-Token` 驗證，未設 token 時允許請求。daemon 的 `_read_json_body` 只解析 JSON，未保證結果為物件；非物件輸入可能在使用 `.get` 時造成 500，不能宣稱有完整 schema 驗證。
+Rust 的 `download_batch_handler` 先檢查搬移連線，再由 `DaemonClient::download_batch` 原樣轉送通過檢查的 JSON，保留 daemon HTTP 狀態。daemon 可配置 Bearer 或 `X-Auth-Token` 驗證，未設 token 時允許請求。daemon 的 `_read_json_body` 只解析 JSON，未保證結果為物件；非物件輸入可能在使用 `.get` 時造成 500，不能宣稱有完整 schema 驗證。
 
 ### 批次請求
 
@@ -23,7 +23,7 @@ Rust 的 `download_batch_handler` 與 `DaemonClient::download_batch` 原樣轉�
 | `subtitle_request` | object or null | 無 | 選用字幕階段、設定檔、語言與推理選項；提交前驗證並建立設定快照，null 視為未提供 |
 | `urls` | array of string | 無預設 | 與搬移項目合計 1 至 500 個網址，每個以 `http://` 或 `https://` 開頭且不超過 4096 字元；這不是完整網址或支援網站驗證；同字串去重後依原順序建立任務 |
 | `force_urls` | string array | `[]` | 只接受本次 `urls` 內的網址；選擇仍要下載時略過已索引完整副本的自動略過規則 |
-| `move_items` | object array | `[]` | 每筆為 `url` 和 `copies`，後者是查重回應提供的副本身分。搬移網址與下載網址不得重疊。 |
+| `move_items` | object array | `[]` | 每筆為 `url` 和 `copies`，後者最多 500 個查重回傳的 64 碼小寫十六進位副本識別值。搬移網址不得重複，也不得與下載網址重疊。 |
 | `move_session` | string | 無 | SMB 搬移使用受信任的 HTTPS 入口及有效 NAS 登入。此欄位不計入批次重送比對。 |
 | `request_id` | string | 無預設 | submit 需要非空且不超過 100 字元；對應程序內有限快取 |
 
@@ -46,7 +46,9 @@ Rust 的 `download_batch_handler` 與 `DaemonClient::download_batch` 原樣轉�
 | `can_submit` | boolean | 目的地不忙碌，或採 merge 且沒有未完成的 overwrite 任務；並且不存在 custom/new 同名衝突 |
 | `tasks` | array of object | 僅 submit 回應包含；每項由 `DownloadTask.to_dict` 序列化，完整欄位以該來源為準；可包含 skipped 任務 |
 
-daemon 錯誤物件為 `{"success": false, "error": "訊息"}`；Rust 自己產生的 502 只有 `error`。預覽失敗只顯示錯誤；提交收到伺服器拒絕會清除待重試內容並重新預覽。未收到可解析回應時，前端保留相同 body、request_id 與勾選，鎖住選項供重試。
+批次先儲存並序列化下載任務，再重查副本及目的地，搬移同一儲存區內已確認的影片和專屬附檔。目的地已有合格副本時回報已在目的地；否則須唯一確認副本及識別值，且不覆寫同名檔。搬移成功後更新索引位置；中途失敗會嘗試移回已搬檔案，無法完整移回時提示檢查來源與目的地。個別搬移失敗不會撤回下載任務。
+
+daemon 錯誤物件為 `{"success": false, "error": "訊息"}`；Rust 自己產生的 403 或 502 只有 `error`。預覽失敗只顯示錯誤；提交收到可解析的 4xx 拒絕會清除待重試內容並重新預覽。提交收到 5xx、連線中斷或無法解析回應時，前端保留相同 body、request_id 與勾選，鎖住選項供重試。
 
 ## 共用輸入與副作用
 
@@ -57,7 +59,7 @@ daemon 錯誤物件為 `{"success": false, "error": "訊息"}`；Rust 自己產�
 | 批次資料夾 | commit 再核對顯示位置、忙碌狀態與衝突，之後建立資料夾 | 任務新增或持久化失敗只回復新增的任務及佇列，已建立資料夾可能保留；目的地建立失敗也不承諾目錄回復 |
 | 佇列與快照 | `add_task(..., defer_start=True)` 建立任務並保存目的地快照；每個 SMB 任務取得獨立虛擬根；批次策略只略過相同影片的未完成任務 | skipped 任務仍會出現在回應與快照。批次提交鎖只涵蓋此管理器，並非跨程序交易 |
 | 持久化 | `_save_tasks` 排除 NAS password/password_encrypted/password_saved；字幕請求持久化 profile_json、credential_ref 與 snapshot_id，但未保存 reasoning_verification_json；寫入 .tmp 並 fsync 後以 os.replace 取代；相同快照不重寫 | 無 state_path 或持久化已停止時直接返回；不代表已儲存磁碟。寫入成功後的啟動派送或回應序列化失敗不在新增任務回復範圍 |
-| 識別碼快取 | 字幕要求會在查詢快取前重新驗證及快照；驗證通過後，相同 request_id 與相同 body 回傳快取結果，不同 body 拒絕；最多保留 100 筆，超過移除最舊一筆 | 僅程序內記憶體，重啟／淘汰後無跨次冪等保證；設定檔變更或移除可能使重試在快取查詢前失敗；快取在啟動派送與序列化之後才寫入 |
+| 識別碼快取 | 字幕要求會在查詢快取前重新驗證及快照；驗證通過後，相同 request_id 的請求排除 `move_session` 後，相同 body 回傳快取結果，不同 body 拒絕；最多保留 100 筆，超過移除最舊一筆 | 僅程序內記憶體，重啟／淘汰後無跨次冪等保證；設定檔變更或移除可能使重試在快取查詢前失敗；快取在序列化、搬移及啟動派送之後才寫入 |
 | 瀏覽器狀態 | localStorage 的 `uav-download-storage` 記住 query/settings；預覽版本號忽略過時回應；成功才移除本次勾選 | 請求仍在等待期間阻止取消；結果不明的請求結束後仍可取消視窗，此時不再送出請求，但不會撤回伺服器可能已建立的任務。重新開啟會清除 pendingRequest 並產生新 request_id，不能再用舊識別碼確認結果；完成提交後的任務取消屬未採用流程 |
 
 NAS 帳密、真實位址、影片與任務狀態檔不是文件輸出。依賴版本宣告納入 manifest 以捕捉檔案變更；浮動版本實際安裝內容及遠端服務狀態需另行驗證。

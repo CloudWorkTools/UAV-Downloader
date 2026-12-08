@@ -46,7 +46,15 @@ async function run() {
   assert.equal(element('subtitles-options').classList.contains('hidden'), true);
   await context.saveSettings();
   assert.equal(saved.subtitle_pref, 'none');
-  assert.ok(errors.every(msg => msg.includes('設定已成功儲存')));
+  const status = element('settings-save-status');
+  assert.match(status.textContent, /設定已成功儲存/);
+  assert.ok(status.classList.contains('settings-status-success'));
+  context.fetch = async () => ({ok:false, json:async () => ({error:'連線失敗'})});
+  await context.saveSettings();
+  assert.match(status.textContent, /儲存失敗：連線失敗/);
+  assert.ok(status.classList.contains('settings-status-error'));
+  assert.ok(!element('settings-save-button').disabled);
+  assert.deepEqual(errors, []);
   console.log('Web subtitle languages, translation quality, cover and proxy settings: PASS');
 }
 run().catch(error => {console.error(error);process.exitCode = 1;});

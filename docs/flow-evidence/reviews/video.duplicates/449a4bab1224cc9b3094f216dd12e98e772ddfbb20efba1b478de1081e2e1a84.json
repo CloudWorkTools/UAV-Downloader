@@ -1,0 +1,27 @@
+{
+  "candidate": "4d63a37ff0910361805edde5f3b42928c1d75e78",
+  "base": "5a6159a29a3cba58d1bf801bfc417ad8085b1824",
+  "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 /root/flow_batch_review",
+  "token_usage": "unavailable",
+  "feature": "video.duplicates",
+  "fingerprint": "449a4bab1224cc9b3094f216dd12e98e772ddfbb20efba1b478de1081e2e1a84",
+  "verdict": "pass",
+  "findings": [],
+  "newly_read_paths": [
+    "docs/agents/review-efficiency.md",
+    "docs/agents/flow-docs-sync.md",
+    "docs/flows/README.md",
+    "docs/flows/contracts.md",
+    "docs/flow-manifest.json",
+    "uav-web/frontend/nas-settings.js",
+    "tests/download_batch.cjs",
+    "docs/flows/video.duplicates.mmd"
+  ],
+  "reused_evidence": [
+    "docs/flow-evidence/reviews/video.duplicates/47629a806a1b0e050e1087c35ca494602d6eb9fc4101fda033fd0674b4b0c3a7.json"
+  ],
+  "additional_reads": [
+    "\u6838\u5c0d\u6307\u5b9a\u63d0\u4ea4\u4e4b\u5dee\u7570\u3001\u5171\u7528\u5951\u7d04\u53ca\u6d41\u7a0b\u5716\uff1b\u65e2\u6709\u4f86\u6e90\u672a\u5728\u672c\u6b21\u5dee\u7570\u8b8a\u66f4\u3002",
+    "\u6cbf\u7528\u65e2\u6709\u7368\u7acb\u5be9\u67e5\u4e2d\u672a\u53d7\u672c\u6b21\u5dee\u7570\u5f71\u97ff\u7684\u6d41\u7a0b\u8b49\u64da\u3002"
+  ]
+}
