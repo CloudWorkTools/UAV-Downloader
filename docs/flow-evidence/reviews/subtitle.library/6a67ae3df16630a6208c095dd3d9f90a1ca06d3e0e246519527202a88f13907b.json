@@ -1,0 +1,36 @@
+{
+  "candidate": "f5ab440de9faea30541b8d47fde9d7c241a983f8",
+  "base": "622d4a1b6dc192a5c6798810b45ef524669943ba",
+  "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 /root/nas_dependency_review",
+  "feature": "subtitle.library",
+  "fingerprint": "6a67ae3df16630a6208c095dd3d9f90a1ca06d3e0e246519527202a88f13907b",
+  "verdict": "pass",
+  "findings": [],
+  "evidence": [
+    "\u6d41\u7a0b\u7684\u6240\u6709 manifest \u6620\u5c04\u4f86\u6e90\u8207\u5404\u81ea\u6e2c\u8a66\u6a94\u76f8\u5c0d\u57fa\u6e96\u4e00\u81f4\u3002\u65b0\u589e\u8def\u7531\u4f4d\u65bc\u4e0b\u8f09\u64cd\u4f5c\uff0c\u7d22\u5f15\u6392\u7a0b\u53ea\u8b80\u5f71\u7247\u8cc7\u8a0a\u8207\u66f4\u65b0\u67e5\u91cd\u8cc7\u6599\u8868\uff0c\u5b57\u5e55\u7ba1\u7406\u5668\u7684\u5efa\u7acb\u548c\u505c\u6b62\u547c\u53eb\u4ecd\u5b58\u5728\uff0c\u7121\u65b0\u5b57\u5e55\u767c\u5e03\u5165\u53e3\u3002",
+    "../check-web.log\uff1aDocker \u6620\u50cf\u4ea4\u4ed8\u9a57\u8b49 B1\u2013B8 \u901a\u904e\uff0c\u542b\u8fa8\u8b58\u6a21\u578b\u3001\u8a66\u7ffb\u3001503 \u91cd\u8a66\u3001\u53d6\u6d88\u3001\u767c\u5e03\u5931\u6557\u548c\u53ea\u91cd\u8a66\u5132\u5b58\u3002",
+    "../check-smb-fixed.log\uff1adirect\u3001upload\u3001staging-preserved \u7684 SMB \u5b57\u5e55\u767c\u5e03\u901a\u904e\u3002"
+  ],
+  "newly_read_paths": [
+    "docs/agents/review-efficiency.md",
+    "docs/agents/flow-docs-sync.md",
+    "docs/flows/README.md",
+    "docs/flow-manifest.json",
+    "docs/flows/contracts.md",
+    "GLOSSARY.md",
+    "docs/adr/0003-nas-index-is-duplicate-evidence.md",
+    "docs/flows/subtitle.library.mmd",
+    "src/uav_downloader/daemon/server.py",
+    "src/uav_downloader/daemon/duplicate_http.py"
+  ],
+  "reused_evidence": [
+    "docs/flow-evidence/reviews/subtitle.library/b1be6d703608fc4a48f8a526ab11585eba75d3a18a5157481dd32d1d62520427.json",
+    "622d4a1b6dc192a5c6798810b45ef524669943ba\uff1a\u6cbf\u7528\u5019\u9078\u7248\u5dee\u7570\u4e2d\u76f8\u540c\u7684\u4f86\u6e90\u8207\u65e2\u6709\u6d41\u7a0b\u8b49\u64da\u3002",
+    "c20a4b4191c1b7587ca690bc028a6b736cee2852 \u7684\u540c\u529f\u80fd\u4f86\u6e90\u5be9\u67e5\u8207\u9a57\u8b49\u7d00\u9304\uff0c\u6cbf\u7528\u672a\u8b8a\u66f4\u90e8\u5206\u3002"
+  ],
+  "additional_reads": [
+    "\u6838\u5c0d\u5171\u7528 daemon \u555f\u505c\u53ca\u7d22\u5f15\u6392\u7a0b\u5beb\u5165\u7bc4\u570d\uff0c\u78ba\u8a8d\u7d22\u5f15\u540c\u6b65\u4e0d\u63a5\u624b\u5b57\u5e55\u7248\u672c\u3001\u9396\u5b9a\u6216\u5beb\u6a94\u3002",
+    "c20a4b4 \u5230 f5ab440 \u7684\u9650\u5b9a\u5dee\u7570\u3002\u5b57\u5e55\u6d41\u7a0b\u6307\u7d0b\u8207 c20a4b4 \u76f8\u540c\u3002\u65b0\u5019\u9078\u7684 Samba \u9a57\u8b49\u6db5\u84cb direct\u3001upload\u3001staging-preserved \u7684\u5b57\u5e55\u4f86\u6e90\u53ca\u767c\u5e03\u3002"
+  ],
+  "token_usage": "unavailable"
+}

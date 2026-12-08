@@ -21,7 +21,7 @@ CloudWorkTools 版本以繁體中文 Web 操作與 NAS 擴充為主：
 
 ## 規格與審閱資料
 
-- [NAS 影片索引、容量更新與檔案瀏覽規格](superpowers/specs/2026-12-08-nas-sync-capacity-browser.md)（本機候選版待驗收）
+- [NAS 影片索引、容量更新與檔案瀏覽規格](superpowers/specs/2026-12-08-nas-sync-capacity-browser.md)（[交付紀錄](delivery-status.md#nas-檔案容量與影片索引)）
 
 - [影匣 Web 外部 API 字幕正式規格](https://github.com/CloudWorkTools/UAV-Downloader/issues/10)：四階段模型設定、結果保留、指定重做與瀏覽器操作；功能已在整合 PR 實作，最終正式映像及環境驗收仍由 [#18](https://github.com/CloudWorkTools/UAV-Downloader/issues/18) 追蹤。
 - [功能規格審閱快照](superpowers/specs/2026-10-20-external-subtitles-design.md)：保留發布前的設計討論，正式需求以 GitHub Issue 為準。
