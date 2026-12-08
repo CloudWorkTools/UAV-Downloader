@@ -5,11 +5,13 @@ import math
 import os
 import re
 import sqlite3
+import stat
 import shutil
 import subprocess
 import threading
 import time
 from collections import defaultdict
+from contextlib import nullcontext
 from urllib.parse import quote
 
 from uav_downloader.core.storage import storage_fs
@@ -67,6 +69,8 @@ class DuplicateIndex:
             db.execute('CREATE INDEX IF NOT EXISTS copies_code ON copies(code, available)')
             db.execute('CREATE INDEX IF NOT EXISTS copies_size ON copies(size, available)')
             db.execute('CREATE TABLE IF NOT EXISTS moved_origins (path TEXT, source TEXT, PRIMARY KEY(path, source))')
+            db.execute('CREATE TABLE IF NOT EXISTS sync_success (location TEXT PRIMARY KEY, checked REAL NOT NULL)')
+            db.execute('CREATE TABLE IF NOT EXISTS sync_alias (configured TEXT PRIMARY KEY, location TEXT NOT NULL)')
 
     def _connect(self):
         db = sqlite3.connect(self.db_path, timeout=30)
@@ -94,7 +98,11 @@ class DuplicateIndex:
             raise ValueError('影片相對路徑無效')
         location = location or root
         with self._lock, self._connect() as db:
-            db.execute('''INSERT INTO copies(location,relative_path,code,part,size,mtime_ns,available,checked,source,st_dev,st_ino,resolution,task_id)
+            self._record_metadata(db, location, relative, (size, mtime, dev, ino), source, resolution, task_id)
+
+    def _record_metadata(self, db, location, relative, signature, source='', resolution='', task_id=''):
+        size, mtime, dev, ino = signature
+        db.execute('''INSERT INTO copies(location,relative_path,code,part,size,mtime_ns,available,checked,source,st_dev,st_ino,resolution,task_id)
                 VALUES(?,?,?,?,?,?,1,?,?,?,?,?,?) ON CONFLICT(location,relative_path) DO UPDATE SET
                 code=excluded.code,part=excluded.part,
                 sample_hash=CASE WHEN copies.size=excluded.size AND copies.mtime_ns=excluded.mtime_ns AND copies.st_dev=excluded.st_dev AND copies.st_ino=excluded.st_ino THEN copies.sample_hash END,
@@ -106,10 +114,10 @@ class DuplicateIndex:
                 source=CASE WHEN excluded.source != '' THEN excluded.source WHEN copies.size=excluded.size AND copies.mtime_ns=excluded.mtime_ns AND copies.st_dev=excluded.st_dev AND copies.st_ino=excluded.st_ino THEN copies.source ELSE '' END,
                 task_id=CASE WHEN excluded.source != '' THEN excluded.task_id WHEN copies.size=excluded.size AND copies.mtime_ns=excluded.mtime_ns AND copies.st_dev=excluded.st_dev AND copies.st_ino=excluded.st_ino THEN copies.task_id ELSE '' END,
                 resolution=CASE WHEN excluded.source != '' THEN excluded.resolution WHEN copies.size=excluded.size AND copies.mtime_ns=excluded.mtime_ns AND copies.st_dev=excluded.st_dev AND copies.st_ino=excluded.st_ino THEN copies.resolution ELSE '' END''',
-                (location, relative, canonical_code(os.path.basename(path)), _part(os.path.basename(path)), size, mtime, time.time(), source, str(dev), str(ino), resolution or '', task_id))
-            if source:
-                db.execute('DELETE FROM moved_origins WHERE path=? AND source=?',
-                           (_display(location, relative), source))
+                (location, relative, canonical_code(os.path.basename(relative)), _part(os.path.basename(relative)), size, mtime, time.time(), source, str(dev), str(ino), resolution or '', task_id))
+        if source:
+            db.execute('DELETE FROM moved_origins WHERE path=? AND source=?',
+                       (_display(location, relative), source))
 
     def scan(self, root, *, location=None, scope='', cancel=None, progress=None):
         root = os.path.abspath(root)
@@ -152,6 +160,74 @@ class DuplicateIndex:
                 if (not scope or row['relative_path'].startswith(scope + os.sep)) and row['relative_path'] not in seen:
                     db.execute('UPDATE copies SET available=0 WHERE id=? AND checked=?', (row['id'], row['checked']))
         return {'cancelled': False, 'count': count}
+
+    def last_sync(self, location):
+        with self._lock, self._connect() as db:
+            row = db.execute('SELECT checked FROM sync_success WHERE location=?', (location,)).fetchone()
+            return row['checked'] if row else None
+
+    def sync_location(self, configured):
+        with self._lock, self._connect() as db:
+            row = db.execute('SELECT location FROM sync_alias WHERE configured=?', (configured,)).fetchone()
+            return row['location'] if row else configured
+
+    @staticmethod
+    def _sync_entries(fs, directory):
+        if not fs.remote:
+            yield from fs.listdir(directory)
+            return
+        with fs.scandir(directory) as entries:
+            for entry in entries:
+                attributes = entry.smb_info.file_attributes
+                if not attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT and (
+                        attributes & stat.FILE_ATTRIBUTE_DIRECTORY
+                        or os.path.splitext(entry.name)[1].casefold() in VIDEO_EXTENSIONS):
+                    yield entry.name
+
+    def sync_metadata(self, root, location, *, cancel=None, progress=None, validate=None, final_guard=None, alias=None):
+        root = os.path.abspath(root)
+        fs = storage_fs(root)
+        baseline = {row['relative_path']: row['checked'] for row in self._rows(
+            'SELECT * FROM copies WHERE location=?', (location,))}
+        pending, found = [root], {}
+        while pending:
+            if cancel and cancel.is_set():
+                return {'cancelled': True, 'count': len(found)}
+            directory = pending.pop()
+            for name in self._sync_entries(fs, directory):
+                if cancel and cancel.is_set():
+                    return {'cancelled': True, 'count': len(found)}
+                if name.casefold().startswith(('.uav-', '.trash', '@eadir', '$recycle.bin')):
+                    continue
+                path = os.path.join(directory, name)
+                info = fs.stat(path, follow_symlinks=False)
+                if getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                    continue
+                if stat.S_ISDIR(info.st_mode):
+                    pending.append(path)
+                elif stat.S_ISREG(info.st_mode) and os.path.splitext(name)[1].casefold() in VIDEO_EXTENSIONS:
+                    found[os.path.relpath(path, root)] = (
+                        info.st_size, getattr(info, 'st_mtime_ns', int(info.st_mtime * 1_000_000_000)),
+                        getattr(info, 'st_dev', 0), getattr(info, 'st_ino', 0))
+                    if progress:
+                        progress(len(found))
+        with final_guard or nullcontext(), self._lock, self._connect() as db:
+            if (cancel and cancel.is_set()) or (validate and not validate()):
+                return {'cancelled': True, 'count': len(found)}
+            current = {row['relative_path']: row['checked'] for row in db.execute(
+                'SELECT relative_path,checked FROM copies WHERE location=?', (location,))}
+            for relative, signature in found.items():
+                if current.get(relative) == baseline.get(relative):
+                    self._record_metadata(db, location, relative, signature)
+            for relative, checked in baseline.items():
+                if relative not in found:
+                    db.execute('UPDATE copies SET available=0 WHERE location=? AND relative_path=? AND checked=?',
+                               (location, relative, checked))
+            completed = time.time()
+            db.execute('INSERT OR REPLACE INTO sync_success(location,checked) VALUES(?,?)', (location, completed))
+            if alias:
+                db.execute('INSERT OR REPLACE INTO sync_alias(configured,location) VALUES(?,?)', (alias, location))
+        return {'cancelled': False, 'count': len(found), 'last_success_at': completed}
 
     def _rows(self, sql, args=()):
         with self._lock, self._connect() as db:

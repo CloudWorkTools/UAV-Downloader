@@ -388,7 +388,14 @@ class DaemonRequestHandler(BaseHTTPRequestHandler):
                 if action == 'force_clear_staging':
                     return self._send_json({'success': True, **self.task_manager.force_clear_staging()})
                 if action == 'nas_space':
-                    return self._send_json({'success': True, **nas.storage_space()})
+                    return self._send_json({'success': True, **nas.display_space(force=body.get('force') is True)})
+                if action == 'nas_list_files':
+                    from uav_downloader.daemon import nas_browser
+                    return self._send_json(nas_browser.list_files(body.get('path')))
+                if action == 'nas_sync_status':
+                    return self._send_json({'success': True, **self.server.duplicate_service.sync_status()})
+                if action == 'nas_sync_now':
+                    return self._send_json({'success': True, **self.server.duplicate_service.sync_now()})
                 if action == 'resume_unfinished':
                     return self._send_json({'success': True, **self.task_manager.resume_unfinished()})
                 if action == 'remove_duplicates':
@@ -580,6 +587,7 @@ class DaemonServer:
         self.server.subtitle_task_manager = self.subtitle_task_manager
         self.task_manager.start_dispatcher()
         self.server.duplicate_service.start_cleanup()
+        self.server.duplicate_service.start_index_sync()
         self.thread = threading.Thread(
             target=self.server.serve_forever, daemon=True, name="uav-daemon-http"
         )
@@ -591,6 +599,7 @@ class DaemonServer:
         self.task_manager.stop_dispatcher()
         self.subtitle_task_manager.stop_dispatcher()
         if self.server:
+            self.server.duplicate_service.stop_index_sync()
             self.server.duplicate_service.stop_cleanup()
             self.server.shutdown()
             self.server.server_close()

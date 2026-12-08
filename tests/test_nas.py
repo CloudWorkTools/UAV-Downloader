@@ -441,6 +441,48 @@ def test_nas_space_reports_volume_and_account_quota_without_writes(profile, remo
     assert profile['password'] not in json.dumps(result)
 
 
+def test_display_space_coalesces_and_never_reuses_old_settings(profile, monkeypatch):
+    nas.save_settings(profile)
+    started, release = threading.Event(), threading.Event()
+    calls = []
+    def read(settings):
+        calls.append(settings['host'])
+        if len(calls) == 1:
+            started.set()
+            assert release.wait(5)
+        return {'enabled': True, 'space': {'host': settings['host']}, 'checked_at': 123}
+    monkeypatch.setattr(nas, 'storage_space', read)
+    results = []
+    first = threading.Thread(target=lambda: results.append(nas.display_space()))
+    first.start()
+    assert started.wait(5)
+    second = threading.Thread(target=lambda: results.append(nas.display_space(force=True)))
+    second.start()
+    nas.save_settings({**profile, 'host': 'nas.example'})
+    release.set()
+    first.join(5)
+    second.join(5)
+    assert not first.is_alive() and not second.is_alive()
+    assert all(result['space']['host'] == 'nas.example' for result in results)
+    assert calls.count('nas.example') == 1
+    assert nas.display_space()['capacity_refresh_seconds'] == 60
+
+
+def test_display_space_retains_previous_success_on_failure(profile, monkeypatch):
+    nas.save_settings({**profile, 'capacity_refresh_seconds': 15, 'index_sync_hours': 0})
+    results = iter([{'enabled': True, 'space': {'total_bytes': 10}, 'checked_at': 42},
+                    {'enabled': True, 'space': None, 'space_error': 'failed'}])
+    monkeypatch.setattr(nas, 'storage_space', lambda settings: next(results))
+    assert nas.display_space()['checked_at'] == 42
+    result = nas.display_space(force=True)
+    assert result['space'] == {'total_bytes': 10} and result['checked_at'] == 42
+    assert result['space_error'] == 'failed'
+    assert nas.load_settings()['index_sync_hours'] == 0
+    for change in ({'capacity_refresh_seconds': 14}, {'index_sync_hours': -1}, {'index_sync_hours': True}):
+        with pytest.raises(nas.NasError):
+            nas.save_settings({**profile, **change})
+
+
 def test_nas_connection_success_includes_space(profile, remote):
     result = nas.test_connection(profile)
     assert result['space']['total_bytes'] == 10**12

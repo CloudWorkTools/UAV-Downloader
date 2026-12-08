@@ -78,6 +78,8 @@ curl --fail http://127.0.0.1:8080/api/status
 
 Web 介面目前沒有登入驗證，Compose 預設只綁定本機位址。遠端使用前，請先在外層設定 HTTPS 與存取驗證。資料保存、服務管理及遠端部署細節見[安裝與部署說明](docs/install.md)；Web 與 NAS 操作見[使用說明](docs/web-ui.md)。
 
+影匣 Web 可查詢 NAS 容量、同步影片索引並逐層閱覽下載目錄。操作見 [NAS 影片索引與檔案瀏覽](docs/web-ui.md#nas-影片索引與檔案瀏覽)。
+
 ### 透過 Tailscale 從電腦或手機開啟
 
 使用 Tailscale Serve 時，提供 HTTPS 入口的主機須保持連線。電腦或手機安裝 Tailscale、連上同一個 Tailnet 並接受 Tailscale DNS 設定後，即可在瀏覽器開啟管理者提供的 `*.ts.net` 網址。瀏覽器可直接信任這個 HTTPS 憑證，無須手動匯入根憑證。

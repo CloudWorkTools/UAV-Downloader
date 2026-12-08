@@ -273,10 +273,29 @@ class TestDaemon(unittest.TestCase):
 
     def test_nas_space_action_returns_capacity_without_credentials(self):
         result = {'enabled':True, 'space':{'total_bytes':1000, 'free_bytes':400, 'available_bytes':300, 'used_bytes':600}}
-        with patch('uav_downloader.daemon.nas.storage_space', return_value=result):
-            status, body = request_json(f'{self.base_url}/api/download/action', method='POST', data={'action':'nas_space'})
+        with patch('uav_downloader.daemon.nas.display_space', return_value=result) as read:
+            status, body = request_json(f'{self.base_url}/api/download/action', method='POST',
+                                        data={'action':'nas_space', 'force':True})
         self.assertEqual(status, 200)
         self.assertEqual(body, {'success':True, **result})
+        read.assert_called_once_with(force=True)
+
+    def test_nas_browse_and_index_sync_actions(self):
+        url = f'{self.base_url}/api/download/action'
+        folder = ['測試資料夾']
+        listing = {'success': True, 'entries': []}
+        service = self.server.server.duplicate_service
+        with patch('uav_downloader.daemon.nas_browser.list_files', return_value=listing) as read:
+            self.assertEqual(request_json(url, method='POST', data={'action':'nas_list_files', 'path':folder}),
+                             (200, listing))
+            read.assert_called_once_with(folder)
+        for action, method, state in (('nas_sync_status', 'sync_status', 'idle'),
+                                      ('nas_sync_now', 'sync_now', 'running')):
+            with patch.object(service, method, return_value={'state':state, 'last_success_at':None}) as operation:
+                status, body = request_json(url, method='POST', data={'action':action})
+                self.assertEqual(status, 200)
+                self.assertEqual(body, {'success':True, 'state':state, 'last_success_at':None})
+                operation.assert_called_once_with()
 
     def test_remove_duplicate_codes_api_needs_no_task_selection(self):
         with patch.object(self.server.task_manager, 'remove_duplicates', return_value={'removed':3, 'protected':1}) as operation:

@@ -17,8 +17,11 @@ CloudWorkTools 版本以繁體中文 Web 操作與 NAS 擴充為主：
 - [領域詞彙表](../GLOSSARY.md)
 - [字幕階段結果與指定重做決策](adr/0001-retain-subtitle-stage-results.md)
 - [四個字幕階段使用外部 API 決策](adr/0002-external-api-for-every-subtitle-stage.md)
+- [NAS 影片索引只提供查重候選](adr/0003-nas-index-is-duplicate-evidence.md)
 
 ## 規格與審閱資料
+
+- [NAS 影片索引、容量更新與檔案瀏覽規格](superpowers/specs/2026-12-08-nas-sync-capacity-browser.md)（本機候選版待驗收）
 
 - [影匣 Web 外部 API 字幕正式規格](https://github.com/CloudWorkTools/UAV-Downloader/issues/10)：四階段模型設定、結果保留、指定重做與瀏覽器操作；功能已在整合 PR 實作，最終正式映像及環境驗收仍由 [#18](https://github.com/CloudWorkTools/UAV-Downloader/issues/18) 追蹤。
 - [功能規格審閱快照](superpowers/specs/2026-10-20-external-subtitles-design.md)：保留發布前的設計討論，正式需求以 GitHub Issue 為準。
