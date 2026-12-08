@@ -25,6 +25,8 @@ from uav_downloader.core.smb_storage import smb_lock
 
 _lock = threading.RLock()
 _FIELDS = ('enabled', 'mode', 'host', 'share', 'directory', 'username', 'direct_path')
+_INTERVALS = {'capacity_refresh_seconds': (60, 15), 'index_sync_hours': (6, 0)}
+_display_state = None
 
 
 class NasError(ValueError):
@@ -80,6 +82,9 @@ def load_settings(*, secret=False):
     with _lock:
         raw = _read()
         result = {k: raw.get(k, False if k == 'enabled' else 'upload' if k == 'mode' else '') for k in _FIELDS}
+        for key, (default, minimum) in _INTERVALS.items():
+            value = raw.get(key, default)
+            result[key] = value if type(value) is int and value >= minimum else default
         result['password_saved'] = bool(raw.get('password_encrypted'))
         if secret:
             result['password'] = ''
@@ -130,6 +135,11 @@ def prepare_settings(body, *, use_saved_password=True):
         raise NasError('NAS 設定格式錯誤')
     old = load_settings() if use_saved_password else None
     result = {'enabled': body.get('enabled', False), 'mode': body.get('mode', 'upload')}
+    for key, (default, minimum) in _INTERVALS.items():
+        value = body.get(key, old.get(key, default) if old else default)
+        if type(value) is not int or value < minimum:
+            raise NasError('NAS 更新間隔格式錯誤')
+        result[key] = value
     if result['mode'] not in ('upload', 'direct', 'smb'):
         raise NasError('不支援的 NAS 儲存模式')
     for key in ('host', 'share', 'directory', 'username', 'direct_path'):
@@ -163,7 +173,7 @@ def save_settings(body):
         values = prepare_settings(body)
         folder = _directory()
         folder.mkdir(parents=True, exist_ok=True)
-        raw = {k: values[k] for k in _FIELDS}
+        raw = {k: values[k] for k in (*_FIELDS, *_INTERVALS)}
         if values['password']:
             raw['password_encrypted'] = encrypt_password(values['password'])
         elif all(values[k] == _read().get(k, '') for k in ('host', 'username')):
@@ -230,6 +240,50 @@ def storage_space(settings=None):
         return {'enabled': True, 'space': space, 'checked_at': time.time()}
     except Exception:
         return {'enabled': True, 'space': None, 'space_error': '目前無法讀取 NAS 容量，請確認連線、權限及 NAS 是否支援容量查詢'}
+
+
+def display_space(force=False):
+    global _display_state
+    while True:
+        with _lock:
+            try:
+                settings = load_settings(secret=True)
+                identity = (str(_directory()), tuple(sorted(settings.items())))
+            except Exception:
+                _display_state = None
+                return {**storage_space(), 'capacity_refresh_seconds': 60}
+            interval = settings['capacity_refresh_seconds']
+            if _display_state is None or _display_state['identity'] != identity:
+                _display_state = {'identity': identity, 'result': None, 'time': 0, 'event': None}
+            state = _display_state
+            if not settings['enabled']:
+                return {'enabled': False, 'space': None, 'capacity_refresh_seconds': interval}
+            if state['event'] is not None:
+                event = state['event']
+            elif not force and state['result'] is not None and time.monotonic() - state['time'] < interval:
+                return dict(state['result'])
+            else:
+                event = state['event'] = threading.Event()
+                break
+        event.wait()
+        force = False
+    result = storage_space(settings)
+    with _lock:
+        try:
+            current = (str(_directory()), tuple(sorted(load_settings(secret=True).items())))
+        except Exception:
+            current = None
+        if _display_state is state and current == identity:
+            if result.get('space') is None and state['result'] and state['result'].get('space'):
+                result['space'] = state['result']['space']
+                result['checked_at'] = state['result']['checked_at']
+            state['result'] = {**result, 'capacity_refresh_seconds': interval}
+            state['time'] = time.monotonic()
+            state['event'] = None
+            event.set()
+            return dict(state['result'])
+        event.set()
+    return display_space()
 
 
 def test_connection(body, *, use_saved_password=True):
@@ -356,8 +410,8 @@ def direct_destination(settings, *, probe=False):
                 stream.write(b'UAV NAS write test')
                 stream.flush()
                 os.fsync(stream.fileno())
-    except OSError:
-        raise NasError('NAS 路徑不存在或無法寫入，請確認掛載與權限') from None
+    except OSError as exc:
+        raise NasError('NAS 路徑不存在或無法寫入，請確認掛載與權限') from exc
     return path
 
 

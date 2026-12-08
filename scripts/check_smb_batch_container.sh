@@ -7,7 +7,7 @@ samba="uav-smb-ci-server-$$"
 samba_image="uav-smb-ci:check-$$"
 runner="uav-smb-ci-runner-$$"
 cleanup() {
-  docker rm -fv "$runner" "${runner}-append" "${runner}-subtitles" "$samba" >/dev/null 2>&1 || true
+  docker rm -fv "$runner" "${runner}-append" "${runner}-subtitles" "${runner}-browse" "$samba" >/dev/null 2>&1 || true
   docker network rm "$network" >/dev/null 2>&1 || true
   docker image rm "$samba_image" >/dev/null 2>&1 || true
 }
@@ -107,3 +107,7 @@ finally:
         import shutil
         shutil.rmtree(staging, ignore_errors=True)
 '
+docker exec -i "$samba" sh < tools/smb-ci/seed_nas_preview.sh
+docker run --rm -i --name "${runner}-browse" --network "$network" --user 1000:1000 \
+  -e CONFIG_DIR=/tmp/uav-smb-browse-check -e UAV_FIRECRAWL_ENABLED=0 \
+  --entrypoint python "$image" - < tools/smb-ci/check_nas_browse.py

@@ -185,8 +185,8 @@
     .storage-path { white-space: normal; overflow-wrap: anywhere; }
     @media (max-width: 639px) {
       html { scroll-padding-top: 132px; }
-      .app-header nav { overflow: visible; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 4px; }
-      .app-header .tab-btn { min-height: 44px; padding-inline: 7px; }
+      .app-header nav { overflow: visible; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 4px; }
+      .app-header .tab-btn { min-height: 44px; padding-inline: 2px; font-size: .8125rem; }
       #queue-badge { position: absolute; top: 1px; right: 2px; margin: 0; min-width: 14px; background: var(--uav-raised); line-height: 1.2; }
       .app-nav-extras { position: relative; }
       .app-nav-extras > summary { display: flex; align-items: center; min-height: 44px; border-radius: 8px; padding-inline: 9px; cursor: pointer; background: var(--uav-raised); color: var(--uav-text); font-size: .875rem; }
@@ -248,6 +248,7 @@
           下載佇列
           <span id="queue-badge" class="hidden ml-1 px-1.5 py-0.2 text-[10px] bg-brand-600 text-white rounded-full">0</span>
         </button>
+        <button onclick="switchTab('nas-files')" id="tab-btn-nas-files" class="tab-btn h-10 shrink-0 px-3.5 rounded-lg text-sm font-medium transition text-gray-400 hover:text-white hover:bg-[#282832]">NAS 檔案</button>
         <details id="app-nav-extras" class="app-nav-extras" open>
           <summary>更多<span class="sr-only">導覽</span></summary>
           <div>
@@ -482,6 +483,39 @@
       <section class="space-y-3 rounded-xl border border-[#2e2e3a] bg-[#1a1a22] p-4"><div class="flex flex-wrap items-center gap-2"><h3 class="flex-1 font-semibold text-white">字幕版本</h3><select id="subtitle-result-video" aria-label="選擇影片查看字幕版本" class="min-h-10 min-w-0 rounded bg-[#282832] p-2"></select><button id="subtitle-load-results" data-testid="subtitle-load-results" type="button" class="min-h-10 rounded border border-[#3e3e4e] px-3 text-sm">載入版本</button></div><div id="subtitle-results" data-testid="subtitle-results" class="space-y-2"><p class="text-sm text-gray-400">尚無保存的字幕版本。</p></div><a id="subtitle-download" data-testid="subtitle-download" hidden class="inline-flex min-h-10 items-center rounded bg-brand-600 px-3 text-sm text-white">下載字幕</a><pre id="subtitle-preview" data-testid="subtitle-preview" class="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded bg-[#121217] p-3 text-xs text-gray-200"></pre></section>
     </section>
 
+    <section id="tab-nas-files" class="tab-content hidden nas-browser">
+      <header class="nas-browser-header">
+        <h2>NAS 檔案</h2>
+        <div class="nas-browser-toolbar">
+          <p id="nas-browser-path" class="nas-browser-path" tabindex="-1">NAS 下載目錄</p>
+          <div class="nas-browser-controls">
+            <button id="nas-browser-up" type="button" disabled>上一層</button>
+            <button id="nas-browser-refresh" type="button">重新整理</button>
+          </div>
+        </div>
+      </header>
+      <p id="nas-browser-status" role="status"></p>
+      <button id="nas-browser-settings" type="button" hidden onclick="switchTab('settings'); document.getElementById('nas-storage-mode').focus()">前往 NAS 設定</button>
+      <table id="nas-browser-table" hidden>
+        <thead><tr><th scope="col">名稱</th><th scope="col">大小</th><th scope="col">修改時間</th></tr></thead>
+        <tbody id="nas-browser-entries"></tbody>
+      </table>
+      <nav id="nas-browser-pagination" class="nas-browser-controls" aria-label="NAS 檔案分頁" hidden>
+        <button id="nas-browser-prev" type="button">上一頁</button>
+        <span id="nas-browser-page" aria-live="polite"></span>
+        <button id="nas-browser-next" type="button">下一頁</button>
+      </nav>
+      <dialog id="nas-browser-dialog" aria-labelledby="nas-browser-detail-title">
+        <h3 id="nas-browser-detail-title">詳細資訊</h3>
+        <p id="nas-browser-detail-name"></p>
+        <dl>
+          <dt>大小</dt><dd id="nas-browser-detail-size"></dd>
+          <dt>修改時間</dt><dd id="nas-browser-detail-time"></dd>
+        </dl>
+        <form method="dialog"><button autofocus>關閉</button></form>
+      </dialog>
+    </section>
+
     <!-- TAB 2: DOWNLOAD QUEUE -->
     <section id="tab-queue" class="tab-content hidden space-y-6">
       <div class="queue-toolbar">
@@ -549,7 +583,7 @@
         <section id="nas-space-queue" class="hidden capacity-card" aria-labelledby="nas-space-queue-title">
           <div class="capacity-head">
             <div><h3 id="nas-space-queue-title">NAS 空間</h3><p>成品儲存位置</p></div>
-            <button type="button" onclick="NasSettings.refreshSpace()" class="capacity-control">更新容量</button>
+            <button type="button" onclick="NasSettings.refreshSpace({force:true})" class="capacity-control">更新容量</button>
           </div>
           <div id="nas-space-queue-values" role="status">讀取容量中…</div>
         </section>
@@ -767,6 +801,27 @@
             <p id="nas-credentials-help" class="text-xs text-gray-400"></p>
             <details id="nas-address-help" class="hidden text-xs text-gray-400"><summary class="cursor-pointer">NAS 位址填寫範例</summary><p>SMB 網址可省略 smb://。例如 smb://nas.local/download 與 nas.local/download 都可使用；網址中的共享資料夾及子目錄會優先套用。帳號、密碼請分開填寫，不要放在網址中。也可只填 IP／主機名稱，再填共享資料夾。</p></details>
             <div class="flex flex-wrap items-center gap-3"><button type="button" id="nas-test-button" onclick="NasSettings.testConnection()" class="h-10 min-w-20 px-3 rounded-lg border border-[#3e3e4e] bg-[#282832] whitespace-nowrap disabled:opacity-50">測試連線</button><span id="nas-status" role="status" class="text-xs text-gray-400">設定隨下方儲存按鈕永久保存</span></div>
+            <div id="nas-maintenance-fields" class="hidden space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="nas-capacity-refresh-seconds" class="block mb-1">NAS 容量更新間隔（秒）</label>
+                  <input id="nas-capacity-refresh-seconds" type="number" min="15" step="1" value="60" aria-describedby="nas-capacity-refresh-help" class="h-10 w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 text-white">
+                  <p id="nas-capacity-refresh-help" class="text-xs text-gray-400 mt-1">最短 15 秒</p>
+                </div>
+                <div>
+                  <label for="nas-index-sync-hours" class="block mb-1">影片索引同步間隔（小時）</label>
+                  <input id="nas-index-sync-hours" type="number" min="0" step="1" value="6" aria-describedby="nas-index-sync-help" class="h-10 w-full bg-[#282832] border border-[#3e3e4e] rounded-lg px-3 text-white">
+                  <p id="nas-index-sync-help" class="text-xs text-gray-400 mt-1">設為 0 可關閉自動同步</p>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-3">
+                <button type="button" id="nas-index-sync-now" onclick="refreshNasIndex(true)" class="capacity-control">立即同步</button>
+                <div class="text-xs text-gray-400">
+                  <p id="nas-index-sync-state" role="status">讀取同步狀態中…</p>
+                  <p id="nas-index-sync-last-success"></p>
+                </div>
+              </div>
+            </div>
       <div id="nas-space-settings" class="hidden space-y-2 bg-[#1a1a22] border border-[#2e2e3a] rounded-xl p-4">
         <h3 id="nas-space-settings-label" class="text-sm font-semibold text-white">已儲存 NAS 的容量</h3>
         <div id="nas-space-settings-values" role="status" class="text-sm text-gray-300">讀取容量中…</div>
@@ -897,6 +952,8 @@
     </div>
   </div>
 
+  <link rel="stylesheet" href="/nas-browser.css">
+  <script src="/nas-browser.js" defer></script>
   <script src="/nas-settings.js"></script>
   <dialog id="subtitle-confirm-dialog" aria-labelledby="subtitle-confirm-title" class="bg-[#1a1a22] text-gray-100 rounded-xl border border-[#3e3e4e] p-5 w-[min(95vw,36rem)] backdrop:bg-black/70">
     <form method="dialog" class="space-y-4"><h2 id="subtitle-confirm-title" class="text-lg font-semibold">確認字幕任務</h2><p id="subtitle-submit-summary" class="break-words text-sm text-gray-300"></p><p id="subtitle-confirm-pending" role="status" class="text-sm text-gray-300"></p><p id="subtitle-confirm-error" data-testid="subtitle-confirm-error" role="status" class="break-words text-sm text-amber-300" aria-live="polite"></p><div class="flex justify-end gap-3"><button id="subtitle-confirm-cancel" type="button" class="min-h-10 px-3">返回修改</button><button id="subtitle-confirm-submit" data-testid="subtitle-confirm-submit" type="submit" class="min-h-10 rounded bg-brand-600 px-4 font-semibold">確認並送出</button></div></form>
@@ -1383,6 +1440,8 @@
       document.getElementById(`tab-${tabId}`).classList.remove('hidden');
       queueSummary?.syncVisibility();
 
+      if (tabId === 'nas-files') window.nasBrowser?.open();
+      NasSettings.startPolling?.();
       if (tabId === 'queue') { NasSettings.refreshSpace(); refreshStaging(); }
       if (tabId === 'history') loadHistory();
       if (tabId === 'settings') loadSettings();
@@ -2254,13 +2313,46 @@
       document.getElementById('subtitles-options').classList.toggle('hidden', !document.getElementById('setting-subtitles').checked);
     }
 
+    let nasIndexTimer;
+    let nasIndexRequest = 0;
+    async function refreshNasIndex(start = false) {
+      clearTimeout(nasIndexTimer);
+      if (!start && (document.hidden || document.body.dataset.currentTab !== 'settings')) return;
+      const request = ++nasIndexRequest;
+      const status = document.getElementById('nas-index-sync-state');
+      try {
+        const response = await fetch('/api/download/action', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({action: start ? 'nas_sync_now' : 'nas_sync_status'})
+        });
+        const sync = await response.json();
+        if (request !== nasIndexRequest) return;
+        if (!response.ok || !sync.success) throw new Error(sync.error || '無法讀取索引同步狀態');
+        const labels = {
+          idle: '等待同步', running: '同步中', deferred: '等待 NAS 閒置',
+          completed: '同步完成', failed: '同步失敗', cancelled: '同步已取消'
+        };
+        status.textContent = sync.error || (sync.state === 'running' && Number.isFinite(sync.count)
+          ? `同步中，已檢查 ${sync.count} 部影片` : labels[sync.state] || '等待同步');
+        document.getElementById('nas-index-sync-last-success').textContent = sync.last_success_at
+          ? `上次成功：${new Date(sync.last_success_at * 1000).toLocaleString('zh-TW')}` : '尚無成功同步紀錄';
+        const active = sync.state === 'running' || sync.state === 'deferred';
+        nasIndexTimer = setTimeout(refreshNasIndex, active ? 1500 : 15000);
+      } catch (error) {
+        if (request === nasIndexRequest) status.textContent = error.message;
+      }
+    }
+
     async function loadSettings() {
       try {
         const resp = await fetch('/api/settings');
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.error || '設定載入失敗');
         NasSettings.load(data.nas || {});
+        NasSettings.startPolling?.();
         NasSettings.refreshSpace();
+        if (data.nas?.enabled) refreshNasIndex();
         document.getElementById('firecrawl-enabled').checked = data.firecrawl?.enabled === true;
         updateFirecrawlStatus();
         const fcStatus = data.firecrawl?.status;
@@ -2341,6 +2433,7 @@
         });
         const res = await resp.json();
         if (!resp.ok || !res.success) throw new Error(res.error || '儲存失敗');
+        globalThis.nasBrowser?.invalidate();
         await loadSettings();
         alert('設定已成功儲存！');
       } catch (e) {
@@ -2406,8 +2499,8 @@
       window.subtitleTasks.bind();
       window.duplicates?.bind();
       Promise.all([window.subtitleSettings.load(),window.subtitleTasks.refresh({scanVideos:true})]).catch(error => { const status=document.getElementById('subtitle-error'); if(status){status.textContent=error.message;status.setAttribute('role','alert');} });
-      NasSettings.refreshSpace();
-      setInterval(() => { if (!document.hidden) NasSettings.refreshSpace(); }, 60000);
+      NasSettings.startPolling();
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshNasIndex(); });
       setStagingRefreshSeconds(5);
     });
   </script>

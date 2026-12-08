@@ -26,6 +26,109 @@ class DuplicateService:
         self.cleanup_thread = None
         self.sessions = {}
         self.status = {'state': 'idle', 'count': 0, 'path': '', 'error': ''}
+        self.sync_stop = threading.Event()
+        self.sync_thread = None
+        self._sync_status = {'state': 'idle', 'count': 0, 'error': ''}
+        self._sync_location = None
+        self._sync_retry_at = 0
+
+    def _nas_location(self, settings):
+        if not settings.get('enabled'):
+            return None
+        if settings.get('mode') == 'direct':
+            path = os.path.abspath(settings.get('direct_path', ''))
+            return self.index.sync_location(path)
+        if settings.get('mode') in ('smb', 'upload'):
+            return nas.public_destination(settings)
+        return None
+
+    def _nas_busy(self):
+        manager = self.task_manager
+        if manager is None:
+            return False
+        with manager._lock:
+            return any(task.nas_settings.get('enabled') for task in manager._active.values())
+
+    def sync_status(self):
+        try:
+            location = self._nas_location(nas.load_settings())
+            last = self.index.last_sync(location) if location else None
+        except (OSError, ValueError):
+            location, last = None, None
+        with self.lock:
+            status = dict(self._sync_status) if location and location == self._sync_location else {
+                'state': 'idle', 'count': 0, 'error': ''}
+        status['last_success_at'] = last
+        return status
+
+    def sync_now(self, *, background=False):
+        busy = background and self._nas_busy()
+        with nas._lock, self.lock:
+            settings = nas.load_settings(secret=True)
+            location = self._nas_location(settings)
+            if not location:
+                raise ValueError('請先設定 NAS 儲存位置')
+            if self._sync_status['state'] == 'running':
+                return self.sync_status()
+            self._sync_location = location
+            if not background and self.status['state'] == 'running':
+                raise ValueError('正在執行查重，完成後可立即同步')
+            if self.status['state'] == 'running' or busy:
+                self._sync_status = {'state': 'deferred', 'count': 0, 'error': '', 'reason': 'NAS 使用中'}
+                return self.sync_status()
+            self._sync_status = {'state': 'running', 'count': 0, 'error': ''}
+            threading.Thread(target=self._run_index_sync, args=(settings, location), daemon=True,
+                             name='uav-nas-index-sync').start()
+            return self.sync_status()
+
+    def _run_index_sync(self, settings, location):
+        def progress(count):
+            with self.lock:
+                self._sync_status['count'] = count
+        try:
+            with self.root('nas') as (root, actual_location):
+                if settings.get('mode') != 'direct' and actual_location != location:
+                    raise ValueError('NAS 設定已變更')
+                result = self.index.sync_metadata(
+                    root, actual_location, cancel=self.sync_stop, progress=progress, final_guard=nas._lock,
+                    alias=os.path.abspath(settings['direct_path']) if settings.get('mode') == 'direct' else None,
+                    validate=lambda: nas.load_settings(secret=True) == settings)
+            with self.lock:
+                self._sync_location = location if result['cancelled'] else actual_location
+                self._sync_retry_at = 0
+                self._sync_status.update(state='cancelled' if result['cancelled'] else 'completed',
+                                         count=result['count'],
+                                         error='同步已取消或 NAS 設定已變更' if result['cancelled'] else '')
+        except Exception:
+            with self.lock:
+                self._sync_retry_at = time.monotonic() + 300
+                self._sync_status.update(state='failed', error='無法同步 NAS 影片索引，請確認連線與讀取權限')
+
+    def start_index_sync(self):
+        if self.sync_thread and self.sync_thread.is_alive():
+            return
+        self.sync_stop.clear()
+        def run():
+            while not self.sync_stop.is_set():
+                try:
+                    settings = nas.load_settings()
+                    location = self._nas_location(settings)
+                    hours = settings.get('index_sync_hours', 6)
+                    last = self.index.last_sync(location) if location else None
+                    with self.lock:
+                        retry_delayed = location == self._sync_location and time.monotonic() < self._sync_retry_at
+                    if location and hours and not retry_delayed and (last is None or time.time() - last >= hours * 3600):
+                        self.sync_now(background=True)
+                except Exception:
+                    logging.exception('NAS 影片索引排程失敗')
+                self.sync_stop.wait(30)
+        self.sync_thread = threading.Thread(target=run, daemon=True, name='uav-nas-index-scheduler')
+        self.sync_thread.start()
+
+    def stop_index_sync(self):
+        self.sync_stop.set()
+        if self.sync_thread:
+            self.sync_thread.join(timeout=2)
 
     def cleanup_expired(self):
         from uav_downloader.daemon import duplicate_recycle
@@ -147,6 +250,8 @@ class DuplicateService:
         with nas._lock, self.lock:
             if self.status['state'] == 'running':
                 return dict(self.status)
+            if self._sync_status['state'] == 'running':
+                raise ValueError('NAS 影片索引正在同步，完成後可開始查重')
             if root_id not in {root['id'] for root in self.roots()}:
                 raise ValueError('掃描範圍不存在，請重新選擇')
             scopes = scopes if scopes is not None else ['']

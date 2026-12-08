@@ -57,7 +57,10 @@
       "uav-web/frontend/elf-courier.webp",
       "uav-web/frontend/book-paper.webp",
       "uav-web/frontend/book-cloth.webp",
-      "uav-web/frontend/book-turn.wav"
+      "uav-web/frontend/book-turn.wav",
+      "src/uav_downloader/daemon/nas_browser.py",
+      "uav-web/frontend/nas-browser.js",
+      "uav-web/frontend/nas-browser.css"
     ],
     "exclude": {}
   },
@@ -128,14 +131,14 @@
     {
       "path": "src/uav_downloader/daemon/nas.py",
       "kind": "python-module",
-      "md5": "5c3a865e075d8933a74c6595b9636d14",
-      "semantic_hash": "24b9d3a6ba36c9e35d310a8dc93dd8169ceb7269260c80fd7090f0e907c32f58"
+      "md5": "fcdad393e1d08df8873c14c62204377c",
+      "semantic_hash": "1bfdc9ec805520a83f654c9dee33a8c153ac1720ff177c522d09725b36408367"
     },
     {
       "path": "src/uav_downloader/daemon/server.py",
       "kind": "python-module",
-      "md5": "a1c5c0721c4e1a7c87bdb9bb405eeba8",
-      "semantic_hash": "fa01885946f1b7b901457419d7875f939fac5be92b3236a18f482d00f11569be"
+      "md5": "b6ced2bea90c300dc610e1ddfefb4011",
+      "semantic_hash": "c2907a321c82d5749d6037e8981592f305169a7887d1e13883bf12cfa0bccbc8"
     },
     {
       "path": "src/uav_downloader/daemon/task_manager.py",
@@ -169,7 +172,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "d8793ce1a86e210ab5d4fae6c6acf865"
+      "md5": "7a98714c72faa07d15e73e0b2f94684d"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -282,8 +285,8 @@
       "path": "uav-web/frontend/nas-settings.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "51199cbefca98a997222457f87b89ee4",
-      "semantic_hash": "448131314e0ccd589fd61469e7045cadbe16f1159750527697458a8608c2ea78"
+      "md5": "ce471eef6ee7e374e47a73fae1cce30d",
+      "semantic_hash": "901642f9786df680ae9ab45e1a508d29355fdd5fb68aada0c870279983a3c0a6"
     },
     {
       "path": "tools/uav-tui/index.js",
@@ -400,14 +403,14 @@
     {
       "path": "src/uav_downloader/daemon/duplicate_index.py",
       "kind": "python-module",
-      "md5": "5fecdf8de51c67f53ba61c6df24a4caf",
-      "semantic_hash": "31fd52178d088f1b8f83d131e11f13a65a5812636ef1cb00eb6e5301892ceabc"
+      "md5": "8deae2f0867908439235a43e81bf407c",
+      "semantic_hash": "b91ee9a4f070db15b2acc8a70273e9e4853cc69d8c2f742eda8ec922c1c87c86"
     },
     {
       "path": "src/uav_downloader/daemon/duplicate_http.py",
       "kind": "python-module",
-      "md5": "334a18ea1aaa23f8b209084e43ed72e6",
-      "semantic_hash": "d09a023e126e1e2adf2bd20a018ec75f9d8b5651828ed135486393eef978e2f0"
+      "md5": "25684ee6efeef3abedfcc286a950f42a",
+      "semantic_hash": "68cfc2888148cb09d27ec94d078d791b33ae00ffdb79ba0889e6f7e9f4580c77"
     },
     {
       "path": "src/uav_downloader/daemon/duplicate_recycle.py",
@@ -421,6 +424,24 @@
       "md5": "11ceebc2174eb960af3ccc7090faa8d6",
       "semantic_hash": "91a2d81cc790e73bca3cf523c14db13d918f7a770baa91fc8d81ad324c8b1c89",
       "language": "javascript"
+    },
+    {
+      "path": "src/uav_downloader/daemon/nas_browser.py",
+      "kind": "python-module",
+      "md5": "a1aa1e2a9acaa6cc162450ea3fd8da9e",
+      "semantic_hash": "58b7e04e7829832730433196ef6636aeb25545265ee1f9b9356c918a72b68693"
+    },
+    {
+      "path": "uav-web/frontend/nas-browser.js",
+      "kind": "tree-sitter-module",
+      "language": "javascript",
+      "md5": "0f6b7c2df1390712a5c87dd8195d2e0e",
+      "semantic_hash": "45527a3b63558998a507a80cc25b0fb294998bae903304b7c3f1e31681b1133d"
+    },
+    {
+      "path": "uav-web/frontend/nas-browser.css",
+      "kind": "file",
+      "md5": "8c543162718c93a792e5e08423d76397"
     }
   ],
   "features": [
@@ -1385,6 +1406,22 @@
         {
           "node": "DELETEERROR",
           "path": "uav-web/frontend/duplicates.js"
+        },
+        {
+          "node": "NAS_CAPACITY",
+          "path": "src/uav_downloader/daemon/nas.py"
+        },
+        {
+          "node": "NAS_CAPACITY",
+          "path": "src/uav_downloader/daemon/server.py"
+        },
+        {
+          "node": "NAS_CAPACITY",
+          "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "NAS_CAPACITY",
+          "path": "uav-web/frontend/nas-settings.js"
         }
       ],
       "policy_inputs": [
@@ -1397,7 +1434,8 @@
         "tools/uav-tui/queue.test.js",
         "tests/web_ui.cjs",
         "tests/daylight.cjs",
-        "tools/web-ci/check_mobile_actions.cjs"
+        "tools/web-ci/check_mobile_actions.cjs",
+        "tests/web_nas_space.cjs"
       ]
     },
     {
@@ -1511,6 +1549,30 @@
         {
           "node": "REMOVETASK",
           "path": "src/uav_downloader/daemon/task_manager.py"
+        },
+        {
+          "node": "NAS_SYNC",
+          "path": "src/uav_downloader/daemon/duplicate_http.py"
+        },
+        {
+          "node": "NAS_SYNC",
+          "path": "src/uav_downloader/daemon/server.py"
+        },
+        {
+          "node": "NAS_SYNC",
+          "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "SYNC_PUBLISH",
+          "path": "src/uav_downloader/daemon/duplicate_index.py"
+        },
+        {
+          "node": "SYNC_FAILED",
+          "path": "src/uav_downloader/daemon/duplicate_http.py"
+        },
+        {
+          "node": "SYNC_PUBLISH",
+          "path": "src/uav_downloader/daemon/nas_browser.py"
         }
       ],
       "policy_inputs": [
@@ -1518,7 +1580,78 @@
         "tests/test_duplicate_http.py",
         "tests/test_duplicate_recycle.py",
         "tests/task_delete.cjs",
-        "tests/test_daemon.py"
+        "tests/test_daemon.py",
+        "tests/test_nas_index_sync.py"
+      ]
+    },
+    {
+      "id": "nas.files",
+      "flow": "docs/flows/nas.files.mmd",
+      "depends_on": [
+        "storage.destination"
+      ],
+      "mappings": [
+        {
+          "node": "OPEN",
+          "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "OPEN",
+          "path": "uav-web/frontend/nas-browser.js"
+        },
+        {
+          "node": "OPEN",
+          "path": "uav-web/src/routes.rs"
+        },
+        {
+          "node": "OPEN",
+          "path": "src/uav_downloader/daemon/server.py"
+        },
+        {
+          "node": "ROOT",
+          "path": "src/uav_downloader/daemon/nas.py"
+        },
+        {
+          "node": "ROOT",
+          "path": "src/uav_downloader/daemon/nas_browser.py"
+        },
+        {
+          "node": "SMB",
+          "path": "src/uav_downloader/daemon/nas_browser.py"
+        },
+        {
+          "node": "MOUNT",
+          "path": "src/uav_downloader/daemon/nas_browser.py"
+        },
+        {
+          "node": "RESULT",
+          "path": "src/uav_downloader/daemon/nas_browser.py"
+        },
+        {
+          "node": "VIEW",
+          "path": "uav-web/frontend/nas-browser.js"
+        },
+        {
+          "node": "VIEW",
+          "path": "uav-web/frontend/nas-browser.css"
+        },
+        {
+          "node": "ERROR",
+          "path": "src/uav_downloader/daemon/nas_browser.py"
+        },
+        {
+          "node": "ERROR",
+          "path": "uav-web/frontend/nas-browser.js"
+        }
+      ],
+      "policy_inputs": [
+        "tests/test_nas_browser.py",
+        "scripts/check_nas_preview.sh",
+        "scripts/check_smb_batch_container.sh",
+        "tools/smb-ci/smb.conf",
+        "tools/smb-ci/seed_nas_preview.sh",
+        "tools/smb-ci/check_nas_browse.py",
+        "tools/web-ci/check_nas_preview.cjs"
       ]
     }
   ],
@@ -3986,6 +4119,62 @@
       "reviewer": "Codex independent agent /root/release_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/3b6786450adcb13fa7b8f890c04de0e803701f7d2b2a63a57c977187b88df4af.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "8fe9c5cf904a59acba6faa5e0b47d0633659b2cdd10c2568b800d3e7d50c639e",
+      "reviewer": "Codex 獨立審查代理 /root/nas_dependency_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/8fe9c5cf904a59acba6faa5e0b47d0633659b2cdd10c2568b800d3e7d50c639e.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "59af9a8c6ffd43e37bae947adec7f49e0cb7a404be986f6f5d9933198d158c0b",
+      "reviewer": "Codex 獨立審查代理 /root/nas_dependency_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/59af9a8c6ffd43e37bae947adec7f49e0cb7a404be986f6f5d9933198d158c0b.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "dc239f8f4637307f464ce4b3aa462b2b19e2f224a8d8109c8a13c9320a356ad7",
+      "reviewer": "Codex 獨立審查代理 /root/nas_dependency_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/dc239f8f4637307f464ce4b3aa462b2b19e2f224a8d8109c8a13c9320a356ad7.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "6a67ae3df16630a6208c095dd3d9f90a1ca06d3e0e246519527202a88f13907b",
+      "reviewer": "Codex 獨立審查代理 /root/nas_dependency_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/6a67ae3df16630a6208c095dd3d9f90a1ca06d3e0e246519527202a88f13907b.json"
+    },
+    {
+      "feature": "nas.files",
+      "fingerprint": "ecc0603e4334157734df4ba541d74c31c302f36e8701f72d6460132ed4a0b3bd",
+      "reviewer": "Codex 獨立審查代理 /root/nas_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/nas.files/ecc0603e4334157734df4ba541d74c31c302f36e8701f72d6460132ed4a0b3bd.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "ea6f54c43f42ecf906a5a39ea11d80e76dad02d9e8dcb0e32a023c4615e3cebe",
+      "reviewer": "Codex 獨立審查代理 /root/nas_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/ea6f54c43f42ecf906a5a39ea11d80e76dad02d9e8dcb0e32a023c4615e3cebe.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "19c758b261783e62d54eaaf669c8ff7be82c8857d4c5adaaddaf00a1078d48f7",
+      "reviewer": "Codex 獨立審查代理 /root/nas_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/19c758b261783e62d54eaaf669c8ff7be82c8857d4c5adaaddaf00a1078d48f7.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "47629a806a1b0e050e1087c35ca494602d6eb9fc4101fda033fd0674b4b0c3a7",
+      "reviewer": "Codex 獨立審查代理 /root/nas_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/47629a806a1b0e050e1087c35ca494602d6eb9fc4101fda033fd0674b4b0c3a7.json"
     }
   ],
   "policy_inputs": [

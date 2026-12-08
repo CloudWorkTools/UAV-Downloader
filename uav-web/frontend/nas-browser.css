@@ -1,0 +1,84 @@
+.nas-browser {
+  display: grid;
+  gap: 1rem;
+  color: #f3f4f6;
+  padding: clamp(.9rem, 2.5vw, 1.75rem);
+  background: #1a1a22;
+  border: 1px solid #383846;
+  border-radius: 1rem;
+}
+
+.nas-browser.hidden, .nas-browser [hidden] { display: none; }
+
+.nas-browser h2 { margin-bottom: .75rem; font-size: 1.25rem; font-weight: 700; }
+
+.nas-browser-toolbar, .nas-browser-controls, .nas-browser-row-name {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+
+.nas-browser-toolbar { justify-content: space-between; flex-wrap: wrap; }
+.nas-browser-path { flex: 1 1 15rem; min-width: 0; color: #b8bac8; overflow-wrap: anywhere; }
+.nas-browser-controls { flex-wrap: wrap; }
+.nas-browser button { min-height: 2.75rem; padding: .35rem .7rem; border: 1px solid #555568; border-radius: .5rem; }
+.nas-browser button:enabled:hover { background: #282832; }
+.nas-browser button:focus-visible, .nas-browser-path:focus-visible { outline: 2px solid #a3cfff; outline-offset: 2px; }
+.nas-browser button:disabled { opacity: .55; }
+#nas-browser-status { color: #c9cad5; }
+#nas-browser-status:empty { display: none; }
+#nas-browser-settings { justify-self: start; }
+#nas-browser-pagination { justify-content: center; color: #c9cad5; font-size: .875rem; }
+
+.nas-browser table { width: 100%; text-align: left; table-layout: fixed; }
+.nas-browser th, .nas-browser td { padding: .42rem .6rem; border-bottom: 1px solid #383846; overflow-wrap: anywhere; }
+.nas-browser th { background: #25252f; color: #d3d4de; font-size: .875rem; }
+.nas-browser th:first-child { width: 59%; }
+.nas-browser th:nth-child(2) { width: 15%; }
+.nas-browser td:nth-child(n+2) { color: #c9cad5; font-variant-numeric: tabular-nums; }
+.nas-browser-name { min-width: 0; overflow-wrap: anywhere; text-align: left; }
+
+.nas-browser button.nas-browser-name {
+  padding-inline: 0;
+  color: #a3cfff;
+  border-color: transparent;
+  background: transparent;
+  font-weight: 600;
+}
+
+.nas-browser button.nas-browser-name::after { content: ' ›'; padding-inline-start: .4rem; }
+.nas-browser-detail { display: none; }
+
+#nas-browser-dialog {
+  margin: auto;
+  color: #f3f4f6;
+  background: #1a1a22;
+  border: 1px solid #555568;
+  border-radius: 1rem;
+  padding: 1.25rem;
+  max-width: min(95vw, 36rem);
+  overflow-wrap: anywhere;
+}
+
+#nas-browser-dialog::backdrop { background: #000b; }
+#nas-browser-detail-name { margin: .5rem 0 1rem; font-weight: 600; }
+#nas-browser-dialog dl { display: grid; grid-template-columns: auto 1fr; gap: .5rem 1rem; }
+#nas-browser-dialog dt { color: #c9cad5; }
+#nas-browser-dialog form { margin-top: 1rem; text-align: right; }
+
+@media (max-width: 639px) {
+  .nas-browser th:not(:first-child), .nas-browser td:not(:first-child) { display: none; }
+  .nas-browser th:first-child { width: 100%; }
+  .nas-browser th, .nas-browser td { padding-inline: .25rem; }
+  .nas-browser-row-name { justify-content: space-between; }
+  .nas-browser-detail { display: block; flex: none; font-size: .8rem; }
+  #nas-browser-dialog {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border-radius: 1rem 1rem 0 0;
+    padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+  }
+}

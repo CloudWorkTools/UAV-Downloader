@@ -8,6 +8,18 @@
 
 狀態使用「待處理」、「進行中」、「已驗證」或「不適用」，並附證據。部署工具改善若尚未在下一次正式部署使用，須與唯讀生產檢查分開記錄。
 
+## NAS 檔案、容量與影片索引
+
+| 需求 | 正式實作 | 候選驗證 | CI 與部署 |
+| --- | --- | --- | --- |
+| 依設定目錄定期同步影片索引，下載前複核候選副本 | 預設每 6 小時同步，可調整、停用或立即同步 | 隔離 Samba 驗證外部新增、搬移與斷線保留成功紀錄 | 見 [PR #83 的檢查與部署紀錄](https://github.com/CloudWorkTools/UAV-Downloader/pull/83) |
+| NAS 容量定期更新 | 預設 60 秒，最短 15 秒。同一連線設定共用查詢 | 隔離 Samba 驗證斷線保留上次成功值 | 見 [PR #83 的檢查與部署紀錄](https://github.com/CloudWorkTools/UAV-Downloader/pull/83) |
+| 手機及桌面操作的唯讀 NAS 檔案頁 | 單層瀏覽與分頁。區網外沿用經授權的 Tailscale 入口 | 隔離 Samba 與桌面／手機瀏覽器驗證 320、390、1440 px，以及空目錄、讀取中、離線重試與容量舊值 | [PR #83](https://github.com/CloudWorkTools/UAV-Downloader/pull/83)記錄正式驗證範圍 |
+
+候選畫面使用示範資料。 [桌面檔案清單](assets/web-nas-files-desktop.png) · [手機檔案資訊](assets/web-nas-files-mobile.png) · [桌面 NAS 設定](assets/web-nas-index-settings.png)
+
+重現方式見 [NAS 功能規格](superpowers/specs/2026-12-08-nas-sync-capacity-browser.md)及 [NAS 驗證技能](../.agents/skills/nas-verification/SKILL.md)。
+
 ## 瀏覽工作台與暫存動態
 
 | 需求 | 正式實作 | 候選驗證 | 部署 |

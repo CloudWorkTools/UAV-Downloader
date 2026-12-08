@@ -20,7 +20,9 @@ SOURCE --> WEB
 SOURCE --> TUI
 DELETE["清單上方提供全選。勾選後以底部浮層顯示所選操作，不推動任務。可單獨移除已選的完成紀錄。永久刪除只預覽目前篩選內的勾選，分區顯示檔案、附檔及略過原因"]
 DELETEERROR["完成後列出成功、失敗、未執行或結果不明。結果不明時重新讀取清單，保留仍在清單中的未確認項目勾選"]
+NAS_CAPACITY["佇列及設定前景依設定讀取容量。服務端共用查詢，失敗保留同一設定的最後成功值和時間"]
 WEB --> CAPACITY
+CAPACITY --> NAS_CAPACITY
 WEB --> DELETE
 DELETE -->|失敗| DELETEERROR
 DELETE -->|成功| WEB
