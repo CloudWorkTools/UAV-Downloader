@@ -110,7 +110,7 @@ def test_sync_failure_does_not_change_other_roots_or_last_success(tmp_path):
     index.record(video, root, location='second')
     index.sync_metadata(root, 'first')
     last = index.last_sync('first')
-    with patch('uav_downloader.daemon.nas_browser.os.scandir', side_effect=OSError('offline')):
+    with patch('uav_downloader.daemon.nas_browser._mounted_directory', side_effect=OSError('offline')):
         with pytest.raises(OSError):
             index.sync_metadata(root, 'first')
     assert index.last_sync('first') == last
