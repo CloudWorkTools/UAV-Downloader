@@ -24,6 +24,8 @@ Web 與 NAS 操作、字幕設定及限制見[使用說明](docs/web-ui.md)。�
 
 新版頁籤統一寬度和間距，設定依視窗寬度排列成等寬雙欄或單欄。[頁首與設定的版面規則](docs/web-ui.md#頁首與設定的設計語言)
 
+![新版桌面頁首與等寬的兩欄設定](docs/assets/web-settings-layout-desktop.webp)
+
 頁首可切換經典與新版介面。新版採用 2.5D 卡片與可暫停的山水背景。溪流有順流消散的礫石尾波，下載片段時會顯示精靈。瀏覽器會記住你的選擇。 [切換與摘要操作](docs/web-ui.md#切換介面)
 
 ![新版 2.5D 下載佇列，顯示本機暫存、NAS 容量和單列任務摘要](docs/assets/web-2p5d-queue-desktop.png)
