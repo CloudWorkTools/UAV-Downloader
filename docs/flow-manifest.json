@@ -172,7 +172,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "7a98714c72faa07d15e73e0b2f94684d"
+      "md5": "e739e037a04e7883b7897adab68fe475"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -285,8 +285,8 @@
       "path": "uav-web/frontend/nas-settings.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "ce471eef6ee7e374e47a73fae1cce30d",
-      "semantic_hash": "901642f9786df680ae9ab45e1a508d29355fdd5fb68aada0c870279983a3c0a6"
+      "md5": "201fede5ad0ae9c35b055c2d69b43cb5",
+      "semantic_hash": "3d007dfda20cf904aa45ce46e37089924339c8d6038ab59cd324b99236fc5cab"
     },
     {
       "path": "tools/uav-tui/index.js",
@@ -305,7 +305,7 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "422f51ff533d1af5c063606eaf961542"
+      "md5": "30ca23030cb889fc167b33a288541605"
     },
     {
       "path": "uav-web/frontend/appearance.js",
@@ -450,7 +450,8 @@
       "flow": "docs/flows/download.batch.mmd",
       "depends_on": [
         "storage.destination",
-        "queue.enqueue"
+        "queue.enqueue",
+        "video.duplicates"
       ],
       "mappings": [
         {
@@ -666,6 +667,26 @@
           "node": "RECHECK",
           "path": "src/uav_downloader/daemon/download_batch.py",
           "symbol": "submit"
+        },
+        {
+          "node": "CONFIRM",
+          "path": "uav-web/frontend/duplicates.js"
+        },
+        {
+          "node": "CONFIRM",
+          "path": "uav-web/src/routes.rs"
+        },
+        {
+          "node": "CONFIRM",
+          "path": "src/uav_downloader/daemon/server.py"
+        },
+        {
+          "node": "CONFIRM",
+          "path": "src/uav_downloader/daemon/duplicate_http.py"
+        },
+        {
+          "node": "MOVE",
+          "path": "src/uav_downloader/daemon/duplicate_index.py"
         }
       ],
       "policy_inputs": [
@@ -897,12 +918,25 @@
         {
           "node": "FORCE_CLEAR",
           "path": "src/uav_downloader/daemon/task_manager.py"
+        },
+        {
+          "node": "WEBSET",
+          "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "WEBSET",
+          "path": "uav-web/frontend/nas-settings.js"
+        },
+        {
+          "node": "WEBSET",
+          "path": "uav-web/frontend/appearance.css"
         }
       ],
       "policy_inputs": [
         "tests/test_web_download_settings.py",
         "tests/web_staging_space.cjs",
-        "tests/web_nas_space.cjs"
+        "tests/web_nas_space.cjs",
+        "tests/web_settings.cjs"
       ]
     },
     {
@@ -1422,6 +1456,14 @@
         {
           "node": "NAS_CAPACITY",
           "path": "uav-web/frontend/nas-settings.js"
+        },
+        {
+          "node": "HEADER",
+          "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "HEADER",
+          "path": "uav-web/frontend/appearance.css"
         }
       ],
       "policy_inputs": [

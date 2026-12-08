@@ -1,4 +1,5 @@
 flowchart TD
+WEBSET["設定可測試 NAS 及儲存。切換模式清除舊的測試結果，晚到的回應不更新表單。儲存結果顯示在頁尾"]
 OPTIONS["檢查儲存、衝突及命名選項；清理資料夾名稱"]
 SETTINGS["讀取一般偏好與 NAS 設定；必要時解密密碼"]
 MODE{"儲存後端？"}
@@ -15,6 +16,7 @@ CLOSE["離開範圍時取消註冊並關閉 SMB 連線"]
 ERROR["拋出驗證或儲存例外；已建立目錄不回復"]
 DELETE["直接 SMB 任務完整刪除前，比對目前設定的根目錄與任務所用的原始目的地，再使用登入帳號開啟 SMB 連線"]
 DELETEOPEN["開啟使用者的 SMB 工作階段"]
+WEBSET -->|成功儲存供後續讀取| SETTINGS
 OPTIONS -->|有效| SETTINGS
 DELETE -->|相符| DELETEOPEN
 DELETE -->|設定與目的地不符| ERROR
