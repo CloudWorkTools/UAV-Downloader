@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import threading
 import time
+import unicodedata
 from collections import defaultdict
 from contextlib import nullcontext
 from urllib.parse import quote
@@ -275,6 +276,21 @@ class DuplicateIndex:
     def moved_origins(self):
         with self._lock, self._connect() as db:
             return {tuple(row) for row in db.execute('SELECT path, source FROM moved_origins')}
+
+    def search_library(self, location, query, limit=100):
+        normalize = lambda value: unicodedata.normalize('NFKC', value).casefold()
+        words = normalize(query).split()
+        clauses = ['location=?', 'available=1']
+        args = [location]
+        for word in words:
+            clauses.append('(instr(normalize(relative_path), ?) > 0 OR instr(normalize(code), ?) > 0)')
+            args.extend((word, word))
+        args.append(limit + 1)
+        with self._lock, self._connect() as db:
+            db.create_function('normalize', 1, normalize)
+            return [self._row(row) for row in db.execute(
+                'SELECT * FROM copies WHERE ' + ' AND '.join(clauses)
+                + ' ORDER BY relative_path LIMIT ?', args)]
 
     def lookup(self, code):
         code = canonical_code(code) or str(code or '').casefold()

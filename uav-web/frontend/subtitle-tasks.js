@@ -5,12 +5,12 @@
       const data=await response.json(); if(!response.ok||data.success===false)throw new Error(data.error||'字幕操作失敗'); return data;
     });
     const state={videos:[],videoErrors:[],videoPartial:false,videoNotice:null,tasks:[],publications:[],results:[],selected:new Set(),activeVideo:null,preview:null};
-    let submitting=false,resultsRequest=0,refreshInFlight=null,videoScanInFlight=null;
+    let submitting=false,resultsRequest=0,refreshInFlight=null,videoScanInFlight=null,indexRequest=0;
     let pendingTaskRender=false,pendingResultsRender=false;
     let libraryVideo=null, libraryTrigger=null, libraryResult=null, libraryTrackKey=null, libraryTrackUrls=[];
     let libraryTrackRequest=0;
     let libraryCaptionLanguage=null;
-    let activeFolder=null,currentJobs=[],submitNotice='';
+    let activeFolder=null,currentJobs=[],submitNotice='',indexSearch=false;
     const byId=id=>root.getElementById(id), el=(tag,text='',cls='')=>{const node=root.createElement(tag);node.textContent=text;if(cls)node.className=cls;return node;};
     function addSnapshotDetails(container,entries,label='檢視設定快照'){
       const details=el('details','','text-xs text-gray-400');const summary=el('summary',label,'cursor-pointer');details.append(summary);
@@ -66,25 +66,33 @@
       }
       let shown=0;
       for(const [folder,entries] of groups){
-        if(folders&&!query.length&&folder!==activeFolder)continue;
-        const videos=entries.filter(video=>query.every(word=>searchText([video.title,video.name,video.code].join(' ')).includes(word)));
+        if(folders&&!query.length&&!indexSearch&&folder!==activeFolder)continue;
+        const videos=indexSearch?entries:entries.filter(video=>query.every(word=>searchText([video.title,video.name,video.code].join(' ')).includes(word)));
         if(!videos.length)continue;
         shown+=videos.length;
         const group=el('section','','space-y-2');
         group.append(el('h5',folder,'break-words px-2 text-xs font-medium text-gray-400'));
         for(const video of videos){
-          const row=el('div','','flex items-center gap-2 rounded-lg border border-[#3e3e4e] p-2');
-          const choice=el('label','','flex min-w-0 flex-1 items-start gap-2 p-1');
+          const row=el('div','','flex flex-wrap items-center gap-2 rounded-lg border border-[#3e3e4e] p-2');
+          const choice=el('label','','flex min-w-0 grow basis-44 items-start gap-2 p-1');
           const title=video.title||video.name||'未命名影片';
           const check=el('input');check.type='checkbox';check.value=video.video_id;check.dataset.testid=`subtitle-video-${video.video_id}`;check.checked=state.selected.has(video.video_id);check.className='mt-1 h-5 w-5 accent-brand-600';
           check.addEventListener('change',()=>{check.checked?state.selected.add(video.video_id):state.selected.delete(video.video_id);});
-          choice.append(check,el('span',title,'min-w-0 break-words text-sm'));
+          choice.append(check,el('span',`${title}${video.subtitle_status==='missing'?' · 缺繁中字幕':''}${video.stale?' · 結果過期':''}`,'min-w-0 break-words text-sm'));
           const preview=el('button','預覽與翻譯','min-h-10 shrink-0 rounded border border-[#3e3e4e] px-2 text-xs');
           preview.type='button';
           preview.setAttribute('aria-label',`預覽與翻譯：${title}`);
           preview.setAttribute('aria-controls','subtitle-library-player');
           preview.addEventListener('click',()=>openLibraryVideo(video,preview));
-          row.append(choice,preview);
+          const versions=el('button','字幕版本','min-h-10 shrink-0 rounded border border-[#3e3e4e] px-2 text-xs');
+          versions.type='button';versions.setAttribute('aria-label',`字幕版本：${title}`);
+          versions.addEventListener('click',()=>{byId('subtitle-result-video').value=video.video_id;loadResults(video.video_id);byId('subtitle-results').scrollIntoView({block:'start'});});
+          const redoButton=el('button','重做階段','min-h-10 shrink-0 rounded border border-[#3e3e4e] px-2 text-xs');
+          redoButton.type='button';redoButton.setAttribute('aria-label',`重做階段：${title}`);
+          redoButton.addEventListener('click',()=>openRedo({video_id:video.video_id}));
+          const actions=el('div','','flex flex-wrap gap-2');
+          actions.append(preview,versions,redoButton);
+          row.append(choice,actions);
           group.append(row);
         }
         box.append(group);
@@ -476,9 +484,9 @@
     async function act(task,action,extra={}){try{await api('POST',`/api/subtitles/tasks/${encodeURIComponent(task.task_id)}/action`,{action,...extra});await refresh();status('字幕任務已更新。');}catch(error){status(error.message,true);}}
     function addPublishRetry(task,language,actions){const button=el('button',`只重試 ${language} 儲存`,'min-h-10 rounded border border-[#3e3e4e] px-3 text-xs');button.type='button';button.dataset.testid=`subtitle-action-retry-publish-${task.task_id}-${language}`;button.addEventListener('click',()=>runOnce(`${task.task_id}:publish:${language}`,button,async()=>{try{await api('POST',`/api/subtitles/tasks/${encodeURIComponent(task.task_id)}/action`,{action:'retry_publish',language});await refresh();status(`已重試 ${language} 字幕儲存。`);}catch(error){status(error.message,true);}}));actions.append(button);}
     async function runOnce(key,button,handler){if(busyActions.has(key))return;busyActions.add(key);button.disabled=true;try{await handler();}finally{busyActions.delete(key);if(button.isConnected)button.disabled=false;}}
-    let redoTask=null,redoResults=[],redoTriggerTestId=null;
+    let redoTask=null,redoResults=[],redoTriggerTestId=null,redoTrigger=null;
     async function openRedo(task){
-      redoTriggerTestId=root.activeElement?.dataset?.testid||null;redoTask=task;const dialog=byId('subtitle-redo-dialog'),stage=byId('subtitle-redo-stage'),profile=byId('subtitle-redo-profile'),input=byId('subtitle-redo-input'),warning=byId('subtitle-redo-warning');const errorNode=byId('subtitle-redo-error');if(errorNode)errorNode.textContent='';
+      redoTrigger=root.activeElement;redoTriggerTestId=redoTrigger?.dataset?.testid||null;redoTask=task;const dialog=byId('subtitle-redo-dialog'),stage=byId('subtitle-redo-stage'),profile=byId('subtitle-redo-profile'),input=byId('subtitle-redo-input'),warning=byId('subtitle-redo-warning');const errorNode=byId('subtitle-redo-error');if(errorNode)errorNode.textContent='';
       stage.replaceChildren(...['vad','asr','correction','translation'].map(value=>{const option=el('option',label(stageLabels,value));option.value=value;return option;}));
       try{const data=await api('GET',`/api/subtitles/videos/${encodeURIComponent(task.video_id)}/results`);redoResults=data.results||[];}catch(error){redoResults=[];status(error.message,true);}
       let populatedStage=null;
@@ -509,8 +517,8 @@
       if(!redoTask)return;const stage=byId('subtitle-redo-stage').value,profile_id=byId('subtitle-redo-profile').value,input_result_id=byId('subtitle-redo-input').value;
       if(!profile_id){status('請選擇此階段的設定檔。',true);return;}
       if(['asr','correction','translation'].includes(stage)&&!input_result_id){status('請明確選擇上游字幕版本。',true);return;}
-      const key=`redo:${redoTask.task_id}:${stage}`;if(busyActions.has(key))return;busyActions.add(key);status('');const button=byId('subtitle-redo-confirm'),wasFocused=root.activeElement===button;let failed=false;if(button)button.disabled=true;
-      try{const body={action:'redo',stage,profile_id,input_result_id:input_result_id||null,allow_reasoning:!!byId('subtitle-allow-reasoning')?.checked,output_languages:[...root.querySelectorAll('input[name="subtitle-output-language"]:checked')].map(item=>item.value)};if(stage==='translation')body.language=byId('subtitle-redo-language').value.trim();await api('POST',`/api/subtitles/tasks/${encodeURIComponent(redoTask.task_id)}/action`,body);byId('subtitle-redo-dialog')?.close();redoTask=null;await refresh();status('階段重做任務已加入佇列。');}catch(error){failed=true;status(error.message,true);}finally{busyActions.delete(key);if(button)button.disabled=false;if(failed)restoreFailedDialogActionFocus('subtitle-redo-dialog',button,wasFocused);}
+      const key=`redo:${redoTask.task_id||redoTask.video_id}:${stage}`;if(busyActions.has(key))return;busyActions.add(key);status('');const button=byId('subtitle-redo-confirm'),wasFocused=root.activeElement===button;let failed=false;if(button)button.disabled=true;
+      try{const body={action:'redo',stage,profile_id,input_result_id:input_result_id||null,allow_reasoning:!!byId('subtitle-allow-reasoning')?.checked,output_languages:[...root.querySelectorAll('input[name="subtitle-output-language"]:checked')].map(item=>item.value)};if(stage==='translation')body.language=byId('subtitle-redo-language').value.trim();if(redoTask.task_id)await api('POST',`/api/subtitles/tasks/${encodeURIComponent(redoTask.task_id)}/action`,body);else{delete body.action;await api('POST',`/api/subtitles/videos/${encodeURIComponent(redoTask.video_id)}/redo`,body);}byId('subtitle-redo-dialog')?.close();redoTask=null;await refresh();status('階段重做任務已加入佇列。');}catch(error){failed=true;status(error.message,true);}finally{busyActions.delete(key);if(button)button.disabled=false;if(failed)restoreFailedDialogActionFocus('subtitle-redo-dialog',button,wasFocused);}
     }
     async function applySettings(task){const profile_ids={};for(const stage of task.selected_stages||[]){const id=byId(`subtitle-stage-profile-${stage}`)?.value;if(id)profile_ids[stage]=id;}if((task.selected_stages||[]).some(stage=>!profile_ids[stage])){status('請為每個待套用階段選擇設定檔。',true);return;}await act(task,'apply_new_settings',{profile_ids});}
     async function loadResults(videoId){if(state.activeVideo!==videoId){state.preview=null;const preview=byId('subtitle-preview'),download=byId('subtitle-download');if(preview)preview.textContent='';if(download){download.hidden=true;if(download.dataset.objectUrl)URL.revokeObjectURL(download.dataset.objectUrl);delete download.dataset.objectUrl;}}state.activeVideo=videoId;const requestId=++resultsRequest;try{const data=await api('GET',`/api/subtitles/videos/${encodeURIComponent(videoId)}/results`);if(requestId!==resultsRequest||state.activeVideo!==videoId)return;state.results=data.results||[];renderResults();}catch(error){if(requestId===resultsRequest)status(error.message,true);}}
@@ -605,6 +613,7 @@
     async function refresh({scanVideos=false}={}){
       if(scanVideos&&!videoScanInFlight){
         videoScanInFlight=api('GET','/api/subtitles/videos').then(videos=>{
+          if(indexSearch)return;
           state.videos=videos.videos||[];
           state.videoErrors=videos.errors||[];
           state.videoPartial=videos.partial===true;
@@ -634,6 +643,20 @@
     function bind(){
       bindLibraryCaption();
       byId('subtitle-video-search')?.addEventListener('input',renderVideos);
+      byId('subtitle-index-search')?.addEventListener('click',async()=>{
+        const button=byId('subtitle-index-search'), notice=byId('subtitle-index-status'), requestId=++indexRequest;
+        button.disabled=true;indexSearch=true;
+        try{
+          const data=await api('POST','/api/subtitles/videos/search',{query:byId('subtitle-video-search').value,subtitle_filter:byId('subtitle-video-filter').value});
+          if(requestId!==indexRequest)return;
+          indexSearch=true;state.videos=data.videos||[];state.videoErrors=data.errors||[];state.videoPartial=data.partial===true;
+          state.videoNotice=data.partial?'索引候選超過 100 筆，請縮小搜尋範圍。':null;
+          notice.textContent=`索引上次同步：${readableDate(data.sync_status?.last_success_at)||'尚未同步'}${data.sync_status?.state==='running'?'（同步中）':data.sync_status?.state==='failed'?'（最近同步失敗）':''}。找到 ${state.videos.length} 筆。`;
+          renderVideos();renderVideoErrors();renderResultSelector();
+        }catch(error){if(requestId===indexRequest)notice.textContent=error.message;}
+        finally{button.disabled=false;}
+      });
+      byId('subtitle-index-clear')?.addEventListener('click',()=>{indexRequest++;indexSearch=false;byId('subtitle-video-search').value='';byId('subtitle-index-status').textContent='';refresh({scanVideos:true});});
       byId('subtitle-library-close')?.addEventListener('click',closeLibraryVideo);
       byId('subtitle-library-trial')?.addEventListener('click',()=>submitLibraryTranslation(true));
       byId('subtitle-library-full')?.addEventListener('click',()=>submitLibraryTranslation(false));
@@ -649,7 +672,7 @@
       byId('subtitle-load-results')?.addEventListener('click',()=>{const id=byId('subtitle-result-video')?.value;if(id)loadResults(id);});
       byId('subtitle-redo-cancel')?.addEventListener('click',()=>byId('subtitle-redo-dialog')?.close());
       byId('subtitle-redo-confirm')?.addEventListener('click',event=>{event.preventDefault();redo();});
-      const redoDialog=byId('subtitle-redo-dialog');redoDialog?.addEventListener('close',()=>{setTimeout(()=>{renderTasks(true);renderResults();if(redoTriggerTestId){const trigger=[...byId('subtitle-task-list')?.querySelectorAll('[data-testid]')||[]].find(node=>node.dataset.testid===redoTriggerTestId);trigger?.focus();}redoTriggerTestId=null;},0);});
+      const redoDialog=byId('subtitle-redo-dialog');redoDialog?.addEventListener('close',()=>{setTimeout(()=>{renderTasks(true);renderResults();if(redoTriggerTestId){const trigger=[...byId('subtitle-task-list')?.querySelectorAll('[data-testid]')||[]].find(node=>node.dataset.testid===redoTriggerTestId);trigger?.focus();}else if(redoTrigger?.isConnected)redoTrigger.focus();redoTrigger=null;redoTriggerTestId=null;},0);});
       for(const id of ['subtitle-task-list','subtitle-results'])byId(id)?.addEventListener('focusout',()=>{queueMicrotask(()=>{if(id==='subtitle-task-list'&&pendingTaskRender)renderTasks();if(id==='subtitle-results'&&pendingResultsRender)renderResults();});});
       root.defaultView?.setInterval(()=>{const panel=byId('tab-subtitles');if(!root.hidden&&panel&&!panel.classList.contains('hidden'))refresh();},3000);
       return {refresh,renderVideos,renderTasks,loadResults};

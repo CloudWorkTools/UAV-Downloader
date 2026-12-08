@@ -726,8 +726,78 @@ class SubtitleFileManager:
             result = result[:max_entries]
             self.list_partial = True
         with self._lock:
-            self._listed = listed
+            self._listed.update(listed)
+            while len(self._listed) > 5000:
+                self._listed.pop(next(iter(self._listed)))
         return result
+
+    def search_index(self, service, query, subtitle_filter):
+        from uav_downloader.daemon.duplicate_index import _signature
+        from uav_downloader.subtitles import results
+
+        settings = nas.load_settings(secret=True)
+        location = service._nas_location(settings)
+        if not location:
+            raise ValueError('請先設定 NAS 儲存位置')
+        last_sync = service.index.last_sync(location)
+        if last_sync is None:
+            return {'videos': [], 'errors': [], 'partial': False, 'last_success_at': None}
+        rows = service.index.search_library(location, query)
+        entries, listed, errors = [], {}, []
+        with service.root('nas') as (root, actual_location):
+            if actual_location != location:
+                raise ValueError('NAS 設定已變更，請重新搜尋')
+            filesystem = storage_fs(root)
+            for row in rows[:100]:
+                try:
+                    relative = row['relative_path']
+                    if os.path.isabs(relative) or any(part in ('', '.', '..') for part in relative.split(os.sep)):
+                        raise ValueError('影片路徑無效')
+                    path = os.path.join(root, relative)
+                    if filesystem.remote:
+                        self._validate_smb_locator(filesystem, root, path)
+                    else:
+                        self._validate_local(path, [root])
+                    expected = tuple(row[key] for key in ('size', 'mtime_ns', 'st_dev', 'st_ino'))
+                    if not filesystem.isfile(path) or _signature(filesystem, path) != expected:
+                        raise ValueError('影片已變更')
+                    identity = self._media_identity(path)
+                    if filesystem.remote:
+                        descriptor = {'kind': 'smb', 'relative_path': relative, 'identity': identity,
+                                      'nas_identity': self._nas_identity(settings), 'output_mode': 'smb'}
+                        locator = {'kind': 'smb', 'path': path, 'root': root,
+                                   'settings': self._nas_identity(settings)}
+                    else:
+                        folder = os.path.dirname(path)
+                        descriptor = {'kind': 'local', 'path': path, 'root': folder,
+                                      'identity': identity, 'output_mode': 'local'}
+                        locator = {'kind': 'local', 'path': path, 'root': folder}
+                    video_id = self._video_id(descriptor)
+                    entry = self._video_entry(video_id, path, '', 'smb', os.path.dirname(relative))
+                    track = engine.subtitle_paths(path)['zh-TW']
+                    try:
+                        track_stat = filesystem.stat(track, follow_symlinks=False)
+                    except FileNotFoundError:
+                        missing = True
+                    else:
+                        missing = not stat.S_ISREG(track_stat.st_mode)
+                    stale = any(item.stale and item.adopted for item in results.list_results(video_id))
+                    if subtitle_filter == 'missing' and not missing:
+                        continue
+                    if subtitle_filter == 'stale' and not stale:
+                        continue
+                    entry['subtitle_status'] = 'missing' if missing else 'present'
+                    entry['stale'] = stale
+                    entries.append(entry)
+                    listed[video_id] = locator
+                except (OSError, ValueError):
+                    errors.append({'source': 'nas', 'error': '影片或字幕狀態無法確認，請重新同步索引'})
+        with self._lock:
+            self._listed.update(listed)
+            while len(self._listed) > 5000:
+                self._listed.pop(next(iter(self._listed)))
+        return {'videos': entries, 'errors': errors[:100], 'partial': len(rows) > 100,
+                'last_success_at': last_sync}
 
     def register_history(self, video_id):
         """Register a video listed from history/configured roots by its opaque id."""

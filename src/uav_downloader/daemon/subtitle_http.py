@@ -530,6 +530,15 @@ def route(handler, method, path, body):
             raise ApiError(405, '不支援的字幕設定操作')
         if segments == ['api', 'subtitles', 'profiles', 'test'] and method == 'POST':
             return 200, _profile_test(_obj(body))
+        if segments == ['api', 'subtitles', 'videos', 'search'] and method == 'POST':
+            body = _obj(body)
+            _keys(body, {'query', 'subtitle_filter'})
+            query, subtitle_filter = body.get('query', ''), body.get('subtitle_filter', 'all')
+            if not isinstance(query, str) or len(query) > 200 or subtitle_filter not in ('all', 'missing', 'stale'):
+                raise ApiError(400, '搜尋條件無效')
+            found = files.search_index(server.duplicate_service, query, subtitle_filter)
+            found['sync_status'] = server.duplicate_service.sync_status()
+            return 200, found
         if segments == ['api', 'subtitles', 'videos'] and method == 'GET':
             videos = files.list_videos(max_entries=1000)
             errors = [{'source': item.get('source'), 'error': item.get('error')}
@@ -625,6 +634,23 @@ def route(handler, method, path, body):
             else:
                 raise ApiError(400, '不支援的字幕任務操作')
             return 200, {'task': _task_view(tasks.get_task(task_id))}
+        if len(segments) == 5 and segments[:3] == ['api', 'subtitles', 'videos'] and segments[4] == 'redo' and method == 'POST':
+            video_id = _id(segments[3])
+            body = _obj(body)
+            _keys(body, {'stage', 'profile_id', 'language', 'input_result_id', 'allow_reasoning', 'output_languages'})
+            stage = body.get('stage')
+            if stage not in profiles.STAGES:
+                raise ApiError(400, '字幕階段無效')
+            snapshot = _snapshot_selection([stage], {stage: body.get('profile_id')})[stage]
+            input_id = body.get('input_result_id')
+            if input_id is not None:
+                _id(input_id, r'[A-Za-z0-9_-]{1,128}')
+            files.register_history(video_id)
+            accepted = tasks.redo(video_id, stage, snapshot, body.get('language'),
+                                  input_result_id=input_id,
+                                  allow_reasoning=body.get('allow_reasoning', False),
+                                  output_languages=body.get('output_languages', ()))
+            return 202, {'task': _task_view(accepted)}
         if len(segments) == 5 and segments[:3] == ['api', 'subtitles', 'videos'] and segments[4] == 'results' and method == 'GET':
             video_id = _id(segments[3])
             values = results.list_results(video_id)

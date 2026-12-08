@@ -1228,7 +1228,7 @@ class SmallToolWorker:
             raise
         except Exception as e:
             self._log(f'  [ERR] fetch failed: {e}')
-            return []
+            raise
 
     def _category_fetch_url(self, site_name: str, cat_name: str, cat_url: str) -> str:
         if site_name == 'MissAV':
@@ -1373,6 +1373,9 @@ class SmallToolWorker:
                 except MirrorsBlockedError:
                     scan_blocked = True
                     self._log(f'  [BLOCKED] Cloudflare blocked all mirrors: {page_url}')
+                    break
+                except Exception:
+                    scan_blocked = True
                     break
                 scan_had_success = True
                 if not videos:
