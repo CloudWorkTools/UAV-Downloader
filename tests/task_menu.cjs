@@ -18,6 +18,20 @@ try {
     fs.readFileSync('uav-web/frontend/duplicates.js', 'utf8') + script + `
     const check = (condition, message) => { if (!condition) throw new Error(message); };
     (async () => {
+      const issues = [
+        {task_id:'space', name:'等待', status:'pending', phase:'等待暫存空間', staging_dir:'/tmp/staging'},
+        {task_id:'source', name:'來源', status:'failed', error:'剩餘 2 個片段無法下載（HTTP 403）', can_force_merge:true},
+        {task_id:'storage', name:'儲存', status:'failed', error:'儲存寫入錯誤: NAS 寫入失敗'},
+        {task_id:'normal', name:'一般', status:'pending'},
+      ];
+      renderTasks(issues);
+      document.getElementById('queue-issues-button').click();
+      const issueRows = document.getElementById('tasks-container');
+      check(issueRows.querySelectorAll('.queue-task-row').length === 3, 'Issue filter must include failures and space waits only');
+      check(issueRows.textContent.includes('來源拒絕或阻擋') && issueRows.textContent.includes('儲存寫入失敗'), 'Issue reasons must be visible');
+      check(issueRows.textContent.includes('更新容量') && issueRows.textContent.includes('重試') && issueRows.textContent.includes('強制合併'), 'Eligible actions must be visible');
+      check(!issueRows.querySelector('input[data-task-id=normal]'), 'Ordinary pending task must stay outside issue filter');
+      document.querySelector('#queue-summary-filter button').click();
       const task = {task_id:'menu-test', status:'downloading', name:'Test video', progress:10, total_segments:100};
       renderTasks([task]);
       const toolbar = document.getElementById('queue-batch-actions');

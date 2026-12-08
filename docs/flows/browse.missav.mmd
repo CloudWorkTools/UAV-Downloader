@@ -1,0 +1,13 @@
+flowchart TD
+FETCH["Web 取得 MissAV 清單，在受信任鏡像間檢查回應"]
+PARSE["解析影片卡片並保留可信來源；判斷靜態零筆、動態頁殼及錯誤"]
+RESULT["回傳有效影片，或回傳已確認的零筆"]
+ERROR["回報無法辨識、需要 JavaScript 或站台防護阻擋"]
+GENRE["搜尋時忽略推測的同名分類回傳 404；保留主搜尋結果"]
+WATCHER["Watcher 只有清單確認有效時才累計成功掃描"]
+FETCH --> PARSE
+PARSE -->|有效影片或靜態零筆| RESULT
+PARSE -->|錯誤、動態頁殼或防護| ERROR
+PARSE -->|附加分類確定不存在| GENRE
+GENRE --> RESULT
+ERROR -->|Watcher 掃描失敗| WATCHER

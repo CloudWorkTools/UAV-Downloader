@@ -410,12 +410,14 @@ fn subtitle_method_allowed(path: &str, method: &Method) -> Option<bool> {
         ["profiles"] => &[Method::GET, Method::PUT][..],
         ["profiles", "test"] => &[Method::POST][..],
         ["videos"] => &[Method::GET][..],
+        ["videos", "search"] => &[Method::POST][..],
         ["tasks"] => &[Method::GET, Method::POST][..],
         ["tasks", task_id] if decode_id(task_id).is_some() => &[Method::GET][..],
         ["tasks", task_id, "action"] if decode_id(task_id).is_some() => &[Method::POST][..],
         ["tasks", task_id, "tracks", "ja" | "zh-TW"]
             if decode_id(task_id).is_some() => &[Method::GET][..],
         ["videos", video_id, "media"] if decode_id(video_id).is_some() => &[Method::GET][..],
+        ["videos", video_id, "redo"] if decode_id(video_id).is_some() => &[Method::POST][..],
         ["videos", video_id, "tracks", "ja" | "en" | "zh-TW"]
             if decode_id(video_id).is_some() => &[Method::GET][..],
         ["videos", video_id, "results"] if decode_id(video_id).is_some() => &[Method::GET][..],
@@ -641,6 +643,8 @@ mod tests {
             (Method::PUT, "/api/subtitles/profiles"),
             (Method::POST, "/api/subtitles/profiles/test"),
             (Method::GET, "/api/subtitles/videos"),
+            (Method::POST, "/api/subtitles/videos/search"),
+            (Method::POST, "/api/subtitles/videos/source-v1:abc/redo"),
             (Method::GET, "/api/subtitles/tasks"),
             (Method::POST, "/api/subtitles/tasks"),
             (Method::GET, "/api/subtitles/tasks/subtitle_0123456789abcdef"),

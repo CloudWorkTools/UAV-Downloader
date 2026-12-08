@@ -8,6 +8,16 @@
   const groupByStatus = new Map(Object.entries(groups).flatMap(([id, group]) =>
     group.statuses.map(status => [status, id])));
 
+  window.queueIssue = task => {
+    if (['pending', 'merging'].includes(task.status) && (task.phase || '').startsWith('等待暫存空間'))
+      return {reason: '等待暫存空間', actions: ['capacity']};
+    if (task.status !== 'failed') return null;
+    const error = task.error || '';
+    const reason = /Cloudflare|HTTP\s+403\b/i.test(error) ? '來源拒絕或阻擋' :
+      error.startsWith('儲存寫入錯誤') ? '儲存寫入失敗' : '下載失敗';
+    return {reason, actions: ['retry', ...(!task.subtitles_only ? ['edit'] : []), ...(task.can_force_merge ? ['merge'] : [])]};
+  };
+
   window.createQueueSummary = ({panel, tab, filterBar, onFilterChange}) => {
     const buttons = [...panel.querySelectorAll('[data-queue-group]')];
     const host = panel.querySelector('.queue-summary-chart');
@@ -15,6 +25,7 @@
     const chartMessage = panel.querySelector('.queue-summary-message');
     const chartButton = panel.querySelector('#queue-summary-view');
     const filterLabel = filterBar.querySelector('span');
+    const issueButton = tab.querySelector('#queue-issues-button');
     const values = Object.keys(groups).map(id => ({count: 0, color: groups[id].color}));
     let filter = '';
     let renderer = null;
@@ -32,9 +43,12 @@
         button.setAttribute('aria-pressed', String(button.dataset.queueGroup === filter));
       }
       filterBar.hidden = !filter;
-      filterLabel.textContent = filter ? '篩選：' + buttonsByGroup.get(filter).querySelector('span').textContent : '';
+      issueButton.setAttribute('aria-pressed', String(filter === 'issues'));
+      filterLabel.textContent = filter ? '篩選：' + (filter === 'issues' ? '需要處理' : buttonsByGroup.get(filter).querySelector('span').textContent) : '';
       onFilterChange();
     }
+
+    issueButton.onclick = () => selectFilter(filter === 'issues' ? '' : 'issues');
 
     for (const button of buttons) {
       button.style.setProperty('--summary-color', groups[button.dataset.queueGroup].color);
@@ -137,6 +151,7 @@
           hasSnapshot = true;
           setConnection(connected || fromSocket);
         }
+        issueButton.textContent = `需要處理（${tasks.filter(window.queueIssue).length}）`;
         const counts = {active: 0, waiting: 0, completed: 0, failed: 0};
         for (const task of tasks) {
           const group = groupByStatus.get(task.status);
@@ -151,7 +166,7 @@
         draw();
       },
       visibleTasks(tasks) {
-        return filter ? tasks.filter(task => groupByStatus.get(task.status) === filter) : tasks;
+        return filter ? tasks.filter(task => filter === 'issues' ? window.queueIssue(task) : groupByStatus.get(task.status) === filter) : tasks;
       },
       get filtered() { return Boolean(filter); },
     };

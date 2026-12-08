@@ -37,6 +37,8 @@ vm.runInContext(fs.readFileSync('uav-web/frontend/video-selection.js', 'utf8'), 
 context.createVideoSelection = context.window.createVideoSelection;
 vm.runInContext(fs.readFileSync('uav-web/frontend/download-batch.js', 'utf8'), context);
 vm.runInContext(fs.readFileSync('uav-web/frontend/task-selection.js', 'utf8'), context);
+vm.runInContext(fs.readFileSync('uav-web/frontend/queue-summary.js', 'utf8'), context);
+context.window.createQueueSummary = undefined;
 context.createTaskSelection = context.window.createTaskSelection;
 vm.runInContext(script, context);
 const selection = vm.runInContext('selection', context);

@@ -435,6 +435,10 @@
             <h4 class="font-medium">已下載影片</h4>
             <label for="subtitle-video-search" class="block text-sm">搜尋檔名或番號</label>
             <input id="subtitle-video-search" type="search" class="min-h-10 w-full rounded border border-[#3e3e4e] bg-[#282832] px-3 text-sm">
+            <label for="subtitle-video-filter" class="block text-sm">字幕狀態</label>
+            <select id="subtitle-video-filter" class="min-h-10 w-full rounded border border-[#3e3e4e] bg-[#282832] px-3 text-sm"><option value="all">全部</option><option value="missing">缺少繁中字幕</option><option value="stale">字幕結果過期</option></select>
+            <div class="flex flex-wrap gap-2"><button id="subtitle-index-search" type="button" class="min-h-10 rounded border border-[#3e3e4e] px-3 text-sm">搜尋 NAS 索引</button><button id="subtitle-index-clear" type="button" class="min-h-10 rounded border border-[#3e3e4e] px-3 text-sm">返回影片清單</button></div>
+            <p id="subtitle-index-status" role="status" class="text-xs text-gray-400"></p>
             <div id="subtitle-video-errors" class="space-y-1 text-xs text-amber-300"></div>
             <section id="subtitle-current-job" hidden tabindex="-1" aria-label="目前字幕工作" class="space-y-2 rounded-xl border border-[#535366] bg-[#282832] p-4">
               <h5 class="font-semibold text-white">目前字幕工作</h5>
@@ -636,6 +640,7 @@
         <div class="queue-summary-chart" aria-hidden="true" hidden></div>
         <p class="queue-summary-message" role="status"></p>
       </section>
+      <button id="queue-issues-button" type="button" aria-pressed="false" class="h-10 px-3.5 bg-[#282832] border border-[#3e3e4e] text-sm rounded-lg">需要處理（0）</button>
       <div id="queue-summary-filter" class="queue-summary-filter" hidden>
         <span role="status"></span><button type="button">顯示全部</button>
       </div>
@@ -2003,6 +2008,7 @@
       }
 
       container.innerHTML = tasks.map(t => {
+        const issue = window.queueIssue(t);
         const merging = t.status === 'merging';
         const waitingForStaging = (t.status === 'pending' || merging) && t.phase?.startsWith('等待暫存空間');
         const autoMerging = t.status === 'downloading' && ['合併影片片段', mp4RemuxPhase, '儲存合成影片'].includes(t.phase);
@@ -2089,6 +2095,12 @@
             </div>
             ${(t.folder_policy || t.force_merged_file) ? `<p class="text-xs text-gray-400 storage-path" title="${safe(t.final_dest || t.dest)}">儲存至：${safe(window.formatStoragePath(t.final_dest || t.dest))}</p>` : ''}
             ${t.error ? `<p${waitingForStaging ? '' : ' role="alert"'} title="${safe(t.error)}" class="text-xs ${waitingForStaging ? 'text-amber-300' : 'text-rose-400'} whitespace-pre-wrap break-words">${safe(t.error)}</p>` : t.phase && t.phase !== '等待暫存空間' ? `<p title="${safe(t.phase)}" class="text-xs text-gray-400 whitespace-pre-wrap break-words">${safe(t.phase)}${phaseDetail ? ` · ${safe(phaseDetail)}` : ''}${mergePercent === null || remuxing ? '' : ` · ${mergePercent}%`}</p>` : ''}
+            ${issue ? `<div class="flex flex-wrap items-center gap-2 text-xs text-amber-200"><span>${safe(issue.reason)}</span>
+              ${issue.actions.includes('capacity') ? '<span>空間足夠時會自動繼續</span><button type="button" onclick="refreshStaging()" class="min-h-10 px-3 border border-[#3e3e4e] rounded">更新容量</button>' : ''}
+              ${issue.actions.includes('retry') && taskSelection.canAction(t, 'retry') ? `<button type="button" onclick="taskAction('retry', '${t.task_id}')" ${busyTaskActions.has(t.task_id) ? 'disabled' : ''} class="min-h-10 px-3 border border-[#3e3e4e] rounded disabled:opacity-40">重試</button>` : ''}
+              ${issue.actions.includes('edit') && taskSelection.canAction(t, 'edit') ? `<button type="button" onclick="taskSelection.edit('${t.task_id}')" class="min-h-10 px-3 border border-[#3e3e4e] rounded">設定</button>` : ''}
+              ${issue.actions.includes('merge') ? `<button type="button" onclick="taskSelection.forceMerge(['${t.task_id}'])" class="min-h-10 px-3 border border-[#3e3e4e] rounded">強制合併</button>` : ''}
+            </div>` : ''}
             ${taskWorkflow(t)}
             <!-- Progress Bar -->
             ${showingMerge ? `<progress aria-label="${safe(t.phase || '強制合併進度')}" max="100"${mergePercent === null ? '' : ` value="${mergePercent}"`} class="block w-full h-2 accent-brand-500"></progress>`

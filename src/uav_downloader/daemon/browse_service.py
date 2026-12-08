@@ -22,7 +22,7 @@ from uav_downloader.sites.hanime1 import (
     _filter_url,
 )
 from uav_downloader.sites.jabletv import JableTVBrowser
-from uav_downloader.sites.missav import MissAVBrowser
+from uav_downloader.sites.missav import MissAVBrowser, MissAVListingNotFoundError
 from uav_downloader.sites.supjav import SupJavBrowser
 from uav_downloader.sites.base import MirrorsBlockedError, fetch_with_mirrors
 
@@ -315,6 +315,7 @@ class BrowseService:
                 "count": 0,
                 "blocked": False,
                 "error": str(exc),
+                **({"listing_not_found": True} if isinstance(exc, MissAVListingNotFoundError) else {}),
             }
 
     @classmethod
@@ -369,7 +370,10 @@ class BrowseService:
                 activity.report(f'條件「{term}」：讀取第 {page} 頁', part=term)
                 result = cls.fetch_videos(site_name, source['url'], page)
                 activity.check_cancelled()
-                if result.get('blocked') or result.get('error'):
+                missing_genre = (site_name == 'MissAV' and source['url'] != native
+                                 and urlsplit(source['url']).path.startswith('/genres/')
+                                 and result.get('listing_not_found'))
+                if not missing_genre and (result.get('blocked') or result.get('error')):
                     raise RuntimeError(f"關鍵字「{term}」查詢失敗：{result.get('error') or '站台防護阻擋'}")
                 if not result['videos']:
                     source['done'] = True

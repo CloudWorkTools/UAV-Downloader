@@ -107,6 +107,7 @@ class SubtitleFileManager:
         self.list_errors = []
         self.list_partial = False
         self._listed = {}
+        self._indexed = {}
         if self.state_path.exists():
             data = json.loads(self.state_path.read_text(encoding='utf-8'))
             if not isinstance(data, dict) or data.get('schema') != 1 or not isinstance(data.get('sources'), dict):
@@ -542,8 +543,7 @@ class SubtitleFileManager:
 
     @contextmanager
     def preview_video(self, video_id):
-        with self._lock:
-            locator = self._listed.get(video_id)
+        locator = self._video_locator(video_id)
         if locator is None:
             raise ValueError('影片來源已失效，請重新載入影片清單')
         path, root = locator['path'], locator['root']
@@ -729,19 +729,99 @@ class SubtitleFileManager:
             self._listed = listed
         return result
 
+    def search_index(self, service, query, subtitle_filter):
+        from uav_downloader.daemon.duplicate_index import _signature
+        from uav_downloader.subtitles import results
+
+        settings = nas.load_settings(secret=True)
+        location = service._nas_location(settings)
+        if not location:
+            raise ValueError('請先設定 NAS 儲存位置')
+        last_sync = service.index.last_sync(location)
+        if last_sync is None:
+            return {'videos': [], 'errors': [], 'partial': False, 'last_success_at': None}
+        rows = service.index.search_library(location, query)
+        entries, listed, errors = [], {}, []
+        with service.root('nas') as (root, actual_location):
+            if actual_location != location:
+                raise ValueError('NAS 設定已變更，請重新搜尋')
+            filesystem = storage_fs(root)
+            for row in rows[:100]:
+                try:
+                    relative = row['relative_path']
+                    if os.path.isabs(relative) or any(part in ('', '.', '..') for part in relative.split(os.sep)):
+                        raise ValueError('影片路徑無效')
+                    path = os.path.join(root, relative)
+                    if filesystem.remote:
+                        self._validate_smb_locator(filesystem, root, path)
+                    else:
+                        self._validate_local(path, [root])
+                    expected = tuple(row[key] for key in ('size', 'mtime_ns', 'st_dev', 'st_ino'))
+                    if not filesystem.isfile(path) or _signature(filesystem, path) != expected:
+                        raise ValueError('影片已變更')
+                    identity = self._media_identity(path)
+                    if filesystem.remote:
+                        descriptor = {'kind': 'smb', 'relative_path': relative, 'identity': identity,
+                                      'nas_identity': self._nas_identity(settings), 'output_mode': 'smb'}
+                        locator = {'kind': 'smb', 'path': path, 'root': root,
+                                   'settings': self._nas_identity(settings)}
+                    else:
+                        folder = os.path.dirname(path)
+                        descriptor = {'kind': 'local', 'path': path, 'root': folder,
+                                      'identity': identity, 'output_mode': 'local'}
+                        locator = {'kind': 'local', 'path': path, 'root': folder,
+                                   'direct_index_settings': self._nas_identity(settings)}
+                    video_id = self._video_id(descriptor)
+                    entry = self._video_entry(video_id, path, '', 'smb', os.path.dirname(relative))
+                    track = engine.subtitle_paths(path)['zh-TW']
+                    try:
+                        track_stat = filesystem.stat(track, follow_symlinks=False)
+                    except FileNotFoundError:
+                        missing = True
+                    else:
+                        missing = not stat.S_ISREG(track_stat.st_mode)
+                    stale = any(item.stale and item.adopted for item in results.list_results(video_id))
+                    if subtitle_filter == 'missing' and not missing:
+                        continue
+                    if subtitle_filter == 'stale' and not stale:
+                        continue
+                    entry['subtitle_status'] = 'missing' if missing else 'present'
+                    entry['stale'] = stale
+                    entries.append(entry)
+                    listed[video_id] = locator
+                except (OSError, ValueError):
+                    errors.append({'source': 'nas', 'error': '影片或字幕狀態無法確認，請重新同步索引'})
+        with self._lock:
+            self._indexed.update(listed)
+            while len(self._indexed) > 5000:
+                self._indexed.pop(next(iter(self._indexed)))
+        return {'videos': entries, 'errors': errors[:100], 'partial': len(rows) > 100,
+                'last_success_at': last_sync}
+
+    def _video_locator(self, video_id):
+        with self._lock:
+            return self._indexed.get(video_id) or self._listed.get(video_id)
+
     def register_history(self, video_id):
         """Register a video listed from history/configured roots by its opaque id."""
-        if video_id not in self._listed:
+        locator = self._video_locator(video_id)
+        if locator is None:
             self.list_videos()
-        locator = self._listed.get(video_id)
+            locator = self._video_locator(video_id)
         if locator and locator['kind'] == 'local':
+            if 'direct_index_settings' in locator:
+                settings = nas.load_settings()
+                if (not settings.get('enabled') or settings.get('mode') != 'direct'
+                        or self._nas_identity(settings) != locator['direct_index_settings']):
+                    raise ValueError('NAS 設定已變更，請重新選取影片')
+                self._validate_local(locator['path'], [nas.direct_destination(settings)])
             source = self.register(locator['path'], allowed_roots=[locator['root']])
             if source.video_id != video_id:
                 raise ValueError('字幕來源影片已變更，請重新選取')
             return source
         if locator and locator['kind'] == 'smb':
             settings = nas.load_settings(secret=True)
-            if self._nas_identity(settings) != locator['settings']:
+            if not settings.get('enabled') or self._nas_identity(settings) != locator['settings']:
                 raise ValueError('NAS 設定已變更，請重新選取影片')
             with nas.open_smb_storage(settings, locator['root']):
                 source = self.register_smb(locator['path'], storage_root=locator['root'],
