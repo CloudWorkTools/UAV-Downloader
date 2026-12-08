@@ -4450,6 +4450,69 @@
       "reviewer": "Codex independent agent /root/flow_ui_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/nas.files/5f1e1c8807b6893dcf3dbde620fc8aedbf61cc816eb2b2cb371ae6d9d69489de.json"
+    },
+    {
+      "feature": "browse.missav",
+      "fingerprint": "c6dfeb83ed76f52c18600911b7bd3b7627210f0c20cb38119823a6a1182a9a7a",
+      "reviewer": "Codex 獨立流程審查 four_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/browse.missav/c6dfeb83ed76f52c18600911b7bd3b7627210f0c20cb38119823a6a1182a9a7a.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "03c865b59ab71e1eed81f1fec3baa62861759f7c71e4a046e1d079e99da5c186",
+      "reviewer": "Codex 獨立流程審查 four_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/03c865b59ab71e1eed81f1fec3baa62861759f7c71e4a046e1d079e99da5c186.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "f3cd5db41bab8f544f88a8959d98d51bc32c5530979ef4bb51a31b2398a8038c",
+      "reviewer": "Codex 獨立流程審查 four_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/f3cd5db41bab8f544f88a8959d98d51bc32c5530979ef4bb51a31b2398a8038c.json"
+    },
+    {
+      "feature": "nas.files",
+      "fingerprint": "fc720d9a1847104c9f38b7a43d9c5badc00b1633fe5a0bdea35babf355eda0cc",
+      "reviewer": "Codex 獨立流程審查 four_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/nas.files/fc720d9a1847104c9f38b7a43d9c5badc00b1633fe5a0bdea35babf355eda0cc.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "736481cf8584e7445f940acacb156418231307ee40b77e3670c8fdb70ad771da",
+      "reviewer": "Codex 獨立流程審查 four_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/736481cf8584e7445f940acacb156418231307ee40b77e3670c8fdb70ad771da.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "b1487a92b177af6f97fb8a68cd1487ffac208117b27f669a6ab4947ff31bffce",
+      "reviewer": "Codex 獨立流程審查 four_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/b1487a92b177af6f97fb8a68cd1487ffac208117b27f669a6ab4947ff31bffce.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "6eb3612303196c4ef028de090f6eec81c00373918aa283c2711aeb7384b62722",
+      "reviewer": "Codex 獨立流程審查 four_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/6eb3612303196c4ef028de090f6eec81c00373918aa283c2711aeb7384b62722.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "17892622a00ae5a980fef3b87ec4cc5d8088c7acd167fc18f457c0a5ba88b897",
+      "reviewer": "Codex 獨立流程審查 four_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/17892622a00ae5a980fef3b87ec4cc5d8088c7acd167fc18f457c0a5ba88b897.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "ba2cbbfefe87fee5f0889214ba98621d4f06fa64fa92c31ea7fe7596d59a4146",
+      "reviewer": "Codex 獨立流程審查 four_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/ba2cbbfefe87fee5f0889214ba98621d4f06fa64fa92c31ea7fe7596d59a4146.json"
     }
   ],
   "policy_inputs": [
