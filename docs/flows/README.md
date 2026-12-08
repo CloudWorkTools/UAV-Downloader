@@ -16,6 +16,7 @@
 | `video.duplicates` | [影片副本掃描、NAS 登入、回收、還原、保留及永久刪除](video.duplicates.mmd) | [duplicate_http.py](../../src/uav_downloader/daemon/duplicate_http.py)、[duplicate_index.py](../../src/uav_downloader/daemon/duplicate_index.py)、[duplicate_recycle.py](../../src/uav_downloader/daemon/duplicate_recycle.py) | `storage.destination`、`subtitle.library` |
 | `queue.presentation` | [佇列摘要、容量與唯讀終端](queue.presentation.mmd) | [queue-summary.js](../../uav-web/frontend/queue-summary.js)、[nas-settings.js](../../uav-web/frontend/nas-settings.js)、[Ink](../../tools/uav-tui/index.js) | 無 |
 | `nas.files` | [NAS 檔案的唯讀目錄瀏覽](nas.files.mmd) | [nas-browser.js](../../uav-web/frontend/nas-browser.js)、[nas_browser.py](../../src/uav_downloader/daemon/nas_browser.py) | `storage.destination` |
+| `browse.missav` | [MissAV 影片清單判斷](browse.missav.mmd) | [missav.py](../../src/uav_downloader/sites/missav.py) 驗證影片卡、靜態零筆及動態頁；[browse_service.py](../../src/uav_downloader/daemon/browse_service.py) 將錯誤轉到 Web | 無 |
 
 每個圖節點的檔案與符號映射以 manifest 為準。`download_batch.py` 使用原生 Python AST 模式，所有頂層函式均有映射，內部 `same_destination` 屬於 `destination`。混合職責 Python 模組採 `python-module`，Rust 與 JavaScript 採 `tree-sitter-module`，以整模組 AST 排除格式與一般註解差異。符號模式保留函式層級影響判定。HTML、CSS 及未支援的行為設定仍採明示 `file` 模式，保守按位元組比較；任何模式都不表示該檔案所有功能已納入流程。
 
@@ -39,7 +40,7 @@
 
 manifest 的 include 清單界定本次盤點。它涵蓋現有批次前端、HTTP 轉送、目的地、佇列建立與持久化依賴；`download_batch*.py` 與 `download-batch*.js` 的新檔會被檢查器要求明示登記。其他新檔或新增跨模組依賴仍需來源審查，檢查器不會自動推導呼叫圖。
 
-未覆蓋的第一方邏輯包括網站擷取、搜尋與瀏覽、下載任務的字幕翻譯細節、其他服務重啟後恢復行為、各網站擷取與片段下載實作、服務啟停與監督、佇列呈現以外的 WebSocket 與 CLI 功能、桌面程式、Watcher、建置與部署。`download.execute` 描述執行中的取消及重試邊界，不涵蓋全部網站擷取細節。批次新增任務成功回應也不代表影片已下載完成。
+未覆蓋的第一方邏輯包括 MissAV 清單判斷以外的網站擷取、搜尋與瀏覽、下載任務的字幕翻譯細節、其他服務重啟後恢復行為、各網站擷取與片段下載實作、服務啟停與監督、佇列呈現以外的 WebSocket 與 CLI 功能、桌面程式、Watcher、建置與部署。`download.execute` 描述執行中的取消及重試邊界，不涵蓋全部網站擷取細節。批次新增任務成功回應也不代表影片已下載完成。
 
 這是部分導入，不能宣稱全專案覆蓋。共用檔案雖以整檔摘要納入變更警示，其非批次功能仍為缺口；新增功能須連同依賴擴充流程及映射，不能只重算摘要。
 

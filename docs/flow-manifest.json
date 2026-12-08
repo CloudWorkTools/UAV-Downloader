@@ -60,7 +60,11 @@
       "uav-web/frontend/book-turn.wav",
       "src/uav_downloader/daemon/nas_browser.py",
       "uav-web/frontend/nas-browser.js",
-      "uav-web/frontend/nas-browser.css"
+      "uav-web/frontend/nas-browser.css",
+      "uav-web/frontend/subtitle-tasks.js",
+      "src/uav_downloader/subtitles/engine.py",
+      "src/uav_downloader/sites/missav.py",
+      "src/uav_downloader/daemon/browse_service.py"
     ],
     "exclude": {}
   },
@@ -172,7 +176,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "e739e037a04e7883b7897adab68fe475"
+      "md5": "f447b4778c7e307ad41d8958599ab31b"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -192,8 +196,8 @@
       "path": "uav-web/src/routes.rs",
       "kind": "tree-sitter-module",
       "language": "rust",
-      "md5": "42b5156237b05d517c37e634d1e6698a",
-      "semantic_hash": "e3441e39a5012f4fccfc0b1c2c6839ef240cad7d78bed922434873062208f4c3"
+      "md5": "47685eb95684849c3d45baf3a9a3f3bb",
+      "semantic_hash": "43f0c28feea9108e6a8734eda11c99cde4aaff995365e1e67547246ae36a1eff"
     },
     {
       "path": "uav-web/frontend/mobile-actions.js",
@@ -217,8 +221,8 @@
     {
       "path": "src/uav_downloader/daemon/subtitle_http.py",
       "kind": "python-module",
-      "md5": "8166eb7826728edc144152cc95637f83",
-      "semantic_hash": "78594fe39440bccf3843857f4fedb6560bb7b077f6a523c976222c0315bea877"
+      "md5": "11484df935c699ffa5facce84f6143b0",
+      "semantic_hash": "3dadd0397964b3a03be9646d90bb8417de9ba73ebcb2df8df80b4aefae224fd7"
     },
     {
       "path": "src/uav_downloader/subtitles/profiles.py",
@@ -259,8 +263,8 @@
     {
       "path": "src/uav_downloader/daemon/subtitle_files.py",
       "kind": "python-module",
-      "md5": "3cb967edfa296a2bb972f6bb19475c4a",
-      "semantic_hash": "d402343a957ac8d96540a93c735a1973e40d9376909194f0d4f16b89435c0f6b"
+      "md5": "4aa6839613326d41f384f884bec271a9",
+      "semantic_hash": "2d1932dbd6ada62c9e7974f489190a3aabde65853593d77671d0e79c191acb58"
     },
     {
       "path": "src/uav_downloader/sites/base.py",
@@ -337,8 +341,8 @@
       "path": "uav-web/frontend/queue-summary.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "6e2d48180807f266fdf0c69aacdf5350",
-      "semantic_hash": "f516b0f3cab5759cb13574ba852f4a492e6f0b1e565493535702fe78a19a9948"
+      "md5": "ebdf1fd7b6551f6fc102ce56e8fac4cf",
+      "semantic_hash": "801659218ee2784d25793874575b6336504967a6c251d372c1fcf02dc3efcc3a"
     },
     {
       "path": "uav-web/src/ws.rs",
@@ -403,8 +407,8 @@
     {
       "path": "src/uav_downloader/daemon/duplicate_index.py",
       "kind": "python-module",
-      "md5": "8deae2f0867908439235a43e81bf407c",
-      "semantic_hash": "b91ee9a4f070db15b2acc8a70273e9e4853cc69d8c2f742eda8ec922c1c87c86"
+      "md5": "8a97fcd03b7f661279eabd07ade713be",
+      "semantic_hash": "12d70f45b059f13b0f2acaf58aedaf30e0682410c35c6b579034ac4348a0997c"
     },
     {
       "path": "src/uav_downloader/daemon/duplicate_http.py",
@@ -442,6 +446,31 @@
       "path": "uav-web/frontend/nas-browser.css",
       "kind": "file",
       "md5": "8c543162718c93a792e5e08423d76397"
+    },
+    {
+      "path": "uav-web/frontend/subtitle-tasks.js",
+      "kind": "tree-sitter-module",
+      "language": "javascript",
+      "md5": "22a4b64c1063625f5a2cf2c590294e07",
+      "semantic_hash": "963aa7844f9745ff0e0e3a00a8e819e4fba16ba3775e9e119c5957c5887b566b"
+    },
+    {
+      "path": "src/uav_downloader/subtitles/engine.py",
+      "kind": "python-module",
+      "md5": "653067facb01161f3d5029d90fb72c01",
+      "semantic_hash": "a440fc4e88577d093fd876af59c1e854818c0e77ed7af9e41bacf77f9e56361f"
+    },
+    {
+      "path": "src/uav_downloader/sites/missav.py",
+      "kind": "python-module",
+      "md5": "41183c72acad106a3355bd41286824ae",
+      "semantic_hash": "fef35acc1432e3122a51f2495ba6a5f84c9fb69bbc7b25c12ac842fc5a3f74d2"
+    },
+    {
+      "path": "src/uav_downloader/daemon/browse_service.py",
+      "kind": "python-module",
+      "md5": "cdb8d4cb9c6ab81aaadfffa80d32947d",
+      "semantic_hash": "bc48e5c1d7d896e0f34848cac2d6b7e5bb8cb7c4c74f1a5c46985fdd119c1a55"
     }
   ],
   "features": [
@@ -1217,6 +1246,10 @@
         {
           "node": "DONE",
           "path": "src/uav_downloader/daemon/duplicate_index.py"
+        },
+        {
+          "node": "SUBTITLE",
+          "path": "src/uav_downloader/subtitles/engine.py"
         }
       ]
     },
@@ -1284,12 +1317,50 @@
         {
           "node": "STALE",
           "path": "src/uav_downloader/daemon/subtitle_tasks.py"
+        },
+        {
+          "node": "INDEX",
+          "path": "src/uav_downloader/daemon/duplicate_index.py"
+        },
+        {
+          "node": "INDEX",
+          "path": "src/uav_downloader/daemon/subtitle_http.py"
+        },
+        {
+          "node": "INDEX",
+          "path": "uav-web/frontend/subtitle-tasks.js"
+        },
+        {
+          "node": "FILTER",
+          "path": "src/uav_downloader/daemon/subtitle_files.py"
+        },
+        {
+          "node": "SELECT",
+          "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "SELECT",
+          "path": "uav-web/frontend/subtitle-tasks.js"
+        },
+        {
+          "node": "VERIFY",
+          "path": "src/uav_downloader/daemon/subtitle_http.py"
+        },
+        {
+          "node": "VERIFY",
+          "path": "src/uav_downloader/daemon/subtitle_files.py"
+        },
+        {
+          "node": "COMPAT",
+          "path": "src/uav_downloader/subtitles/engine.py"
         }
       ],
       "policy_inputs": [
         "tests/test_asr_api.py",
         "tests/test_subtitle_tasks.py",
-        "tests/test_subtitle_http.py"
+        "tests/test_subtitle_http.py",
+        "tests/test_library_index_search.py",
+        "tests/test_whisper_quality.py"
       ]
     },
     {
@@ -1464,6 +1535,14 @@
         {
           "node": "HEADER",
           "path": "uav-web/frontend/appearance.css"
+        },
+        {
+          "node": "ISSUES",
+          "path": "uav-web/frontend/queue-summary.js"
+        },
+        {
+          "node": "ISSUES",
+          "path": "uav-web/frontend/index.html"
         }
       ],
       "policy_inputs": [
@@ -1477,7 +1556,8 @@
         "tests/web_ui.cjs",
         "tests/daylight.cjs",
         "tools/web-ci/check_mobile_actions.cjs",
-        "tests/web_nas_space.cjs"
+        "tests/web_nas_space.cjs",
+        "tests/task_menu.cjs"
       ]
     },
     {
@@ -1694,6 +1774,45 @@
         "tools/smb-ci/seed_nas_preview.sh",
         "tools/smb-ci/check_nas_browse.py",
         "tools/web-ci/check_nas_preview.cjs"
+      ]
+    },
+    {
+      "id": "browse.missav",
+      "flow": "docs/flows/browse.missav.mmd",
+      "depends_on": [],
+      "mappings": [
+        {
+          "node": "FETCH",
+          "path": "uav-web/src/routes.rs"
+        },
+        {
+          "node": "FETCH",
+          "path": "src/uav_downloader/daemon/browse_service.py"
+        },
+        {
+          "node": "FETCH",
+          "path": "src/uav_downloader/sites/base.py"
+        },
+        {
+          "node": "PARSE",
+          "path": "src/uav_downloader/sites/missav.py"
+        },
+        {
+          "node": "RESULT",
+          "path": "src/uav_downloader/daemon/browse_service.py"
+        },
+        {
+          "node": "ERROR",
+          "path": "src/uav_downloader/daemon/browse_service.py"
+        },
+        {
+          "node": "ERROR",
+          "path": "uav-web/frontend/index.html"
+        }
+      ],
+      "policy_inputs": [
+        "tests/test_missav_parsing.py",
+        "tests/test_search_intersection.py"
       ]
     }
   ],

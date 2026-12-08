@@ -1,0 +1,8 @@
+flowchart TD
+FETCH["Web 取得 MissAV 清單，在受信任鏡像間檢查回應"]
+PARSE["解析影片卡片並保留可信來源；判斷靜態零筆、動態頁殼及錯誤"]
+RESULT["回傳有效影片，或回傳已確認的零筆"]
+ERROR["回報無法辨識、需要 JavaScript 或站台防護阻擋"]
+FETCH --> PARSE
+PARSE -->|有效影片或靜態零筆| RESULT
+PARSE -->|錯誤、動態頁殼或防護| ERROR
