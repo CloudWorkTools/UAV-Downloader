@@ -222,8 +222,8 @@
     {
       "path": "src/uav_downloader/daemon/subtitle_http.py",
       "kind": "python-module",
-      "md5": "11484df935c699ffa5facce84f6143b0",
-      "semantic_hash": "3dadd0397964b3a03be9646d90bb8417de9ba73ebcb2df8df80b4aefae224fd7"
+      "md5": "62badda08937f2e62b1645300fb94c9d",
+      "semantic_hash": "328c868535d2f708af99f69bba2e7b7d893af1d65f790b933c79eb96eded0f36"
     },
     {
       "path": "src/uav_downloader/subtitles/profiles.py",

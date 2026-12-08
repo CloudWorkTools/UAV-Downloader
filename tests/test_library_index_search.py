@@ -48,6 +48,10 @@ def test_video_redo_registers_indexed_source_before_submitting(monkeypatch):
     server = SimpleNamespace(subtitle_file_manager=files, subtitle_task_manager=tasks)
     monkeypatch.setattr(subtitle_http, '_snapshot_selection', lambda stages, selected: {stages[0]: 'snapshot'})
     monkeypatch.setattr(subtitle_http, '_task_view', lambda task: task)
+    status, _ = subtitle_http.route(SimpleNamespace(server=server), 'POST',
+        '/api/subtitles/videos/source-v1:abc/redo',
+        {'stage': 'translation', 'profile_id': 'profile'})
+    assert status == 400 and calls == []
     status, value = subtitle_http.route(SimpleNamespace(server=server), 'POST',
         '/api/subtitles/videos/source-v1:abc/redo',
         {'stage': 'translation', 'profile_id': 'profile', 'input_result_id': 'result1'})

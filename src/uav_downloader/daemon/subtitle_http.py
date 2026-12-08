@@ -643,6 +643,8 @@ def route(handler, method, path, body):
                 raise ApiError(400, '字幕階段無效')
             snapshot = _snapshot_selection([stage], {stage: body.get('profile_id')})[stage]
             input_id = body.get('input_result_id')
+            if stage != 'vad' and input_id is None:
+                raise ApiError(400, '請明確選擇上游字幕版本')
             if input_id is not None:
                 _id(input_id, r'[A-Za-z0-9_-]{1,128}')
             files.register_history(video_id)
