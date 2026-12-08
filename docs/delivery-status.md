@@ -16,7 +16,7 @@
 | NAS 容量定期更新 | 預設 60 秒，最短 15 秒。同一連線設定共用查詢 | 隔離 Samba 驗證斷線保留上次成功值 | 見 [PR #83 的檢查與部署紀錄](https://github.com/CloudWorkTools/UAV-Downloader/pull/83) |
 | 手機及桌面操作的唯讀 NAS 檔案頁 | 單層瀏覽與分頁。區網外沿用經授權的 Tailscale 入口 | 隔離 Samba 與桌面／手機瀏覽器驗證 320、390、1440 px，以及空目錄、讀取中、離線重試與容量舊值 | [PR #83](https://github.com/CloudWorkTools/UAV-Downloader/pull/83)記錄正式驗證範圍 |
 
-候選畫面使用示範資料。 [桌面檔案清單](assets/web-nas-files-desktop.png) · [手機檔案資訊](assets/web-nas-files-mobile.png) · [桌面 NAS 設定](assets/web-nas-settings-desktop.png)
+候選畫面使用示範資料。 [桌面檔案清單](assets/web-nas-files-desktop.png) · [手機檔案資訊](assets/web-nas-files-mobile.png) · [桌面 NAS 設定](assets/web-nas-index-settings.png)
 
 重現方式見 [NAS 功能規格](superpowers/specs/2026-12-08-nas-sync-capacity-browser.md)及 [NAS 驗證技能](../.agents/skills/nas-verification/SKILL.md)。
 
