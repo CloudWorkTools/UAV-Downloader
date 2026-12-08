@@ -43,6 +43,10 @@ def _unpack_js_eval(script_text):
     return re.sub(r'\b(\w+)\b', lambda m: lookup.get(m.group(0), m.group(0)), packed)
 
 
+class MissAVListingNotFoundError(RuntimeError):
+    pass
+
+
 class SiteMissAV(M3U8Crawler):
     """Downloader for missav.ai"""
     # MissAV's surrit.com CDN becomes unreliable under the previous worst case
@@ -316,9 +320,12 @@ class MissAVBrowser:
     def fetch_page(cls, url):
         videos = None
         dynamic = False
+        statuses = set()
         def _validate(resp):
             nonlocal videos, dynamic
-            if getattr(resp, 'status_code', 0) != 200:
+            status = getattr(resp, 'status_code', 0)
+            statuses.add(status)
+            if status != 200:
                 return False
             page_url = getattr(resp, 'url', None) or url
             s = BeautifulSoup(resp.content or b'', 'html.parser')
@@ -334,6 +341,8 @@ class MissAVBrowser:
         _, _, reason = fetch_with_mirrors(cls._get_scraper(), url, 'missav', _validate)
         if reason == 'blocked':
             raise MirrorsBlockedError(url)
+        if reason == 'empty' and statuses == {404}:
+            raise MissAVListingNotFoundError('MissAV 回傳 HTTP 404，找不到影片清單。')
         if reason != 'ok' or videos is None:
             raise RuntimeError('MissAV 未回傳可辨識的影片清單，請稍後重試。')
         if dynamic:

@@ -106,6 +106,27 @@ def _install_missav_mirror_env(monkeypatch, mirrors, handler):
     )
 
 
+@pytest.mark.parametrize('genre_status', [404, 200])
+def test_web_search_only_ignores_confirmed_missing_supplementary_genre(monkeypatch, genre_status):
+    from uav_downloader.daemon.browse_service import BrowseService
+
+    empty = b'<html><section class="no-results">No videos found</section></html>'
+    error = b'<html><h1>Service unavailable</h1></html>'
+
+    def get(url, **_kwargs):
+        is_genre = '/genres/' in url
+        return SimpleNamespace(status_code=genre_status if is_genre else 200,
+                               content=error if is_genre else empty, headers={}, url=url)
+
+    _install_missav_mirror_env(monkeypatch, ['missav.ai'], get)
+    if genre_status == 404:
+        result = BrowseService.search_videos('MissAV', 'missing-genre', request_id='fixture-404')
+        assert result['videos'] == [] and result['complete']
+    else:
+        with pytest.raises(RuntimeError, match='MissAV'):
+            BrowseService.search_videos('MissAV', 'missing-genre', request_id='fixture-200')
+
+
 def test_listing_fetch_parses_valid_card_and_ignores_non_video_links(monkeypatch):
     valid_html = (
         b'<html><body>'

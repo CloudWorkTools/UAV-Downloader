@@ -1,6 +1,8 @@
 from contextlib import contextmanager
 from types import SimpleNamespace
 
+import pytest
+
 from uav_downloader.daemon.duplicate_index import DuplicateIndex
 from uav_downloader.daemon.subtitle_files import SubtitleFileManager
 
@@ -18,6 +20,7 @@ def test_index_search_checks_candidates_and_filters_subtitle_status(tmp_path, mo
     index.sync_metadata(root, str(root))
     settings = {'enabled': True, 'mode': 'direct', 'direct_path': str(root)}
     monkeypatch.setattr('uav_downloader.daemon.subtitle_files.nas.load_settings', lambda **_: settings)
+    monkeypatch.setattr('uav_downloader.daemon.subtitle_files.nas._is_network_path', lambda _: True)
     monkeypatch.setattr('uav_downloader.subtitles.results.list_results', lambda _: ())
 
     @contextmanager
@@ -36,6 +39,10 @@ def test_index_search_checks_candidates_and_filters_subtitle_status(tmp_path, mo
     monkeypatch.setattr('uav_downloader.subtitles.results.list_results', lambda _: (SimpleNamespace(stale=True, adopted=True),))
     found = files.search_index(service, 'ABC-124', 'stale')
     assert [item['name'] for item in found['videos']] == ['ＡＢＣ-124.mp4']
+    settings['enabled'] = False
+    files.list_videos()
+    with pytest.raises(ValueError, match='NAS 設定已變更'):
+        files.register_history(found['videos'][0]['video_id'])
 
 
 def test_video_redo_registers_indexed_source_before_submitting(monkeypatch):

@@ -264,8 +264,8 @@
     {
       "path": "src/uav_downloader/daemon/subtitle_files.py",
       "kind": "python-module",
-      "md5": "4aa6839613326d41f384f884bec271a9",
-      "semantic_hash": "2d1932dbd6ada62c9e7974f489190a3aabde65853593d77671d0e79c191acb58"
+      "md5": "e397b49c2bbd0348de5bc1e12105dbbc",
+      "semantic_hash": "208d224cde8930f709f5d77d9a518b1a52d73a656c56fb736a3b94ac49490915"
     },
     {
       "path": "src/uav_downloader/sites/base.py",
@@ -464,14 +464,14 @@
     {
       "path": "src/uav_downloader/sites/missav.py",
       "kind": "python-module",
-      "md5": "41183c72acad106a3355bd41286824ae",
-      "semantic_hash": "fef35acc1432e3122a51f2495ba6a5f84c9fb69bbc7b25c12ac842fc5a3f74d2"
+      "md5": "dcf3cd26a9b00486d843de5c50861b13",
+      "semantic_hash": "8cf34decb181a6788889b6964479367f57adff17884ce5f8f8f62ca1ac2843e8"
     },
     {
       "path": "src/uav_downloader/daemon/browse_service.py",
       "kind": "python-module",
-      "md5": "cdb8d4cb9c6ab81aaadfffa80d32947d",
-      "semantic_hash": "bc48e5c1d7d896e0f34848cac2d6b7e5bb8cb7c4c74f1a5c46985fdd119c1a55"
+      "md5": "f7a2ea224cc9dbdcd59cee1c25bc33f8",
+      "semantic_hash": "bd2bc971cbcd99b9a0779ff5ce2942309ead65f3f8ed4f311e981fe90dffe2cf"
     },
     {
       "path": "src/uav_downloader/apps/watch.py",
@@ -1819,6 +1819,10 @@
         {
           "node": "WATCHER",
           "path": "src/uav_downloader/apps/watch.py"
+        },
+        {
+          "node": "GENRE",
+          "path": "src/uav_downloader/daemon/browse_service.py"
         }
       ],
       "policy_inputs": [
