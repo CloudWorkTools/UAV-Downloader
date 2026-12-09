@@ -166,5 +166,20 @@ receive({type: 'tasks', data: [{task_id: 'menu', status: 'completed'}]});
 assert.deepEqual(last(), {live: true, active: false, delivered: ['menu']});
 assert.equal(cards.get('menu').stamp.hidden, false, 'The stamp refreshes while the menu stays open');
 assert.equal(element('tasks-container').innerHTML, htmlBefore, 'No full redraw replaces the open menu');
+
+// A task that completes while the menu is open but has no DOM card never performs;
+// closing the menu re-renders it with its static stamp, and the drop never replays.
 menuOpen = false;
+receive({type: 'tasks', data: [active('menuA')]});
+menuOpen = true;
+receive({type: 'tasks', data: [active('menuA'), active('menuB')]});
+assert.equal(cards.has('menuB'), false, 'The card seen only behind the open menu is never drawn');
+receive({type: 'tasks', data: [{task_id: 'menuA', status: 'completed'}, {task_id: 'menuB', status: 'completed'}]});
+assert.deepEqual(last().delivered, ['menuA'], 'Only the completion with a DOM card performs');
+assert.equal(cards.get('menuA').stamp.hidden, false, 'The existing card stamps immediately');
+menuOpen = false;
+receive({type: 'tasks', data: [{task_id: 'menuA', status: 'completed'}, {task_id: 'menuB', status: 'completed'}]});
+assert.deepEqual(last().delivered, [], 'The re-render never replays a delivery');
+assert.equal(cards.has('menuB'), true, 'Closing the menu draws the pending card');
+assert.equal(cards.get('menuB').stamp.hidden, false, 'The drawn card carries its static stamp');
 console.log('Delivery stamp: PASS');

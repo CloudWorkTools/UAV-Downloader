@@ -53,6 +53,8 @@ function syncMotion() {
     if (still) {
       // Stop any delivery performance; resume re-reads current state, never replays.
       scene.stopDelivery();
+      // 沒有傳輸就收起精靈並重繪，恢復時只讀取目前狀態。
+      if (!downloading) scene.setDownloading(false);
       scene.stop();
     } else {
       scene.start();

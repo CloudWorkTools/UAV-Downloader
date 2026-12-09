@@ -1230,7 +1230,10 @@
             }
             const delivered = syncDelivered(msg.data);
             renderTasks(msg.data, true);
-            syncVideoTransfer(msg.data, delivered);
+            // 操作選單開啟時不重繪清單：尚無 DOM card 的完成任務暫不演出，既有 card 仍立即更新章。
+            const taskContainer = document.getElementById('tasks-container');
+            syncVideoTransfer(msg.data,
+              delivered.filter(id => taskContainer.querySelector(`input[data-task-id="${id}"]`)));
           } else if (msg.type === 'activity') {
             renderBackendActivity(msg.data);
           } else if (msg.type === 'daemon_status' && !msg.connected) {

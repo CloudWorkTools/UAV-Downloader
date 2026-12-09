@@ -608,7 +608,8 @@ export async function createScene(onLost) {
         // 演出中不藏角色也不停止:結束時依 courierActive 續走或退場。
         if (!show && delivering) return;
         contactShadow.visible = courier.visible = show;
-        walkTime = 4;
+        // 河岸預設腳點靠後且露出，避免被書本或星印蓋住；送達用同一段。
+        walkTime = 19;
         if (show) positionCourier();
         app.render();
       },

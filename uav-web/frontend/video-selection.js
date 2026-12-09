@@ -54,19 +54,14 @@ window.createVideoSelection = ({startDownload, startBatch}) => {
 
     function stopFlight() {
       if (!flight) return;
-      flight.nodes.forEach(node => {
-        node.getAnimations().forEach(animation => animation.cancel());
-        node.remove();
-      });
+      // 直接取消已建立的 Animation，避免逐節點 getAnimations() 觸發 style flush。
+      flight.animations.forEach(animation => animation.cancel());
+      flight.nodes.forEach(node => node.remove());
       flight = null;
     }
 
-    function fly(startOf, url) {
-      stopFlight();
-      if (!flyAllowed()) return;
-      const start = startOf();
-      const target = sigilPoint();
-      if (!start || !target) return;
+    function fly(start, target, url) {
+      if (!flyAllowed() || !start || !target) return;
       const card = document.createElement('div');
       card.className = 'selection-flight-card';
       ensureLayer().appendChild(card);
@@ -77,7 +72,9 @@ window.createVideoSelection = ({startDownload, startBatch}) => {
         {transform: `translate(${start.x + dx * .5 - dy * .18}px, ${start.y + dy * .5 + dx * .18}px) scale(.7)`, opacity: .95, offset: .5},
         {transform: `translate(${target.x}px, ${target.y}px) scale(.2)`, opacity: 0},
       ], {duration: 380, easing: 'cubic-bezier(.33, .1, .25, 1)'});
-      flight = {url, nodes: [card], card, dots: []};
+      const nodes = [card];
+      const animations = [animation];
+      flight = {url, nodes, card, dots: [], animations};
       animation.onfinish = () => {
         if (flight?.card !== card) return;
         card.remove();
@@ -87,7 +84,7 @@ window.createVideoSelection = ({startDownload, startBatch}) => {
         const dot = document.createElement('div');
         dot.className = 'selection-flight-dot';
         ensureLayer().appendChild(dot);
-        flight.nodes.push(dot);
+        nodes.push(dot);
         flight.dots.push(dot);
         const angle = (Math.PI / 2) * i + Math.PI / 4;
         const reach = 12 + (i % 2) * 5;
@@ -95,6 +92,7 @@ window.createVideoSelection = ({startDownload, startBatch}) => {
           {transform: `translate(${target.x}px, ${target.y}px) scale(.3)`, opacity: 1},
           {transform: `translate(${target.x + Math.cos(angle) * reach}px, ${target.y + Math.sin(angle) * reach}px) scale(1)`, opacity: 0},
         ], {duration: 220, delay: 380, easing: 'ease-out', fill: 'none'});
+        animations.push(dotAnimation);
         dotAnimation.onfinish = () => {
           dot.remove();
           const at = flight ? flight.dots.indexOf(dot) : -1;
@@ -122,20 +120,31 @@ window.createVideoSelection = ({startDownload, startBatch}) => {
       update();
     }
     function togglePage() {
-      stopFlight();
       const allSelected = visibleUrls.length > 0 && visibleUrls.every(url => selectedUrls.has(url));
+      // 先讀起終座標，再寫入畫面，避免 write→getBoundingClientRect forced layout。
+      const start = flyAllowed() && visibleUrls.length && !allSelected ? bookPoint() : null;
+      const target = start ? sigilPoint() : null;
       visibleUrls.forEach(url => allSelected ? selectedUrls.delete(url) : selectedUrls.add(url));
       document.querySelectorAll('#video-grid input[type="checkbox"]').forEach(c => c.checked = !allSelected);
       update();
-      if (visibleUrls.length && !allSelected) fly(bookPoint, null);
+      stopFlight();
+      if (start) fly(start, target, null);
     }
 
     function toggle(url, checked, node) {
-      if (checked) selectedUrls.add(url);
-      else selectedUrls.delete(url);
-      update();
-      if (checked) fly(() => nodePoint(node), url);
-      else if (flight?.url === url) stopFlight();
+      if (checked) {
+        const allowed = flyAllowed();
+        const start = allowed ? nodePoint(node) : null;
+        const target = start ? sigilPoint() : null;
+        selectedUrls.add(url);
+        update();
+        stopFlight();
+        if (start) fly(start, target, url);
+      } else {
+        selectedUrls.delete(url);
+        update();
+        if (flight?.url === url) stopFlight();
+      }
     }
 
     function update() {
