@@ -4616,6 +4616,69 @@
       "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/b34cf8dae5266f687a77b7bcee392dac492a624ecccdfca340c3a656873536b3.json"
+    },
+    {
+      "feature": "browse.missav",
+      "fingerprint": "23275db337b48f498f958a41d8e7c65e4eca94c94dd0e4f3fc0a7e0f35d82ece",
+      "reviewer": "Codex 獨立流程審查員",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/browse.missav/23275db337b48f498f958a41d8e7c65e4eca94c94dd0e4f3fc0a7e0f35d82ece.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "b94cff962707900c464c406aca1a4413b9350c804df5248777a47f6ecb1d304d",
+      "reviewer": "Codex 獨立流程審查員",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/b94cff962707900c464c406aca1a4413b9350c804df5248777a47f6ecb1d304d.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "6c8e4b56e433e7ddb7916bdf4899c48cc8620ae14501bcb3ebe455b2710e4110",
+      "reviewer": "Codex 獨立流程審查員",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/6c8e4b56e433e7ddb7916bdf4899c48cc8620ae14501bcb3ebe455b2710e4110.json"
+    },
+    {
+      "feature": "nas.files",
+      "fingerprint": "893d58ae4021398aa766a2ebc9c28a0e987a1210a856fdc52f83f9f17016e3d3",
+      "reviewer": "Codex 獨立流程審查員",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/nas.files/893d58ae4021398aa766a2ebc9c28a0e987a1210a856fdc52f83f9f17016e3d3.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "1839883b00c53aacbd4635b41aacd60e7e2e346d3b5826cf9389933d4c8c09e7",
+      "reviewer": "Codex 獨立流程審查員",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/1839883b00c53aacbd4635b41aacd60e7e2e346d3b5826cf9389933d4c8c09e7.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "db3e73bd2134aa310f92647d35b5d59710c4a22971e73034a111c654f816ef39",
+      "reviewer": "Codex 獨立流程審查員",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/db3e73bd2134aa310f92647d35b5d59710c4a22971e73034a111c654f816ef39.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "eda8a9a4346df7df596cbdbeb8b69b7c3bb9c39d742c28cc45b8c261afe0c6b4",
+      "reviewer": "Codex 獨立流程審查員",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/eda8a9a4346df7df596cbdbeb8b69b7c3bb9c39d742c28cc45b8c261afe0c6b4.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "d9ae2cc72a212da94d9c9393f78112a7e10d152d3ca64c236ac3ed9c9bfbcb62",
+      "reviewer": "Codex 獨立流程審查員",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/d9ae2cc72a212da94d9c9393f78112a7e10d152d3ca64c236ac3ed9c9bfbcb62.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "e7a08f9da84690dd26f47ded4fa2c40bb7eed4f02a21a2c9ac4e2c5053a9244f",
+      "reviewer": "Codex 獨立流程審查員",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/e7a08f9da84690dd26f47ded4fa2c40bb7eed4f02a21a2c9ac4e2c5053a9244f.json"
     }
   ],
   "policy_inputs": [

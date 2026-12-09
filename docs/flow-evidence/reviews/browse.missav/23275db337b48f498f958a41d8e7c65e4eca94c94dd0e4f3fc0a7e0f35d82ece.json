@@ -1,0 +1,20 @@
+{
+  "candidate": "741f76d03a6e9a44e3655b45dbc20e6de55f308e",
+  "base": "497de98969ddafafacb4b085e281d003f7a98fa1",
+  "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\u54e1",
+  "feature": "browse.missav",
+  "fingerprint": "23275db337b48f498f958a41d8e7c65e4eca94c94dd0e4f3fc0a7e0f35d82ece",
+  "verdict": "pass",
+  "findings": [],
+  "newly_read_paths": [],
+  "reused_evidence": [
+    "/tmp/uav-88-audit/pr-flow-final-review.json#browse.missav"
+  ],
+  "additional_reads": [
+    {
+      "path": "uav-web/frontend/index.html",
+      "reason": "\u672c\u8f2a\u5171\u7528 HTML \u53ea\u66f4\u65b0\u65e2\u6709\u4e0b\u8f09\u4f47\u5217\u5361\u7247\u3002\u5404\u529f\u80fd\u5165\u53e3\u3001\u76f8\u4f9d\u53ca\u5f8c\u7aef\u884c\u70ba\u6cbf\u7528\u524d\u8f2a\u5be9\u67e5\u3002"
+    }
+  ],
+  "token_usage": "unavailable"
+}
