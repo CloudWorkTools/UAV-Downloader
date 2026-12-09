@@ -1,0 +1,170 @@
+// Delivery stamp semantics and the scene drop performance without a browser.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const html = fs.readFileSync('uav-web/frontend/index.html', 'utf8');
+const script = html.slice(html.indexOf('    let currentSite'), html.lastIndexOf('  </script>'));
+const elements = new Map();
+const element = id => {
+  if (!elements.has(id)) elements.set(id, {value: '', checked: false, disabled: false, hidden: false,
+    dataset: {}, innerHTML: '', textContent: '',
+    classList: {add() {}, remove() {}, toggle() {}, contains() { return false; }},
+    querySelector() { return null; }, querySelectorAll() { return []; }, appendChild() {}});
+  return elements.get(id);
+};
+const transferEvents = [];
+const context = vm.createContext({
+  document: {getElementById: element, createElement: () => ({}), querySelectorAll: () => [],
+    documentElement: {toggleAttribute() {}}},
+  window: {addEventListener() {}, location: {protocol: 'http:', host: 'localhost'},
+    dispatchEvent: event => transferEvents.push(event.detail),
+    formatStoragePath: value => String(value ?? '')},
+  alert() {},
+  createVideoSelection: () => ({toggle() {}, setVisible() {}}),
+  createTaskSelection: () => ({setTasks() {}, has: () => false, toggle() {}, clearSelection() {},
+    canAction: () => false, canCancel: () => false, update() {}}),
+  fetch: async () => ({ok: true, json: async () => ({success: true, tasks: [], removed: 0})}),
+});
+context.CustomEvent = class { constructor(type, {detail}) { this.type = type; this.detail = detail; } };
+vm.runInContext(fs.readFileSync('uav-web/frontend/queue-summary.js', 'utf8'), context);
+context.window.createQueueSummary = undefined;
+vm.runInContext(script, context);
+
+// Card mount points built like the real DOM: each rendered row owns one stamp span.
+const container = element('tasks-container');
+const cards = new Map();
+let menuOpen = false;
+let renderedHtml = '';
+Object.defineProperty(container, 'innerHTML', {
+  get: () => renderedHtml,
+  set(value) {
+    renderedHtml = value;
+    cards.clear();
+    const chunk = value.split('<div class="queue-task-row').slice(1);
+    for (const part of chunk) {
+      const id = part.match(/data-task-id="([^"]+)"/)?.[1];
+      if (!id) continue;
+      const stamp = {hidden: !/<span class="task-delivered-stamp">已送達</.test(part)};
+      cards.set(id, {stamp, querySelector: selector => selector === '.task-delivered-stamp' ? stamp : null});
+    }
+  },
+});
+container.querySelector = selector => {
+  if (selector === 'details[open]') return menuOpen ? {} : null;
+  const id = selector.startsWith('input[data-task-id="') ? selector.slice(20, -2) : null;
+  const card = id === null ? null : cards.get(id);
+  return card ? {closest: name => name === '.queue-task-row' ? card : null} : null;
+};
+
+let ws;
+context.WebSocket = class { constructor() { ws = this; } };
+context.setTimeout = () => {};
+element('daemon-status-badge');
+context.initWebSocket();
+
+const receive = message => ws.onmessage({data: JSON.stringify(message)});
+const last = () => {
+  const {live, active, delivered} = transferEvents.at(-1);
+  return {live, active, delivered: [...delivered]};
+};
+const stamps = () => (element('tasks-container').innerHTML.match(/task-delivered-stamp">已送達/g) || []).length;
+const active = (id, phase = '下載影片片段') => ({task_id: id, name: id, status: 'downloading', phase});
+
+// First packet never replays a drop, even when tasks are already completed.
+receive({type: 'tasks', data: [{task_id: 'first', status: 'completed'}]});
+assert.deepEqual(last(), {live: true, active: false, delivered: []});
+assert.equal(stamps(), 1, 'An initial completed task shows the stamp without a performance');
+
+// New IDs and duplicates never deliver: only known IDs flipping false→true play.
+receive({type: 'tasks', data: [active('a')]});
+assert.deepEqual(last(), {live: true, active: true, delivered: []});
+receive({type: 'tasks', data: [active('a'), {task_id: 'late', status: 'completed'}]});
+assert.deepEqual(last(), {live: true, active: true, delivered: []}, 'Newly seen completed IDs are not deliveries');
+receive({type: 'tasks', data: [active('a'), {task_id: 'late', status: 'completed'}]});
+assert.deepEqual(last().delivered, [], 'A repeated completed ID never replays');
+receive({type: 'tasks', data: [{...active('a'), status: 'completed'}, {task_id: 'late', status: 'completed'}]});
+assert.deepEqual(last(), {live: true, active: false, delivered: ['a']}, 'The known download flips false→true once');
+receive({type: 'tasks', data: [{task_id: 'a', status: 'completed'}, {task_id: 'late', status: 'completed'}]});
+assert.deepEqual(last().delivered, [], 'Re-renders never replay a delivered task');
+assert.equal(stamps(), 2, 'Every card keeps its stamp across re-renders');
+
+// A lone completed task with no other activity still delivers.
+receive({type: 'tasks', data: [active('lone')]});
+receive({type: 'tasks', data: [{task_id: 'lone', status: 'completed'}]});
+assert.deepEqual(last(), {live: true, active: false, delivered: ['lone']}, 'Delivery works with no other active task');
+
+// A removed ID is forgotten: it reappears stamped but silent, and a fresh cycle delivers again.
+receive({type: 'tasks', data: [active('cycle'), active('cycle2')]});
+receive({type: 'tasks', data: [{task_id: 'cycle', status: 'completed'}, active('cycle2')]});
+assert.deepEqual(last().delivered, ['cycle']);
+receive({type: 'tasks', data: [active('cycle2')]});
+receive({type: 'tasks', data: [{task_id: 'cycle', status: 'completed'}, active('cycle2')]});
+assert.deepEqual(last().delivered, [], 'A reappearing ID that was removed is unknown again: stamp only');
+receive({type: 'tasks', data: [{task_id: 'cycle', status: 'completed'}, active('cycle2')]});
+assert.deepEqual(last().delivered, [], 'The known completed ID still never replays');
+receive({type: 'tasks', data: [active('cycle')]});
+receive({type: 'tasks', data: [{task_id: 'cycle', status: 'completed'}]});
+assert.deepEqual(last().delivered, ['cycle'], 'A fresh download of the reapplied ID delivers again');
+
+// Same-batch completions play once.
+receive({type: 'tasks', data: [active('batch')]});
+receive({type: 'tasks', data: [{task_id: 'batch', status: 'completed'}, {task_id: 'sibling', status: 'completed'}]});
+assert.deepEqual(last(), {live: true, active: false, delivered: ['batch']}, 'Only the known batch member delivers');
+
+// NAS upload in progress: 100% progress with uploading is not delivered.
+receive({type: 'tasks', data: [active('upload')]});
+receive({type: 'tasks', data: [{task_id: 'upload', status: 'uploading', progress: 100}]});
+assert.deepEqual(last(), {live: true, active: false, delivered: []});
+assert.equal(cards.get('upload').stamp.hidden, true, 'Uploading is not delivered');
+receive({type: 'tasks', data: [{task_id: 'upload', status: 'completed', progress: 100}]});
+assert.deepEqual(last(), {live: true, active: false, delivered: ['upload']}, 'Completed only after NAS upload success delivers');
+
+// Failed, cancelled, skipped and subtitles-only tasks never deliver.
+const terminal = ['failed', 'cancelled', 'skipped'];
+receive({type: 'tasks', data: [...terminal.map(id => ({task_id: id, status: id})), {task_id: 'subs', status: 'completed', subtitles_only: true}, active('normal')]});
+assert.deepEqual(last().delivered, [], 'Terminal statuses and subtitles-only tasks are not deliveries');
+assert.ok(terminal.every(id => cards.get(id).stamp.hidden), 'Terminal tasks carry no visible stamp');
+assert.equal(cards.get('subs').stamp.hidden, true, 'Subtitles-only completion carries no stamp');
+receive({type: 'tasks', data: [...terminal.map(id => ({task_id: id, status: id})), {task_id: 'subs', status: 'completed', subtitles_only: true}, active('normal')]});
+assert.deepEqual(last().delivered, [], 'Repeated terminal packets never deliver');
+receive({type: 'tasks', data: [active('normal')]});
+receive({type: 'tasks', data: [{task_id: 'normal', status: 'completed'}]});
+assert.deepEqual(last().delivered, ['normal']);
+
+// Forced merge completes with 已下載 plus the delivery stamp.
+receive({type: 'tasks', data: [active('forced', '合併影片片段')]});
+receive({type: 'tasks', data: [{task_id: 'forced', status: 'completed', force_merged_file: '【強制合併】X.mp4'}]});
+assert.deepEqual(last().delivered, ['forced']);
+assert.match(element('tasks-container').innerHTML, /task-delivered-stamp">已送達/);
+
+// Reconnect resets the comparison: a still-delivered task never replays.
+receive({type: 'tasks', data: [active('after')]});
+receive({type: 'tasks', data: [{task_id: 'after', status: 'completed'}]});
+assert.deepEqual(last().delivered, ['after']);
+receive({type: 'daemon_status', connected: false});
+assert.deepEqual(last(), {live: false, active: false, delivered: []}, 'Offline is reported as not live');
+receive({type: 'tasks', data: [{task_id: 'after', status: 'completed'}]});
+assert.deepEqual(last().delivered, [], 'After reconnect the ID is unknown again: no replay');
+receive({type: 'tasks', data: [active('after')]});
+receive({type: 'tasks', data: [{task_id: 'after', status: 'completed'}]});
+assert.deepEqual(last().delivered, ['after'], 'A fresh download of the same task delivers again');
+
+// Socket close also resets delivery state.
+receive({type: 'tasks', data: [active('closed')]});
+ws.onclose();
+assert.deepEqual(last(), {live: false, active: false, delivered: []});
+receive({type: 'tasks', data: [{task_id: 'closed', status: 'completed'}]});
+assert.deepEqual(last().delivered, [], 'A task completed across a reconnect is not a delivery');
+
+// An open operations menu keeps its DOM and focus, but stamps still refresh in place.
+receive({type: 'tasks', data: [active('menu')]});
+assert.equal(cards.get('menu').stamp.hidden, true);
+menuOpen = true;
+const htmlBefore = element('tasks-container').innerHTML;
+receive({type: 'tasks', data: [{task_id: 'menu', status: 'completed'}]});
+assert.deepEqual(last(), {live: true, active: false, delivered: ['menu']});
+assert.equal(cards.get('menu').stamp.hidden, false, 'The stamp refreshes while the menu stays open');
+assert.equal(element('tasks-container').innerHTML, htmlBefore, 'No full redraw replaces the open menu');
+menuOpen = false;
+console.log('Delivery stamp: PASS');

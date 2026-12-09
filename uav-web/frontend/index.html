@@ -1188,11 +1188,29 @@
 
     // WebSocket connection
     let ws = null;
-    function syncVideoTransfer(tasks) {
-      document.documentElement.toggleAttribute('data-download-live', tasks !== null);
+    let deliveredTaskIds = new Map();
+
+    function isDelivered(task) {
+      return task.status === 'completed' && !task.subtitles_only;
+    }
+
+    function syncVideoTransfer(tasks, delivered = []) {
+      const live = tasks !== null;
+      document.documentElement.toggleAttribute('data-download-live', live);
       window.dispatchEvent(new CustomEvent('uav:video-transfer', {
-        detail: tasks?.some(isTransferringVideo) ?? false,
+        detail: {live, active: tasks?.some(isTransferringVideo) ?? false, delivered},
       }));
+    }
+
+    // 只與上一份快照比較：已移除的 ID 不再累積，新出現的 ID 只顯示章不演出。
+    function syncDelivered(tasks) {
+      const current = new Map(tasks.map(task => [task.task_id, isDelivered(task)]));
+      const batch = [];
+      for (const [id, delivered] of current) {
+        if (delivered && deliveredTaskIds.get(id) === false) batch.push(id);
+      }
+      deliveredTaskIds = current;
+      return batch;
     }
 
     function initWebSocket() {
@@ -1210,11 +1228,13 @@
               daemonBadge.dataset.connection = 'online';
               daemonBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> 連線正常';
             }
-            syncVideoTransfer(msg.data);
+            const delivered = syncDelivered(msg.data);
             renderTasks(msg.data, true);
+            syncVideoTransfer(msg.data, delivered);
           } else if (msg.type === 'activity') {
             renderBackendActivity(msg.data);
           } else if (msg.type === 'daemon_status' && !msg.connected) {
+            deliveredTaskIds.clear();
             syncVideoTransfer(null);
             queueSummary?.setConnection(false);
             document.getElementById('backend-last-update').textContent = '後端重新連線中，畫面保留最後回報狀態';
@@ -1226,6 +1246,7 @@
       };
 
       ws.onclose = () => {
+        deliveredTaskIds.clear();
         syncVideoTransfer(null);
         queueSummary?.setConnection(false);
         document.getElementById('backend-last-update').textContent = '連線中斷，畫面保留最後回報狀態';
@@ -1987,7 +2008,13 @@
         if (!document.getElementById('tab-queue').classList.contains('hidden')) refreshStaging();
       }
       // Keep the menu and keyboard focus intact until the user finishes interacting.
-      if (fromSocket && container.querySelector('details[open]')) return;
+      if (fromSocket && container.querySelector('details[open]')) {
+        for (const task of tasks) {
+          const stamp = container.querySelector(`input[data-task-id="${task.task_id}"]`)?.closest('.queue-task-row')?.querySelector('.task-delivered-stamp');
+          if (stamp) stamp.hidden = !isDelivered(task);
+        }
+        return;
+      }
       document.getElementById('remove-duplicate-tasks-button').disabled = removingDuplicates || (tasks.length < 2 && !tasks.some(task => task.status === 'skipped'));
       renderBackendActivity();
       document.getElementById('resume-unfinished-button').disabled = resumingUnfinished || !tasks.some(task => ['pending', 'paused', 'failed'].includes(task.status));
@@ -2070,6 +2097,7 @@
         } else {
           statusBadge = `<span class="px-2 py-0.5 text-xs bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded font-medium">${t.status}</span>`;
         }
+        statusBadge += `<span class="task-delivered-stamp"${isDelivered(t) ? '' : ' hidden'}>已送達</span>`;
 
         return `
           <div class="queue-task-row bg-[#1a1a22] px-3 py-2 rounded-lg border border-[#2e2e3a] space-y-1.5">

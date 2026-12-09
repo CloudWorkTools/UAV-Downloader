@@ -572,6 +572,14 @@ html[data-ui="new"][data-motion]:not([data-motion="off"]) .task-workflow-icon {
 }
 @keyframes uav-step-turn { to { background-position: calc(0px - var(--sprite-strip)) 0; } }
 
+.task-delivered-stamp { display: none; }
+html[data-ui="new"] .task-delivered-stamp:not([hidden]) {
+  display: inline-flex; align-items: center; white-space: nowrap;
+  padding: 1px 8px; border: 1px solid #34d39959; border-radius: 6px;
+  background: #10b9811a; color: #6ee7b7;
+  font-size: 11px; font-weight: 600; letter-spacing: .1em;
+}
+
 html[data-ui="new"] body { isolation: isolate; }
 
 #tab-browse.browse-compact .browse-layout {

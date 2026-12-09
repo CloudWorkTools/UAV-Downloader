@@ -405,10 +405,23 @@ export async function createScene(onLost) {
     const courier = new Sprite(frames[0] || Texture.EMPTY);
     courier.anchor.set(.48, .95);
     contactShadow.visible = courier.visible = false;
-    app.stage.addChild(contactShadow, courier, leftPine, rightPine, airborne);
+    const parcelShape = new Graphics()
+      .roundRect(1, 6, 30, 22, 3).fill(0xc89b6c)
+      .rect(1, 6, 30, 6).fill(0xa87f52)
+      .rect(13, 6, 5, 22).fill(0xe4d6b8)
+      .rect(1, 14, 30, 3).fill(0xe4d6b8);
+    const parcelTexture = app.renderer.generateTexture(parcelShape);
+    parcelShape.destroy();
+    const parcel = new Sprite(parcelTexture);
+    parcel.anchor.set(.5, 1);
+    parcel.visible = false;
+    app.stage.addChild(contactShadow, courier, parcel, leftPine, rightPine, airborne);
 
     let time = 0;
     let walkTime = 0;
+    let courierActive = false;
+    let delivering = false;
+    let deliverStart = 0;
     let plants;
     let animateWater;
 
@@ -512,7 +525,48 @@ export async function createScene(onLost) {
       animateWater = paintRiverSurface({water, screen, sampleRiver, shoreline, project, trees, textures: riverTextures});
       for (const {particle} of leaves) particle.tint = seasons[seasonName].leaf;
       animate();
+      if (delivering) placeParcel(Math.min(1, (performance.now() - deliverStart) / DELIVERY_LAND_MS));
       applyDaylight();
+      app.render();
+    }
+
+    // Descent lands within the first 650ms; the grounded parcel holds until 900ms so a landing frame always shows.
+    const DELIVERY_LAND_MS = 650;
+    const DELIVERY_MS = 900;
+    function deliver() {
+      if (delivering || !frames.length) return;
+      delivering = true;
+      deliverStart = performance.now();
+      if (!courier.visible) {
+        contactShadow.visible = courier.visible = true;
+        positionCourier();
+      }
+      parcel.visible = true;
+      updateDelivery();
+    }
+    function stopDelivery() {
+      delivering = false;
+      parcel.visible = false;
+      app.render();
+    }
+    function placeParcel(t) {
+      const ease = t * t * (3 - 2 * t);
+      const scale = courier.scale.y;
+      const dir = Math.sign(courier.scale.x) || 1;
+      parcel.position.set(
+        courier.position.x + dir * (10 + 14 * ease) * scale,
+        courier.position.y - (1 - ease) * 40 * scale,
+      );
+      parcel.scale.set(scale * 1.15 * (1 + .12 * Math.sin(t * Math.PI)));
+    }
+    function updateDelivery() {
+      const elapsed = performance.now() - deliverStart;
+      placeParcel(Math.min(1, elapsed / DELIVERY_LAND_MS));
+      if (elapsed < DELIVERY_MS) return;
+      stopDelivery();
+      // Keep the walked-to spot: resume the route while transferring, otherwise exit.
+      if (courierActive) positionCourier();
+      else contactShadow.visible = courier.visible = false;
       app.render();
     }
 
@@ -520,7 +574,8 @@ export async function createScene(onLost) {
     app.ticker.add(ticker => {
       const elapsed = Math.min(ticker.deltaMS, 100) / 1000;
       time += elapsed;
-      if (courier.visible) walkTime += elapsed;
+      if (courier.visible && !delivering) walkTime += elapsed;
+      if (delivering) updateDelivery();
       animate();
     });
     app.renderer.on('resize', resize);
@@ -547,19 +602,25 @@ export async function createScene(onLost) {
         app.render();
       },
       setDownloading(active) {
-        const show = active && frames.length > 0;
+        courierActive = active && frames.length > 0;
+        const show = courierActive;
         if (courier.visible === show) return;
+        // 演出中不藏角色也不停止:結束時依 courierActive 續走或退場。
+        if (!show && delivering) return;
         contactShadow.visible = courier.visible = show;
         walkTime = 4;
         if (show) positionCourier();
         app.render();
       },
+      deliver,
+      stopDelivery,
       destroy() {
         app.renderer.off('resize', resize);
         app.canvas.removeEventListener('webglcontextlost', lost);
         app.destroy({ removeView: true }, {children: true, context: true});
         mistTexture.destroy(true);
         leafTexture.destroy(true);
+        parcelTexture.destroy(true);
         riverTextures.destroy();
         riverGradient.destroy();
         for (const glow of skyGlow) glow.destroy();
