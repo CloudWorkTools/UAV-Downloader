@@ -1544,6 +1544,10 @@
           "path": "uav-web/frontend/appearance.css"
         },
         {
+          "node": "FILTER",
+          "path": "uav-web/frontend/queue-summary.js"
+        },
+        {
           "node": "ISSUES",
           "path": "uav-web/frontend/queue-summary.js"
         },
