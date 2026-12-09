@@ -490,12 +490,10 @@ html[data-ui="new"] .workspace-scroll:has(#tab-browse.browse-compact:not(.hidden
 @media (min-width: 640px) {
   html:not([data-ui="new"]):has(#tab-browse:not(.hidden)) { scrollbar-gutter: stable; }
   #tab-browse.browse-compact { --classic-sidebar-space: 208px; }
-  html[data-ui="new"] .workspace-scroll > main:has(#tab-browse.browse-compact:not(.hidden)),
-  html[data-ui="new"] .workspace-scroll:has(#tab-browse.browse-compact:not(.hidden)) > footer {
+  html[data-ui="new"] .workspace-scroll > main:has(#tab-browse.browse-compact:not(.hidden)) {
     max-width: calc(80rem + 16px);
     padding-inline: calc(1.5rem - 8px);
   }
-  html[data-ui="new"] .workspace-scroll:has(#tab-browse.browse-compact:not(.hidden)) #backend-activity-panel { margin-inline-end: 0; }
   #tab-browse.browse-compact #search-book {
     border-inline-width: 4px;
     padding-inline: 4px;
