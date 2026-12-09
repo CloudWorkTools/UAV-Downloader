@@ -537,6 +537,24 @@ html[data-ui="new"] #mobile-action-fab {
 }
 #uav-scene { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 #uav-scene canvas { display: block; width: 100%; height: 100%; }
+#uav-courier-overlay {
+  position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 36; pointer-events: none;
+  translate: -14px 6px;
+}
+#uav-courier-overlay[hidden] { display: none; }
+.uav-courier-sprite {
+  position: absolute; left: -49.92px; top: -144.4px; width: 104px; height: 152px;
+  transform-origin: 48% 95%; background-repeat: no-repeat; background-size: 832px 152px;
+}
+.uav-courier-parcel {
+  position: absolute; left: -16px; top: -28px; width: 32px; height: 28px; transform-origin: 50% 100%;
+  border-radius: 3px; background:
+    linear-gradient(#a87f52, #a87f52) 0 0 / 100% 27% no-repeat,
+    linear-gradient(90deg, transparent 37%, #e4d6b8 37%, #e4d6b8 53%, transparent 53%) 0 21% / 100% 79% no-repeat,
+    #c89b6c;
+  box-shadow: 0 1px 2px #0d191766;
+}
+@media (max-width: 639px) { #uav-courier-overlay { translate: -28px 8px; } }
 #uav-motion-toggle { display: none; }
 html[data-ui="new"] #uav-motion-toggle:not([hidden]) {
   display: inline-flex; align-items: center; justify-content: center; min-height: var(--ui-control-height); min-width: 5.25rem; padding: 0 8px;

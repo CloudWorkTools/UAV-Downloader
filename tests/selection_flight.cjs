@@ -65,13 +65,14 @@ const cardHtml = url => `<article class="video-card group relative bg-[#1a1a22] 
     })()`);
     await c.until('document.getElementById("mobile-action-fab").hasAttribute("data-magic")');
 
-    // Single selection: one card, immediate count, 380ms flight plus 220ms landing within 600ms.
+    // Single selection: immediate count, then one card on the next frame; 380ms flight plus 220ms landing within 600ms.
     const started = Date.now();
     await click('https://example.com/a');
+    assert.equal((await state()).count, '1', 'count updates immediately');
+    await c.until('document.querySelector(".selection-flight-card")');
     let snapshot = await state();
     assert.equal(snapshot.cards, 1, 'one light card flies on selection');
     assert.equal(snapshot.cardDuration, 380);
-    assert.equal(snapshot.count, '1', 'count updates immediately');
     assert.equal(snapshot.layerPointerEvents, 'none', 'foreground ignores clicks');
     assert.equal(snapshot.layerAria, 'true', 'foreground is hidden from assistive tech');
     assert.equal(snapshot.layerFocusable, 0, 'foreground has no focusable nodes');
@@ -89,6 +90,7 @@ const cardHtml = url => `<article class="video-card group relative bg-[#1a1a22] 
 
     // Deselecting the flying item stops it immediately with no landing dots.
     await click('https://example.com/b');
+    await c.until('document.querySelector(".selection-flight-card")');
     assert.equal((await state()).cards, 1, 'second selection flies');
     await click('https://example.com/b');
     snapshot = await state();
@@ -100,8 +102,10 @@ const cardHtml = url => `<article class="video-card group relative bg-[#1a1a22] 
     // A new selection replaces the previous performance; never two cards at once.
     await c.evaluate(`selection.clear()`);
     await click('https://example.com/a');
+    await c.until('document.querySelector(".selection-flight-card")');
     assert.equal((await state()).cards, 1);
     await click('https://example.com/b');
+    await c.until('document.querySelector(".selection-flight-card")');
     assert.equal((await state()).cards, 1, 'a new selection replaces the previous flight');
     await c.until('!document.querySelector(".selection-flight-card")');
     await c.until('!document.querySelector(".selection-flight-dot")');
@@ -142,6 +146,7 @@ const cardHtml = url => `<article class="video-card group relative bg-[#1a1a22] 
 
     // Select-all plays one batch performance from the book; clearing the page adds none.
     await c.evaluate(`document.getElementById('select-page-button').click()`);
+    await c.until('document.querySelector(".selection-flight-card")');
     snapshot = await state();
     assert.equal(snapshot.cards, 1, 'select-all plays a single batch performance');
     assert.equal(snapshot.count, '2');
@@ -158,6 +163,7 @@ const cardHtml = url => `<article class="video-card group relative bg-[#1a1a22] 
 
     // Quick select-all then clear cancels the batch flight mid-way; the dots still in delay go with it.
     await c.evaluate(`document.getElementById('select-page-button').click()`);
+    await c.until('document.querySelector(".selection-flight-card")');
     assert.equal((await state()).cards, 1, 'select-all starts a flight');
     await c.evaluate(`document.getElementById('select-page-button').click()`);
     snapshot = await state();
@@ -168,6 +174,7 @@ const cardHtml = url => `<article class="video-card group relative bg-[#1a1a22] 
 
     // A new selection whose cover is hidden cancels the flying card without starting a new one.
     await click('https://example.com/a');
+    await c.until('document.querySelector(".selection-flight-card")');
     assert.equal((await state()).cards, 1, 'selection flies before the cover hides');
     await c.evaluate(`${check('https://example.com/b')}.closest('.video-card').querySelector('img').style.display = 'none'`);
     await click('https://example.com/b');
@@ -198,6 +205,7 @@ const cardHtml = url => `<article class="video-card group relative bg-[#1a1a22] 
     await c.evaluate(`${check('https://example.com/b')}.focus()`);
     await c.command('Input.dispatchKeyEvent', {type:'keyDown', key:' ', code:'Space', windowsVirtualKeyCode:32, nativeVirtualKeyCode:32});
     await c.command('Input.dispatchKeyEvent', {type:'keyUp', key:' ', code:'Space', windowsVirtualKeyCode:32, nativeVirtualKeyCode:32});
+    await c.until('document.querySelector(".selection-flight-card")');
     snapshot = await state();
     assert.equal(snapshot.cards, 1, 'keyboard checking flies the card too');
     assert.equal(snapshot.count, '1');
@@ -214,7 +222,9 @@ const cardHtml = url => `<article class="video-card group relative bg-[#1a1a22] 
     assert.equal(snapshot.count, '1', 'reduced motion still shows the result');
     await c.command('Emulation.setEmulatedMedia', {features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
     await c.evaluate(`selection.clear()`);
+    await sleep(100);
     await click('https://example.com/a');
+    await c.until('document.querySelector(".selection-flight-card")');
     assert.equal((await state()).cards, 1);
     await c.command('Emulation.setEmulatedMedia', {features:[{name:'prefers-reduced-motion',value:'reduce'}]});
     await c.until('!document.querySelector(".selection-flight-card")');
@@ -233,6 +243,7 @@ const cardHtml = url => `<article class="video-card group relative bg-[#1a1a22] 
     assert.equal(snapshot.count, '1');
     await c.evaluate(`document.documentElement.dataset.ui = 'new';document.dispatchEvent(new Event('uav:appearance'));selection.clear()`);
     await click('https://example.com/a');
+    await c.until('document.querySelector(".selection-flight-card")');
     assert.equal((await state()).cards, 1);
     await c.evaluate(`document.documentElement.dataset.ui = 'classic';document.dispatchEvent(new Event('uav:appearance'))`);
     await c.until('!document.querySelector(".selection-flight-card")');

@@ -53,8 +53,8 @@ function syncMotion() {
     if (still) {
       // Stop any delivery performance; resume re-reads current state, never replays.
       scene.stopDelivery();
-      // 沒有傳輸就收起精靈並重繪，恢復時只讀取目前狀態。
-      if (!downloading) scene.setDownloading(false);
+      // 暫停或背景都收起角色；恢復時只讀取目前狀態，不補播送達。
+      scene.setDownloading(false);
       scene.stop();
     } else {
       scene.start();
@@ -68,7 +68,7 @@ reduced.addEventListener('change', syncMotion);
 document.addEventListener('visibilitychange', syncMotion);
 window.addEventListener('uav:video-transfer', event => {
   const {live, active, delivered} = event.detail;
-  downloading = active;
+  downloading = live && active;
   if (!live) {
     // 斷線:立刻取消送達並重繪,再收起角色;恢復後只讀取目前狀態,不補播。
     scene?.stopDelivery();

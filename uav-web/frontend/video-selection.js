@@ -7,6 +7,8 @@ window.createVideoSelection = ({startDownload, startBatch}) => {
     const reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
     let layer;
     let flight = null;
+    let pendingFlight = null;
+    let flightFrame = 0;
 
     function inViewport(rect) {
       return rect.width > 0 && rect.height > 0 && rect.top < window.innerHeight && rect.bottom > 0 &&
@@ -52,7 +54,14 @@ window.createVideoSelection = ({startDownload, startBatch}) => {
       return layer;
     }
 
+    function cancelPendingFlight() {
+      if (flightFrame) cancelAnimationFrame(flightFrame);
+      flightFrame = 0;
+      pendingFlight = null;
+    }
+
     function stopFlight() {
+      cancelPendingFlight();
       if (!flight) return;
       // 直接取消已建立的 Animation，避免逐節點 getAnimations() 觸發 style flush。
       flight.animations.forEach(animation => animation.cancel());
@@ -60,8 +69,22 @@ window.createVideoSelection = ({startDownload, startBatch}) => {
       flight = null;
     }
 
+    function scheduleFlight(url, node) {
+      if (!flyAllowed()) return;
+      pendingFlight = {url, node};
+      // 量測與 WAAPI 建立留在下一個影格，選取處理函式只更新狀態。
+      flightFrame = requestAnimationFrame(() => {
+        flightFrame = 0;
+        const pending = pendingFlight;
+        pendingFlight = null;
+        if (!pending || !flyAllowed()) return;
+        const start = node ? nodePoint(node) : bookPoint();
+        const target = start ? sigilPoint() : null;
+        if (start && target) fly(start, target, pending.url);
+      });
+    }
+
     function fly(start, target, url) {
-      if (!flyAllowed() || !start || !target) return;
       const card = document.createElement('div');
       card.className = 'selection-flight-card';
       ensureLayer().appendChild(card);
@@ -112,6 +135,8 @@ window.createVideoSelection = ({startDownload, startBatch}) => {
         .observe(root, {attributes: true, attributeFilter: ['data-motion']});
       new MutationObserver(() => {if (document.body?.dataset?.currentTab !== 'browse') stopFlight();})
         .observe(document.body, {attributes: true, attributeFilter: ['data-current-tab']});
+      const book = document.getElementById('search-book');
+      if (book) new MutationObserver(() => stopFlight()).observe(book, {attributes: true, attributeFilter: ['data-turn']});
     }
 
     function setVisible(urls) {
@@ -121,29 +146,24 @@ window.createVideoSelection = ({startDownload, startBatch}) => {
     }
     function togglePage() {
       const allSelected = visibleUrls.length > 0 && visibleUrls.every(url => selectedUrls.has(url));
-      // 先讀起終座標，再寫入畫面，避免 write→getBoundingClientRect forced layout。
-      const start = flyAllowed() && visibleUrls.length && !allSelected ? bookPoint() : null;
-      const target = start ? sigilPoint() : null;
+      const shouldFly = flyAllowed() && visibleUrls.length && !allSelected;
       visibleUrls.forEach(url => allSelected ? selectedUrls.delete(url) : selectedUrls.add(url));
       document.querySelectorAll('#video-grid input[type="checkbox"]').forEach(c => c.checked = !allSelected);
       update();
       stopFlight();
-      if (start) fly(start, target, null);
+      if (shouldFly) scheduleFlight(null, null);
     }
 
     function toggle(url, checked, node) {
       if (checked) {
-        const allowed = flyAllowed();
-        const start = allowed ? nodePoint(node) : null;
-        const target = start ? sigilPoint() : null;
         selectedUrls.add(url);
         update();
         stopFlight();
-        if (start) fly(start, target, url);
+        if (flyAllowed()) scheduleFlight(url, node);
       } else {
         selectedUrls.delete(url);
         update();
-        if (flight?.url === url) stopFlight();
+        if (pendingFlight?.url === url || flight?.url === url) stopFlight();
       }
     }
 
