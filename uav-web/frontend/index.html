@@ -1278,7 +1278,9 @@
         ${issue.actions.includes('edit') && taskSelection.canAction(t, 'edit') ? `<button type="button" onclick="taskSelection.edit('${t.task_id}')" class="min-h-10 px-3 border border-[#3e3e4e] rounded">設定</button>` : ''}
         ${issue.actions.includes('merge') ? `<button type="button" onclick="taskSelection.forceMerge(['${t.task_id}'])" class="min-h-10 px-3 border border-[#3e3e4e] rounded">強制合併</button>` : ''}
       </div>` : '';
-      return {status, phaseMarkup, taskIssueMarkup, progress, downloadInfo};
+      const destination = t.final_dest || t.dest;
+      const storagePath = t.folder_policy || t.force_merged_file ? `儲存至：${window.formatStoragePath(destination)}` : '';
+      return {status, phaseMarkup, taskIssueMarkup, progress, downloadInfo, storagePath};
     }
 
     function syncVideoTransfer(tasks, delivered = []) {
@@ -2100,20 +2102,37 @@
       }
       // Keep the menu and keyboard focus intact until the user finishes interacting.
       if (fromSocket && container.querySelector('details[open]')) {
+        const renderedTasks = [];
         for (const task of tasks) {
           const row = container.querySelector(`input[data-task-id="${task.task_id}"]`)?.closest('.queue-task-row');
           if (!row) continue;
+          renderedTasks.push(task);
           const state = taskRowState(task, safe);
           const statusEl = row.querySelector('.task-status');
           if (statusEl && statusEl.innerHTML !== state.status) statusEl.innerHTML = state.status;
           const phaseSlot = row.querySelector('.task-phase-slot');
-          if (phaseSlot && phaseSlot.innerHTML !== state.phaseMarkup) phaseSlot.innerHTML = state.phaseMarkup;
+          if (phaseSlot && phaseSlot.innerHTML !== state.phaseMarkup) {
+            phaseSlot.innerHTML = state.phaseMarkup;
+            phaseSlot.hidden = !state.phaseMarkup;
+          }
           const issueSlot = row.querySelector('.task-issue-slot');
           if (issueSlot && issueSlot.innerHTML !== state.taskIssueMarkup) {
+            const focusedButton = issueSlot.contains(document.activeElement) ? document.activeElement : null;
+            const action = focusedButton?.getAttribute('onclick');
             issueSlot.innerHTML = state.taskIssueMarkup;
             issueSlot.hidden = !state.taskIssueMarkup;
+            if (focusedButton) {
+              const replacement = action && [...issueSlot.querySelectorAll('button')].find(button => button.getAttribute('onclick') === action);
+              (replacement && !replacement.disabled ? replacement : row.querySelector('details summary'))?.focus({preventScroll:true});
+            }
           }
-          const titleEl = row.querySelector('h4.title');
+          const storagePathEl = row.querySelector('.storage-path');
+          if (storagePathEl) {
+            storagePathEl.textContent = state.storagePath;
+            storagePathEl.title = task.final_dest || task.dest || '';
+            storagePathEl.hidden = !state.storagePath;
+          }
+          const titleEl = row.querySelector('h4[title]');
           if (titleEl && titleEl.title !== state.downloadInfo) titleEl.title = state.downloadInfo;
           const infoButton = row.querySelector('button[title="下載資訊"]');
           if (infoButton && infoButton.getAttribute('aria-label') !== state.downloadInfo) {
@@ -2138,6 +2157,7 @@
             row.insertAdjacentHTML('beforeend', `<div class="task-progress">${state.progress}</div>`);
           }
         }
+        taskSelection.setTasks(tasks, renderedTasks);
         return;
       }
       document.getElementById('remove-duplicate-tasks-button').disabled = removingDuplicates || (tasks.length < 2 && !tasks.some(task => task.status === 'skipped'));
@@ -2169,7 +2189,7 @@
       }
 
       container.innerHTML = tasks.map(t => {
-        const {status: statusBadge, phaseMarkup, taskIssueMarkup, progress, downloadInfo} = taskRowState(t, safe);
+        const {status: statusBadge, phaseMarkup, taskIssueMarkup, progress, downloadInfo, storagePath} = taskRowState(t, safe);
 
         return `
           <div class="queue-task-row bg-[#1a1a22] px-3 py-2 rounded-lg border border-[#2e2e3a] space-y-1.5">
@@ -2203,7 +2223,7 @@
                 </details>
               </div>
             </div>
-            ${(t.folder_policy || t.force_merged_file) ? `<p class="text-xs text-gray-400 storage-path" title="${safe(t.final_dest || t.dest)}">儲存至：${safe(window.formatStoragePath(t.final_dest || t.dest))}</p>` : ''}
+            <p class="text-xs text-gray-400 storage-path"${storagePath ? '' : ' hidden'} title="${safe(t.final_dest || t.dest)}">${safe(storagePath)}</p>
             <div class="task-phase-slot"${phaseMarkup ? '' : ' hidden'}>${phaseMarkup}</div>
             <div class="task-issue-slot"${taskIssueMarkup ? '' : ' hidden'}>${taskIssueMarkup}</div>
             ${taskWorkflow(t)}

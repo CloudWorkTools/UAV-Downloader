@@ -40,7 +40,7 @@ const cards = new Map();
 let menuOpen = false;
 let renderedHtml = '';
 const makeNode = (innerHTML = '') => ({innerHTML, textContent: innerHTML, title: '', className: '',
-  removed: false, removeAttribute() {}, remove() { this.removed = true; }});
+  removed: false, contains() { return false; }, removeAttribute() {}, remove() { this.removed = true; }});
 Object.defineProperty(container, 'innerHTML', {
   get: () => renderedHtml,
   set(value) {
@@ -59,7 +59,8 @@ Object.defineProperty(container, 'innerHTML', {
       const phase = phaseSlot === undefined ? null : makeNode(phaseSlot[2]);
       const issueSlot = part.match(/<div class="task-issue-slot"([^>]*)>([\s\S]*?)<\/div>/);
       const issue = issueSlot === undefined ? null : Object.assign(makeNode(issueSlot[2]), {hidden: issueSlot[1].includes('hidden')});
-      const title = makeNode(part.match(/<h4[^>]*>([^<]*)<\/h4>/)?.[1] || '');
+      const titleMatch = part.match(/<h4([^>]*)>([^<]*)<\/h4>/);
+      const title = Object.assign(makeNode(titleMatch?.[2] || ''), {title: /title="([^"]*)"/.exec(titleMatch?.[1] || '')?.[1] || ''});
       const infoButton = makeNode();
       const infoAttributes = Object.fromEntries([...part.matchAll(/(aria-label|title)="([^"]*)"/g)].map(match => [match[1], match[2]]));
       infoButton.getAttribute = name => infoAttributes[name] ?? null;
@@ -70,7 +71,7 @@ Object.defineProperty(container, 'innerHTML', {
       const card = {stamp, status, phase, issue, title, infoButton, infoPopup, workflow, progress,
         insertAdjacentHTML() {},
         querySelector: selector => ({'.task-delivered-stamp': stamp, '.task-status': status,
-          '.task-phase-slot': phase, '.task-issue-slot': issue, 'h4.title': title,
+          '.task-phase-slot': phase, '.task-issue-slot': issue, 'h4[title]': title,
           'button[title="下載資訊"]': infoButton, '.task-info-popup': infoPopup,
           '.task-workflow': workflow, '.task-progress': progress}[selector] ?? null)};
       cards.set(id, card);
