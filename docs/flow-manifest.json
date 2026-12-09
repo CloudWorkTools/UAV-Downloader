@@ -177,14 +177,14 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "39d67b30ae6f080057f77f02b2b5239e"
+      "md5": "7f7c67d418c50d1b437d7e24314aef23"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "77d2369754274683552167b58a1d1680",
-      "semantic_hash": "32732325555125c5e2598428e7e3c2b322588725378fe4c7839ef2a523fd3d1e"
+      "md5": "29c3a7744e76bb618fc5c43218b57349",
+      "semantic_hash": "afebc8eb5c9df5b1732fa850b943cd59b822725d94cc777ca5795431568a1735"
     },
     {
       "path": "uav-web/src/client.rs",
@@ -310,7 +310,7 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "d7d989c37fe2af91ce481ca8f044e464"
+      "md5": "3b46f0317d32159a6e39d070bbb94518"
     },
     {
       "path": "uav-web/frontend/appearance.js",
@@ -356,8 +356,8 @@
       "path": "uav-web/frontend/appearance-motion.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "e0e73f40f1748895ecc35aac4821c400",
-      "semantic_hash": "6a643fcd3050560b772f99266fd43218ec4eb9c326ab33e8505469533e0e75e1"
+      "md5": "e28b2b59cf293c875b9fa04c883cb7a2",
+      "semantic_hash": "8f4223ba8002bd6c5c68a768f171fba2cdcf5e1f61249335552618ae48c97080"
     },
     {
       "path": "uav-web/frontend/appearance-daylight.mjs",
@@ -370,8 +370,8 @@
       "path": "uav-web/frontend/appearance-scene.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "0bbdb16e5cc9b58609858da6442152ec",
-      "semantic_hash": "46cbd1a2f3cb23cc7c4d1b91b337b815c6f08476004cf4f58cef3f6189a2d15c"
+      "md5": "34dcf3e81460f7ad9fa6d28d23ad4f70",
+      "semantic_hash": "0aec6b6cb74114525ca1288d58d38a677a25e12ba940aa167b9eead29ac92266"
     },
     {
       "path": "uav-web/frontend/appearance-river.mjs",
@@ -732,7 +732,8 @@
         "tests/web_browse.cjs",
         "tests/browse_options.cjs",
         "tests/appearance.cjs",
-        "tests/mobile_actions_requests.cjs"
+        "tests/mobile_actions_requests.cjs",
+        "tests/selection_flight.cjs"
       ]
     },
     {
@@ -1373,7 +1374,9 @@
     {
       "id": "queue.presentation",
       "flow": "docs/flows/queue.presentation.mmd",
-      "depends_on": [],
+      "depends_on": [
+        "download.execute"
+      ],
       "mappings": [
         {
           "node": "SOURCE",
@@ -1554,6 +1557,30 @@
         {
           "node": "ISSUES",
           "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "DELIVERED",
+          "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "DELIVERED",
+          "path": "uav-web/frontend/appearance.css"
+        },
+        {
+          "node": "DROP",
+          "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "DROP",
+          "path": "uav-web/frontend/appearance-motion.mjs"
+        },
+        {
+          "node": "DROP",
+          "path": "uav-web/frontend/appearance-scene.mjs"
+        },
+        {
+          "node": "DROP",
+          "path": "uav-web/frontend/appearance.css"
         }
       ],
       "policy_inputs": [
@@ -1568,7 +1595,9 @@
         "tests/daylight.cjs",
         "tools/web-ci/check_mobile_actions.cjs",
         "tests/web_nas_space.cjs",
-        "tests/task_menu.cjs"
+        "tests/task_menu.cjs",
+        "tests/delivery_stamp.cjs",
+        "tests/motion_delivery.cjs"
       ]
     },
     {
