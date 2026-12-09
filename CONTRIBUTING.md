@@ -91,9 +91,23 @@ Web CI 在 `web-visual-*` 產物保存隔離環境的手機批次預覽、桌面
 
 每個 PR 合併前，必須先在本機部署本次候選版本，使用隔離設定和測試資料，確認版本、服務健康及受影響的操作可用。向使用者交付可直接開啟的本機網址、候選提交、操作步驟及預期結果，並在 PR 或交付紀錄保存這些證據。完成展示前保持待驗證，不得合併。CI、截圖及正式站都不能代替本機展示。
 
-建立供使用者驗收的預覽時，即使尚未開 PR，也要先核對線上版本。用 `python3 scripts/preview_web.py` 核對線上版本並啟動隔離的本機容器。先確認網址的 `/api/status` 回報健康，再操作功能與交付網址。只核對版本可加 `--check-only`。詳見[部署版本保護](docs/agents/deployment-safety.md#部署前預檢)。
+建立預覽前，先提交要展示的變更。用 `python3 scripts/preview_web.py` 核對線上版本並從目前的 `HEAD` 建置隔離的本機容器。只核對版本可加 `--check-only`。詳見[部署版本保護](docs/agents/deployment-safety.md#部署前預檢)。
+
+佇列 API 或畫面有改動時，先跑容器檢查，再擷取畫面供審查。下列指令使用新或空的證據目錄。容器檢查通過後，程式才會交付含暫停任務和暫存容量的本機預覽網址。
+
+```bash
+python3 scripts/preview_web.py --verify --demo --evidence-dir /tmp/uav-preview-evidence
+```
 
 需要使用者親自驗證時，維持本機展示可用，讓使用者完成操作。仍需通過適用的 CI 與獨立視覺驗收。合併後若要部署正式環境，依[部署版本保護](docs/agents/deployment-safety.md)執行。
+
+## Qwen 單一階段交接
+
+使用 Qwen 模型進行開發時，遵循單一階段交接流程：每次只跑一位 worker，交接內容僅包含分支名稱、提交 SHA、執行命令與關鍵輸出。
+
+1. 依[流程文件審查指引](docs/agents/review-efficiency.md)執行 `flow_checker.py impact`，用輸出決定交給審查者的範圍。
+2. 在派工環境用 `gh auth status` 唯讀確認 GitHub 登入。如果 OpenCode 使用隔離的 `XDG_CONFIG_HOME`，將 `GH_CONFIG_DIR` 指向原有的 GitHub CLI 設定目錄。
+3. 推送後由主控透過 `gh run watch <run-id> --exit-status` 追蹤 CI。保存候選提交、驗證命令和輸出，讓下一階段可直接接手。
 
 ## 推送前的說明與截圖
 
