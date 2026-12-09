@@ -177,7 +177,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "7f7c67d418c50d1b437d7e24314aef23"
+      "md5": "c8ea1bff675d908bb5473385c259d72e"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -356,8 +356,8 @@
       "path": "uav-web/frontend/appearance-motion.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "e28b2b59cf293c875b9fa04c883cb7a2",
-      "semantic_hash": "8f4223ba8002bd6c5c68a768f171fba2cdcf5e1f61249335552618ae48c97080"
+      "md5": "91d1475e4548d22c99a81411d8c7f45c",
+      "semantic_hash": "f8a5567be908f04a890b48ad0a808c8cbb87a4591c9da5fc1c23c8146ecea7d7"
     },
     {
       "path": "uav-web/frontend/appearance-daylight.mjs",

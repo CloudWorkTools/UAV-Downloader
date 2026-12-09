@@ -75,9 +75,10 @@ window.addEventListener('uav:video-transfer', event => {
     scene?.setDownloading(downloading);
     return;
   }
-  scene?.setDownloading(downloading);
+  const canAnimate = !paused && !reduced.matches && !document.hidden && root.dataset.ui === 'new';
+  scene?.setDownloading(downloading && canAnimate);
   // One-shot drop: only while the scene can perform now; never queue or replay.
-  if (delivered.length && scene && !paused && !reduced.matches && !document.hidden && root.dataset.ui === 'new') {
+  if (delivered.length && scene && canAnimate) {
     scene.deliver();
   }
 });

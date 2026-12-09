@@ -74,11 +74,11 @@ const vm = require('node:vm');
   handlers.toggle.click();
   assert.deepEqual(calls, ['stopDelivery', 'setDownloading:false', 'stop'], 'Pause stops any delivery and tucks the idle courier');
   reset();
-  send({live: true, active: false, delivered: ['b']});
+  send({live: true, active: true, delivered: ['b']});
   assert.deepEqual(calls, ['setDownloading:false'], 'Paused scene drops nothing');
   reset();
   handlers.toggle.click();
-  assert.deepEqual(calls, ['start', 'setDownloading:false'], 'Resume re-reads state without replaying the drop');
+  assert.deepEqual(calls, ['start', 'setDownloading:true'], 'Resume re-reads state without replaying the drop');
   reset();
 
   // A hidden tab stops the scene; returning does not backfill.
@@ -86,12 +86,12 @@ const vm = require('node:vm');
   handlers.document.visibilitychange();
   assert.deepEqual(calls, ['stopDelivery', 'setDownloading:false', 'stop'], 'Hidden tab stops any delivery and tucks the idle courier');
   reset();
-  send({live: true, active: false, delivered: ['c']});
+  send({live: true, active: true, delivered: ['c']});
   assert.deepEqual(calls, ['setDownloading:false'], 'Hidden scene drops nothing');
   reset();
   document.hidden = false;
   handlers.document.visibilitychange();
-  assert.deepEqual(calls, ['start', 'setDownloading:false'], 'Returning to the tab never replays a missed drop');
+  assert.deepEqual(calls, ['start', 'setDownloading:true'], 'Returning to the tab never replays a missed drop');
   reset();
 
   // Reduced motion keeps the scene still and delivery-free.
@@ -99,7 +99,7 @@ const vm = require('node:vm');
   handlers.reduced.change();
   assert.deepEqual(calls, ['stopDelivery', 'setDownloading:false', 'stop'], 'Reduced motion stops any delivery and tucks the idle courier');
   reset();
-  send({live: true, active: false, delivered: ['d']});
+  send({live: true, active: true, delivered: ['d']});
   assert.deepEqual(calls, ['setDownloading:false'], 'Reduced motion drops nothing');
   reset();
 

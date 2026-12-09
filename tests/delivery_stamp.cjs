@@ -31,11 +31,14 @@ vm.runInContext(fs.readFileSync('uav-web/frontend/queue-summary.js', 'utf8'), co
 context.window.createQueueSummary = undefined;
 vm.runInContext(script, context);
 
-// Card mount points built like the real DOM: each rendered row owns one stamp span.
+// Card mount points built like the real DOM: each rendered row owns the stateful
+// nodes the in-place refresh writes — status badge+stamp, phase line, workflow, progress.
 const container = element('tasks-container');
 const cards = new Map();
 let menuOpen = false;
 let renderedHtml = '';
+const makeNode = (innerHTML = '') => ({innerHTML, title: '', className: '',
+  removed: false, removeAttribute() {}, remove() { this.removed = true; }});
 Object.defineProperty(container, 'innerHTML', {
   get: () => renderedHtml,
   set(value) {
@@ -45,8 +48,20 @@ Object.defineProperty(container, 'innerHTML', {
     for (const part of chunk) {
       const id = part.match(/data-task-id="([^"]+)"/)?.[1];
       if (!id) continue;
-      const stamp = {hidden: !/<span class="task-delivered-stamp">已送達</.test(part)};
-      cards.set(id, {stamp, querySelector: selector => selector === '.task-delivered-stamp' ? stamp : null});
+      const statusContent = part.match(/<span class="task-status[^>]*">([\s\S]*)<details/)?.[1]?.replace(/<\/span>\s*$/, '') ?? '';
+      const status = makeNode(statusContent);
+      // The stamp lives inside the status region: its visibility derives from the region's
+      // content, exactly like the real DOM rebuilds it on every in-place write.
+      const stamp = {get hidden() { return !status.innerHTML.includes('task-delivered-stamp">已送達'); }};
+      const phaseContent = part.match(/<p[^>]*class="task-phase[^"]*"[^>]*>([\s\S]*?)<\/p>/)?.[1];
+      const phase = phaseContent === undefined ? null : makeNode(phaseContent);
+      const workflow = part.includes('class="task-workflow') ? makeNode() : null;
+      const progress = part.includes('<div class="task-progress">') ? makeNode() : null;
+      const card = {stamp, status, phase, workflow, progress,
+        insertAdjacentHTML() {},
+        querySelector: selector => ({'.task-delivered-stamp': stamp, '.task-status': status,
+          '.task-phase': phase, '.task-workflow': workflow, '.task-progress': progress}[selector] ?? null)};
+      cards.set(id, card);
     }
   },
 });
@@ -182,4 +197,28 @@ receive({type: 'tasks', data: [{task_id: 'menuA', status: 'completed'}, {task_id
 assert.deepEqual(last().delivered, [], 'The re-render never replays a delivery');
 assert.equal(cards.has('menuB'), true, 'Closing the menu draws the pending card');
 assert.equal(cards.get('menuB').stamp.hidden, false, 'The drawn card carries its static stamp');
+
+// The whole stateful region follows the snapshot while the menu is open: badge,
+// phase, workflow and progress refresh in place and the container markup never redraws.
+receive({type: 'tasks', data: [{task_id: 'sync', status: 'downloading', phase: '下載影片片段',
+  progress: 30, total_segments: 10, downloaded_segments: 3, speed_formatted: '5 MB/s'}]});
+const syncCard = cards.get('sync');
+assert.match(syncCard.status.innerHTML, /下載中 \(5 MB\/s\)/, 'The drawn card shows its download state');
+assert.match(syncCard.phase.innerHTML, /下載影片片段/);
+assert.equal(syncCard.progress.removed, false, 'A segmented download draws its progress bar');
+menuOpen = true;
+const htmlBeforeSync = element('tasks-container').innerHTML;
+receive({type: 'tasks', data: [{task_id: 'sync', status: 'completed', phase: '', progress: 100,
+  total_segments: 10, downloaded_segments: 10, speed_formatted: '0 B/s'}]});
+assert.deepEqual(last(), {live: true, active: false, delivered: ['sync']});
+assert.equal(syncCard.stamp.hidden, false, 'Delivered syncs with the completed badge');
+assert.match(syncCard.status.innerHTML, /已完成/);
+assert.doesNotMatch(syncCard.status.innerHTML, /下載中/, 'The download badge is replaced in place');
+assert.equal(syncCard.phase.removed, true, 'The stale phase line disappears');
+assert.equal(syncCard.progress.removed, true, 'The stale progress bar disappears');
+assert.match(syncCard.workflow.outerHTML, /完成/);
+assert.equal(element('tasks-container').innerHTML, htmlBeforeSync, 'No full redraw replaces the open menu');
+menuOpen = false;
+receive({type: 'tasks', data: [{task_id: 'sync', status: 'completed'}]});
+assert.match(cards.get('sync').status.innerHTML, /已完成/, 'The closing redraw keeps the completed badge');
 console.log('Delivery stamp: PASS');
