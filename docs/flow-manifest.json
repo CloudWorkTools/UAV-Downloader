@@ -177,7 +177,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "f447b4778c7e307ad41d8958599ab31b"
+      "md5": "39d67b30ae6f080057f77f02b2b5239e"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -310,7 +310,7 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "30ca23030cb889fc167b33a288541605"
+      "md5": "d7d989c37fe2af91ce481ca8f044e464"
     },
     {
       "path": "uav-web/frontend/appearance.js",
@@ -336,14 +336,14 @@
     {
       "path": "uav-web/frontend/queue-summary.css",
       "kind": "file",
-      "md5": "a2494eb2ed4d13842f5edb976e5d2766"
+      "md5": "5258baa4a2a4ae47611be1393609be14"
     },
     {
       "path": "uav-web/frontend/queue-summary.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "ebdf1fd7b6551f6fc102ce56e8fac4cf",
-      "semantic_hash": "801659218ee2784d25793874575b6336504967a6c251d372c1fcf02dc3efcc3a"
+      "md5": "6bad856c7f933e19a141d4f5d91fe1bd",
+      "semantic_hash": "a0ed724bd18937807cf232d4471b99ddf17d5d7482ea691961f6d9a3a2751860"
     },
     {
       "path": "uav-web/src/ws.rs",
@@ -388,7 +388,7 @@
     {
       "path": "uav-web/frontend/search-book.css",
       "kind": "file",
-      "md5": "51f4245eb3a1a40caf1e383e794bd080"
+      "md5": "d4d36f7462006567bdce50db287417ba"
     },
     {
       "path": "uav-web/frontend/book-paper.webp",
