@@ -1,0 +1,39 @@
+{
+  "candidate": "d1e2576611714c5c861ec7e8ac15f430ff4339d6",
+  "base": "8f168d8e58390596c5fa0056ee03e809f0cb4a04",
+  "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\uff08\u5be6\u4f5c\uff1a\u672c\u6a5f OpenCode Qwen4\uff09",
+  "token_usage": "unavailable",
+  "newly_read_paths": [
+    "docs/agents/flow-docs-sync.md",
+    "docs/agents/review-efficiency.md",
+    "docs/flow-manifest.json",
+    "docs/flows/contracts.md",
+    "docs/flows/README.md",
+    "uav-web/frontend/appearance.css",
+    "uav-web/frontend/index.html",
+    "uav-web/frontend/queue-summary.css",
+    "uav-web/frontend/queue-summary.js",
+    "uav-web/frontend/search-book.css",
+    "docs/flows/browse.missav.mmd",
+    "docs/flows/download.batch.mmd",
+    "docs/flows/download.execute.mmd",
+    "docs/flows/nas.files.mmd",
+    "docs/flows/queue.enqueue.mmd",
+    "docs/flows/queue.presentation.mmd",
+    "docs/flows/storage.destination.mmd",
+    "docs/flows/subtitle.library.mmd",
+    "docs/flows/video.duplicates.mmd"
+  ],
+  "reused_evidence": [],
+  "additional_reads": [
+    {
+      "path": "uav-web/frontend/index.html",
+      "reason": "\u6838\u5c0d\u5be6\u969b\u5165\u53e3\u3001\u4f47\u5217\u9078\u53d6\u548c\u7126\u9ede\uff0c\u4ee5\u53ca\u5b57\u5e55\u9328\u9ede\u76ee\u6a19"
+    }
+  ],
+  "feature": "subtitle.library",
+  "fingerprint": "c8b06a627994fd53b3767e1a7699cbe0e329ba3824ea4e9851627ff5acc53aa7",
+  "verdict": "pass",
+  "findings": [],
+  "scope_review": "\u65b0\u589e\u624b\u6a5f\u539f\u751f\u9328\u9ede\u81f3\u65e2\u6709\u5f71\u7247\u641c\u5c0b\u6b04\u3002\u4fdd\u7559\u641c\u5c0b\u3001\u64ad\u653e\u3001\u53d6\u6d88\u3001\u91cd\u8a66\u3001\u7248\u672c\u9078\u64c7\u8207\u767c\u5e03\u6d41\u7a0b\uff1b\u9328\u9ede\u672a\u767c\u51fa\u63d0\u4ea4\u3002"
+}
