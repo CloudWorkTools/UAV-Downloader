@@ -315,6 +315,23 @@ try {
       }
       renderTasks([{...task, status:'completed', total_segments:0}]);
       check(currentStep()?.includes('完成') && !taskList.textContent.includes('合併片段'), 'Historical completed tasks must not claim unrecorded stages');
+      const waitingTask = {task_id:'waiting-menu', name:'等待任務', status:'pending', phase:'等待暫存空間：空間不足',
+        url:'https://example.test/waiting', staging_dir:'/staging/waiting'};
+      renderTasks([waitingTask, {...waitingTask, task_id:'waiting-menu-b', name:'第二筆等待任務'}]);
+      const waitingRow = document.querySelector('input[data-task-id="waiting-menu"]').closest('.queue-task-row');
+      const waitingMenu = waitingRow.querySelector('details');
+      waitingMenu.querySelector('summary').click();
+      const infoButton = waitingRow.querySelector('button[title="下載資訊"]');
+      infoButton.focus();
+      renderTasks([{...waitingTask, status:'downloading', phase:'下載影片片段'},
+        {...waitingTask, task_id:'waiting-menu-b', status:'downloading', phase:'下載影片片段'}], true);
+      check(waitingMenu.open && waitingMenu.isConnected, 'The open menu survives the adjacent state transition');
+      check(document.activeElement === infoButton, 'The focused download-info button keeps focus');
+      check(!waitingRow.querySelector('.task-issue-slot').textContent.includes('空間足夠時會自動繼續'), 'The stale capacity promise clears while the menu is open');
+      check(waitingRow.querySelector('.task-issue-slot').hidden, 'The empty issue slot stays hidden');
+      check(waitingRow.querySelector('.task-info-popup').textContent.includes('階段：下載影片片段') &&
+        !waitingRow.querySelector('.task-info-popup').textContent.includes('等待暫存空間'), 'The tooltip follows the downloaded state');
+      check(infoButton.getAttribute('aria-label') === waitingRow.querySelector('.task-info-popup').textContent, 'The download-info accessible name follows the tooltip');
       document.body.innerHTML = '<p>MENU_TEST_PASS</p>';
     })().catch(error => { document.body.innerHTML = '<p>MENU_TEST_FAIL: ' + error.message + '</p>'; });
     </script>`);

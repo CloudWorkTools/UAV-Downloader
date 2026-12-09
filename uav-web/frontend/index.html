@@ -183,6 +183,7 @@
     #tasks-container > div { min-width: 0; max-width: 100%; }
     .task-info-popup { overflow-wrap: anywhere; max-height: 60dvh; overflow-y: auto; }
     .storage-path { white-space: normal; overflow-wrap: anywhere; }
+    .task-phase-slot { display: contents; }
     @media (max-width: 639px) {
       html { scroll-padding-top: 132px; }
       .app-header nav { overflow: visible; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 4px; }
@@ -1268,8 +1269,16 @@
               </div>
             </div>`;
       }
-      return {status, phase, phaseTitle: t.phase || '', progress, progressInfo, downloadInfo,
-        waitingForStaging, showingMerge, mergePercent, remuxing};
+      const phaseMarkup = t.error ? `<p${waitingForStaging ? '' : ' role="alert"'} title="${safe(t.error)}" class="task-phase text-xs ${waitingForStaging ? 'text-amber-300' : 'text-rose-400'} whitespace-pre-wrap break-words">${safe(t.error)}</p>`
+        : phase ? `<p title="${safe(t.phase || '')}" class="task-phase text-xs text-gray-400 whitespace-pre-wrap break-words">${phase}</p>` : '';
+      const issue = window.queueIssue(t);
+      const taskIssueMarkup = issue ? `<div class="flex flex-wrap items-center gap-2 text-xs text-amber-200"><span>${safe(issue.reason)}</span>
+        ${issue.actions.includes('capacity') ? '<span>空間足夠時會自動繼續</span><button type="button" onclick="refreshStaging()" class="min-h-10 px-3 border border-[#3e3e4e] rounded">更新容量</button>' : ''}
+        ${issue.actions.includes('retry') && taskSelection.canAction(t, 'retry') ? `<button type="button" onclick="taskAction('retry', '${t.task_id}')" ${busyTaskActions.has(t.task_id) ? 'disabled' : ''} class="min-h-10 px-3 border border-[#3e3e4e] rounded disabled:opacity-40">重試</button>` : ''}
+        ${issue.actions.includes('edit') && taskSelection.canAction(t, 'edit') ? `<button type="button" onclick="taskSelection.edit('${t.task_id}')" class="min-h-10 px-3 border border-[#3e3e4e] rounded">設定</button>` : ''}
+        ${issue.actions.includes('merge') ? `<button type="button" onclick="taskSelection.forceMerge(['${t.task_id}'])" class="min-h-10 px-3 border border-[#3e3e4e] rounded">強制合併</button>` : ''}
+      </div>` : '';
+      return {status, phaseMarkup, taskIssueMarkup, progress, downloadInfo};
     }
 
     function syncVideoTransfer(tasks, delivered = []) {
@@ -2096,18 +2105,22 @@
           if (!row) continue;
           const state = taskRowState(task, safe);
           const statusEl = row.querySelector('.task-status');
-          if (statusEl) statusEl.innerHTML = state.status;
-          const phaseEl = row.querySelector('.task-phase');
-          if (phaseEl && !task.error) {
-            if (state.phase) {
-              phaseEl.className = 'task-phase text-xs text-gray-400 whitespace-pre-wrap break-words';
-              phaseEl.removeAttribute('role');
-              phaseEl.title = state.phaseTitle;
-              phaseEl.innerHTML = state.phase;
-            } else {
-              phaseEl.remove();
-            }
+          if (statusEl && statusEl.innerHTML !== state.status) statusEl.innerHTML = state.status;
+          const phaseSlot = row.querySelector('.task-phase-slot');
+          if (phaseSlot && phaseSlot.innerHTML !== state.phaseMarkup) phaseSlot.innerHTML = state.phaseMarkup;
+          const issueSlot = row.querySelector('.task-issue-slot');
+          if (issueSlot && issueSlot.innerHTML !== state.taskIssueMarkup) {
+            issueSlot.innerHTML = state.taskIssueMarkup;
+            issueSlot.hidden = !state.taskIssueMarkup;
           }
+          const titleEl = row.querySelector('h4.title');
+          if (titleEl && titleEl.title !== state.downloadInfo) titleEl.title = state.downloadInfo;
+          const infoButton = row.querySelector('button[title="下載資訊"]');
+          if (infoButton && infoButton.getAttribute('aria-label') !== state.downloadInfo) {
+            infoButton.setAttribute('aria-label', state.downloadInfo);
+          }
+          const infoPopup = row.querySelector('.task-info-popup');
+          if (infoPopup && infoPopup.textContent !== state.downloadInfo) infoPopup.textContent = state.downloadInfo;
           const workflow = taskWorkflow(task);
           const workflowEl = row.querySelector('.task-workflow');
           if (workflowEl) {
@@ -2156,8 +2169,7 @@
       }
 
       container.innerHTML = tasks.map(t => {
-        const issue = window.queueIssue(t);
-        const {status: statusBadge, phase, phaseTitle, progress, downloadInfo, waitingForStaging} = taskRowState(t, safe);
+        const {status: statusBadge, phaseMarkup, taskIssueMarkup, progress, downloadInfo} = taskRowState(t, safe);
 
         return `
           <div class="queue-task-row bg-[#1a1a22] px-3 py-2 rounded-lg border border-[#2e2e3a] space-y-1.5">
@@ -2192,13 +2204,8 @@
               </div>
             </div>
             ${(t.folder_policy || t.force_merged_file) ? `<p class="text-xs text-gray-400 storage-path" title="${safe(t.final_dest || t.dest)}">儲存至：${safe(window.formatStoragePath(t.final_dest || t.dest))}</p>` : ''}
-            ${t.error ? `<p${waitingForStaging ? '' : ' role="alert"'} title="${safe(t.error)}" class="task-phase text-xs ${waitingForStaging ? 'text-amber-300' : 'text-rose-400'} whitespace-pre-wrap break-words">${safe(t.error)}</p>` : phase ? `<p title="${safe(phaseTitle)}" class="task-phase text-xs text-gray-400 whitespace-pre-wrap break-words">${phase}</p>` : ''}
-            ${issue ? `<div class="flex flex-wrap items-center gap-2 text-xs text-amber-200"><span>${safe(issue.reason)}</span>
-              ${issue.actions.includes('capacity') ? '<span>空間足夠時會自動繼續</span><button type="button" onclick="refreshStaging()" class="min-h-10 px-3 border border-[#3e3e4e] rounded">更新容量</button>' : ''}
-              ${issue.actions.includes('retry') && taskSelection.canAction(t, 'retry') ? `<button type="button" onclick="taskAction('retry', '${t.task_id}')" ${busyTaskActions.has(t.task_id) ? 'disabled' : ''} class="min-h-10 px-3 border border-[#3e3e4e] rounded disabled:opacity-40">重試</button>` : ''}
-              ${issue.actions.includes('edit') && taskSelection.canAction(t, 'edit') ? `<button type="button" onclick="taskSelection.edit('${t.task_id}')" class="min-h-10 px-3 border border-[#3e3e4e] rounded">設定</button>` : ''}
-              ${issue.actions.includes('merge') ? `<button type="button" onclick="taskSelection.forceMerge(['${t.task_id}'])" class="min-h-10 px-3 border border-[#3e3e4e] rounded">強制合併</button>` : ''}
-            </div>` : ''}
+            <div class="task-phase-slot"${phaseMarkup ? '' : ' hidden'}>${phaseMarkup}</div>
+            <div class="task-issue-slot"${taskIssueMarkup ? '' : ' hidden'}>${taskIssueMarkup}</div>
             ${taskWorkflow(t)}
             <!-- Progress Bar -->
             ${progress ? `<div class="task-progress">${progress}</div>` : ''}

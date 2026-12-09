@@ -28,6 +28,8 @@ const context = vm.createContext({
 });
 context.CustomEvent = class { constructor(type, {detail}) { this.type = type; this.detail = detail; } };
 vm.runInContext(fs.readFileSync('uav-web/frontend/queue-summary.js', 'utf8'), context);
+vm.runInContext(fs.readFileSync('uav-web/frontend/nas-settings.js', 'utf8'), context);
+context.NasSettings = context.window.NasSettings;
 context.window.createQueueSummary = undefined;
 vm.runInContext(script, context);
 
@@ -37,7 +39,7 @@ const container = element('tasks-container');
 const cards = new Map();
 let menuOpen = false;
 let renderedHtml = '';
-const makeNode = (innerHTML = '') => ({innerHTML, title: '', className: '',
+const makeNode = (innerHTML = '') => ({innerHTML, textContent: innerHTML, title: '', className: '',
   removed: false, removeAttribute() {}, remove() { this.removed = true; }});
 Object.defineProperty(container, 'innerHTML', {
   get: () => renderedHtml,
@@ -53,14 +55,24 @@ Object.defineProperty(container, 'innerHTML', {
       // The stamp lives inside the status region: its visibility derives from the region's
       // content, exactly like the real DOM rebuilds it on every in-place write.
       const stamp = {get hidden() { return !status.innerHTML.includes('task-delivered-stamp">已送達'); }};
-      const phaseContent = part.match(/<p[^>]*class="task-phase[^"]*"[^>]*>([\s\S]*?)<\/p>/)?.[1];
-      const phase = phaseContent === undefined ? null : makeNode(phaseContent);
+      const phaseSlot = part.match(/<div class="task-phase-slot"([^>]*)>([\s\S]*?)<\/div>/);
+      const phase = phaseSlot === undefined ? null : makeNode(phaseSlot[2]);
+      const issueSlot = part.match(/<div class="task-issue-slot"([^>]*)>([\s\S]*?)<\/div>/);
+      const issue = issueSlot === undefined ? null : Object.assign(makeNode(issueSlot[2]), {hidden: issueSlot[1].includes('hidden')});
+      const title = makeNode(part.match(/<h4[^>]*>([^<]*)<\/h4>/)?.[1] || '');
+      const infoButton = makeNode();
+      const infoAttributes = Object.fromEntries([...part.matchAll(/(aria-label|title)="([^"]*)"/g)].map(match => [match[1], match[2]]));
+      infoButton.getAttribute = name => infoAttributes[name] ?? null;
+      infoButton.setAttribute = (name, value) => { infoAttributes[name] = value; };
+      const infoPopup = makeNode(part.match(/class="task-info-popup[^"]*">([^<]*)<\/span>/)?.[1]);
       const workflow = part.includes('class="task-workflow') ? makeNode() : null;
       const progress = part.includes('<div class="task-progress">') ? makeNode() : null;
-      const card = {stamp, status, phase, workflow, progress,
+      const card = {stamp, status, phase, issue, title, infoButton, infoPopup, workflow, progress,
         insertAdjacentHTML() {},
         querySelector: selector => ({'.task-delivered-stamp': stamp, '.task-status': status,
-          '.task-phase': phase, '.task-workflow': workflow, '.task-progress': progress}[selector] ?? null)};
+          '.task-phase-slot': phase, '.task-issue-slot': issue, 'h4.title': title,
+          'button[title="下載資訊"]': infoButton, '.task-info-popup': infoPopup,
+          '.task-workflow': workflow, '.task-progress': progress}[selector] ?? null)};
       cards.set(id, card);
     }
   },
@@ -204,7 +216,7 @@ receive({type: 'tasks', data: [{task_id: 'sync', status: 'downloading', phase: '
   progress: 30, total_segments: 10, downloaded_segments: 3, speed_formatted: '5 MB/s'}]});
 const syncCard = cards.get('sync');
 assert.match(syncCard.status.innerHTML, /下載中 \(5 MB\/s\)/, 'The drawn card shows its download state');
-assert.match(syncCard.phase.innerHTML, /下載影片片段/);
+assert.match(syncCard.phase.innerHTML, /task-phase[^>]*>下載影片片段<\/p>/);
 assert.equal(syncCard.progress.removed, false, 'A segmented download draws its progress bar');
 menuOpen = true;
 const htmlBeforeSync = element('tasks-container').innerHTML;
@@ -214,11 +226,76 @@ assert.deepEqual(last(), {live: true, active: false, delivered: ['sync']});
 assert.equal(syncCard.stamp.hidden, false, 'Delivered syncs with the completed badge');
 assert.match(syncCard.status.innerHTML, /已完成/);
 assert.doesNotMatch(syncCard.status.innerHTML, /下載中/, 'The download badge is replaced in place');
-assert.equal(syncCard.phase.removed, true, 'The stale phase line disappears');
+assert.equal(syncCard.phase.innerHTML, '', 'The stale phase line disappears');
 assert.equal(syncCard.progress.removed, true, 'The stale progress bar disappears');
 assert.match(syncCard.workflow.outerHTML, /完成/);
 assert.equal(element('tasks-container').innerHTML, htmlBeforeSync, 'No full redraw replaces the open menu');
 menuOpen = false;
 receive({type: 'tasks', data: [{task_id: 'sync', status: 'completed'}]});
 assert.match(cards.get('sync').status.innerHTML, /已完成/, 'The closing redraw keeps the completed badge');
+
+// The open menu replaces its fixed phase slot even when no phase existed before.
+const phaseStates = [
+  {task_id: 'phase-transition', name: 'phase-transition', status: 'pending'},
+  {task_id: 'error-retry', name: 'error-retry', status: 'uploading'},
+];
+receive({type: 'tasks', data: phaseStates});
+menuOpen = true;
+assert.equal(cards.get('phase-transition').phase.innerHTML, '');
+assert.equal(cards.get('error-retry').phase.innerHTML, '');
+
+receive({type: 'tasks', data: [
+  {task_id: 'phase-transition', name: 'phase-transition', status: 'downloading', phase: '下載影片片段'},
+  {task_id: 'error-retry', name: 'error-retry', status: 'uploading', phase: '傳送到 NAS'},
+]});
+assert.match(cards.get('phase-transition').phase.innerHTML, /task-phase[^>]*>下載影片片段<\/p>/);
+assert.doesNotMatch(cards.get('phase-transition').phase.innerHTML, /role="alert"/);
+assert.match(cards.get('error-retry').phase.innerHTML, /task-phase[^>]*>傳送到 NAS<\/p>/);
+
+receive({type: 'tasks', data: [
+  {task_id: 'phase-transition', name: 'phase-transition', status: 'downloading', phase: '下載影片片段'},
+  {task_id: 'error-retry', name: 'error-retry', status: 'failed', error: '<script>alert(1)</script>'},
+]});
+assert.match(cards.get('error-retry').phase.innerHTML, /role="alert"/);
+assert.match(cards.get('error-retry').phase.innerHTML, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+assert.doesNotMatch(cards.get('error-retry').phase.innerHTML, /<script>/);
+
+receive({type: 'tasks', data: [
+  {task_id: 'phase-transition', name: 'phase-transition', status: 'downloading', phase: '合併影片片段'},
+  {task_id: 'error-retry', name: 'error-retry', status: 'uploading', phase: '傳送到 NAS'},
+]});
+assert.match(cards.get('phase-transition').phase.innerHTML, /task-phase[^>]*>合併影片片段<\/p>/);
+assert.match(cards.get('error-retry').phase.innerHTML, /task-phase[^>]*>傳送到 NAS<\/p>/);
+assert.doesNotMatch(cards.get('error-retry').phase.innerHTML, /role="alert"/);
+assert.equal(element('tasks-container').innerHTML.includes('<details'), true, 'The open menu DOM remains');
+menuOpen = false;
+receive({type: 'tasks', data: phaseStates});
+
+// Two adjacent old states must clear the stale capacity promise while their menus stay open.
+const waitingTask = {task_id:'waiting', name:'等待任務', status:'pending', phase:'等待暫存空間：空間不足',
+  url:'https://example.test/waiting', staging_dir:'/staging/waiting'};
+receive({type:'tasks', data:[
+  {...waitingTask, task_id:'waiting-a'},
+  {...waitingTask, task_id:'waiting-b', name:'第二筆等待任務'},
+]});
+const waitingCard = cards.get('waiting-a');
+assert.match(waitingCard.issue.innerHTML, /空間足夠時會自動繼續/);
+assert.match(waitingCard.infoPopup.textContent, /階段：等待暫存空間/);
+menuOpen = true;
+const openIssueHtml = element('tasks-container').innerHTML;
+receive({type:'tasks', data:[
+  {...waitingTask, task_id:'waiting-a', status:'downloading', phase:'下載影片片段'},
+  {...waitingTask, task_id:'waiting-b', status:'downloading', phase:'下載影片片段'},
+]});
+assert.equal(cards.get('waiting-a').issue.innerHTML, '', 'The first waiting banner clears when download starts');
+assert.equal(cards.get('waiting-a').issue.hidden, true, 'The empty issue slot is hidden');
+assert.equal(cards.get('waiting-b').issue.innerHTML, '', 'The adjacent waiting banner also clears');
+assert.equal(cards.get('waiting-b').issue.hidden, true);
+assert.match(cards.get('waiting-a').infoPopup.textContent, /階段：下載影片片段/);
+assert.doesNotMatch(cards.get('waiting-a').infoPopup.textContent, /等待暫存空間/);
+assert.equal(waitingCard.infoButton.getAttribute('aria-label'), waitingCard.infoPopup.textContent);
+assert.equal(waitingCard.title.title, waitingCard.infoPopup.textContent);
+assert.equal(element('tasks-container').innerHTML, openIssueHtml, 'The open menu DOM is not replaced');
+menuOpen = false;
+
 console.log('Delivery stamp: PASS');
