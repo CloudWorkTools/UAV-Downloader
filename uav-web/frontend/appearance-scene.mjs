@@ -453,9 +453,13 @@ export async function createScene(onLost) {
       const frame = Math.floor(walkTime * carrierFrames / 1.2) % carrierFrames;
       courier.texture = frames[frame];
       contactShadow.alpha = courier.alpha = Math.min(1, .25 + route * 12, .25 + (1 - route) * 12);
+      const overlayOffset = screen.width < 640 ? -3 : Math.max(28, Math.min(92, screen.width * .064));
+      const halfWidth = carrierWidth * scale * .48;
+      const rightBound = screen.width - overlayOffset - halfWidth;
+      const x = Math.min(feet.x, rightBound);
       courierSprite.style.backgroundPosition = `${-frame * carrierWidth}px 0`;
       courierSprite.style.opacity = courier.alpha;
-      courierSprite.style.transform = `translate3d(${feet.x}px, ${feet.y}px, 0) scale(${scale * (direction || 1)}, ${scale})`;
+      courierSprite.style.transform = `translate3d(${x}px, ${feet.y}px, 0) scale(${scale * (direction || 1)}, ${scale})`;
       courierOverlay.hidden = !courier.visible;
     }
     function animate() {
