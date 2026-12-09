@@ -453,7 +453,7 @@ export async function createScene(onLost) {
       const frame = Math.floor(walkTime * carrierFrames / 1.2) % carrierFrames;
       courier.texture = frames[frame];
       contactShadow.alpha = courier.alpha = Math.min(1, .25 + route * 12, .25 + (1 - route) * 12);
-      const overlayOffset = screen.width < 640 ? -3 : Math.max(28, Math.min(92, screen.width * .064));
+      const overlayOffset = screen.width < 640 ? 10 : Math.max(28, Math.min(92, screen.width * .064));
       const halfWidth = carrierWidth * scale * .48;
       const rightBound = screen.width - overlayOffset - halfWidth;
       const x = Math.min(feet.x, rightBound);
