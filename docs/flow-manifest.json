@@ -177,7 +177,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "f447b4778c7e307ad41d8958599ab31b"
+      "md5": "39d67b30ae6f080057f77f02b2b5239e"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -310,7 +310,7 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "30ca23030cb889fc167b33a288541605"
+      "md5": "d7d989c37fe2af91ce481ca8f044e464"
     },
     {
       "path": "uav-web/frontend/appearance.js",
@@ -336,14 +336,14 @@
     {
       "path": "uav-web/frontend/queue-summary.css",
       "kind": "file",
-      "md5": "a2494eb2ed4d13842f5edb976e5d2766"
+      "md5": "5258baa4a2a4ae47611be1393609be14"
     },
     {
       "path": "uav-web/frontend/queue-summary.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "ebdf1fd7b6551f6fc102ce56e8fac4cf",
-      "semantic_hash": "801659218ee2784d25793874575b6336504967a6c251d372c1fcf02dc3efcc3a"
+      "md5": "6bad856c7f933e19a141d4f5d91fe1bd",
+      "semantic_hash": "a0ed724bd18937807cf232d4471b99ddf17d5d7482ea691961f6d9a3a2751860"
     },
     {
       "path": "uav-web/src/ws.rs",
@@ -1542,6 +1542,10 @@
         {
           "node": "HEADER",
           "path": "uav-web/frontend/appearance.css"
+        },
+        {
+          "node": "FILTER",
+          "path": "uav-web/frontend/queue-summary.js"
         },
         {
           "node": "ISSUES",
@@ -4513,6 +4517,76 @@
       "reviewer": "Codex 獨立流程審查 four_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/ba2cbbfefe87fee5f0889214ba98621d4f06fa64fa92c31ea7fe7596d59a4146.json"
+    },
+    {
+      "feature": "browse.missav",
+      "fingerprint": "9797c3c465abf01b963693f47b8e73a3a33973521b7c8f27513aa401e46410ca",
+      "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/browse.missav/9797c3c465abf01b963693f47b8e73a3a33973521b7c8f27513aa401e46410ca.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "917c3986e5b8fe9cced096082fa7049e405b72def8d353a2034672ce24dadc6f",
+      "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/917c3986e5b8fe9cced096082fa7049e405b72def8d353a2034672ce24dadc6f.json"
+    },
+    {
+      "feature": "nas.files",
+      "fingerprint": "d8437df62cb24c737a934cc368f573c5ab3c2bcdf7ce6aa968d193c6bc3197d6",
+      "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/nas.files/d8437df62cb24c737a934cc368f573c5ab3c2bcdf7ce6aa968d193c6bc3197d6.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "09af23761914897cd4fcdbbec5769b35246c214528e81e218ff761e3be5824f9",
+      "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/09af23761914897cd4fcdbbec5769b35246c214528e81e218ff761e3be5824f9.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "211c27849de32a173130483ba1282331d1d260ea35c8a1c96190a486a35f178d",
+      "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/211c27849de32a173130483ba1282331d1d260ea35c8a1c96190a486a35f178d.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "d7a063e24fdda85b64ad2c7989b27d1383cabfa1c087b180b1699f7a3d78dc21",
+      "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/d7a063e24fdda85b64ad2c7989b27d1383cabfa1c087b180b1699f7a3d78dc21.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "c8b06a627994fd53b3767e1a7699cbe0e329ba3824ea4e9851627ff5acc53aa7",
+      "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/c8b06a627994fd53b3767e1a7699cbe0e329ba3824ea4e9851627ff5acc53aa7.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "bca4a8ad446ef3dfe935089fd9099488589caf9643857eabf4a62b14ea42804e",
+      "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/bca4a8ad446ef3dfe935089fd9099488589caf9643857eabf4a62b14ea42804e.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "66fa2f0517e68b848d27673181e1b50f21608a3e3f5c2446b9e53d36b7153302",
+      "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/66fa2f0517e68b848d27673181e1b50f21608a3e3f5c2446b9e53d36b7153302.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "b34cf8dae5266f687a77b7bcee392dac492a624ecccdfca340c3a656873536b3",
+      "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/b34cf8dae5266f687a77b7bcee392dac492a624ecccdfca340c3a656873536b3.json"
     }
   ],
   "policy_inputs": [

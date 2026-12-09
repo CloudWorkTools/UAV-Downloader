@@ -44,6 +44,24 @@ async function checkStagingConfirmation(c, resize, click, capture) {
   await c.until('!document.querySelector("#staging-panel").hidden');
   for (const [name, width, height] of [['desktop', 1440, 960], ['mobile', 375, 812], ['narrow', 320, 568]]) {
     await resize(width, height);
+    // On mobile/narrow, expand #queue-storage if collapsed to reveal #staging-force-clear
+    const needsExpand = await c.evaluate(`(() => {
+      const toggle = document.querySelector('#queue-aux-toggle');
+      if (!toggle) return false;
+      const style = window.getComputedStyle(toggle);
+      if (style.display === 'none' || style.visibility === 'hidden') return false;
+      return toggle.getAttribute('aria-expanded') === 'false';
+    })()`);
+    if (needsExpand) {
+      await click('#queue-aux-toggle');
+      // Wait for #staging-force-clear to become visible with a rect
+      await c.until(`(() => {
+        const el = document.querySelector('#staging-force-clear');
+        if (!el) return false;
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      })()`);
+    }
     await c.byId('staging-force-clear', 'element.focus()');
     await click('#staging-force-clear');
     await c.until(`document.querySelector('${dialog}').open`);
