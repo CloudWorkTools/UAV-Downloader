@@ -183,6 +183,7 @@
     #tasks-container > div { min-width: 0; max-width: 100%; }
     .task-info-popup { overflow-wrap: anywhere; max-height: 60dvh; overflow-y: auto; }
     .storage-path { white-space: normal; overflow-wrap: anywhere; }
+    .task-phase-slot { display: contents; }
     @media (max-width: 639px) {
       html { scroll-padding-top: 132px; }
       .app-header nav { overflow: visible; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 4px; }
@@ -1188,11 +1189,117 @@
 
     // WebSocket connection
     let ws = null;
-    function syncVideoTransfer(tasks) {
-      document.documentElement.toggleAttribute('data-download-live', tasks !== null);
+    let deliveredTaskIds = new Map();
+
+    function isDelivered(task) {
+      return task.status === 'completed' && !task.subtitles_only;
+    }
+
+    // Single source of truth for a card's stateful view: status badge+stamp, phase line,
+    // workflow steps and progress. Full redraw and the menu-open in-place refresh both
+    // read this so state is never duplicated or allowed to drift.
+    function taskRowState(t, safe) {
+      const merging = t.status === 'merging';
+      const waitingForStaging = (t.status === 'pending' || merging) && t.phase?.startsWith('等待暫存空間');
+      const autoMerging = t.status === 'downloading' && ['合併影片片段', mp4RemuxPhase, '儲存合成影片'].includes(t.phase);
+      const showingMerge = merging || autoMerging;
+      const remuxing = autoMerging && t.phase === mp4RemuxPhase;
+      const showPhaseCount = t.phase_total > 0 && (showingMerge
+        ? t.phase === (merging ? '強制合併影片片段' : '合併影片片段')
+        : t.phase !== '強制合併影片片段');
+      const mergePercent = showingMerge && (showPhaseCount || (remuxing && t.phase_total === 100))
+        ? Math.floor(t.phase_done * 100 / t.phase_total) : null;
+      const phaseDetail = showPhaseCount || remuxing ? downloadPhaseDetail(t) : '';
+      const segmentProgress = showPhaseCount && showingMerge ? `${mergePercent}%（${t.phase_done}/${t.phase_total}）` : '';
+      const progressInfo = showingMerge
+        ? (remuxing ? phaseDetail : segmentProgress) || '處理中'
+        : `${t.progress || 0}%（${t.downloaded_segments || 0}/${t.total_segments || 0}）`;
+      const downloadInfo = `影片：${t.name || t.url}\n網址：${t.url}\n暫存區：${t.staging_dir || '未另設'}\n下載 path：${t.dest || ''}\n最終位置：${t.final_dest || t.dest || ''}\n畫質：${t.resolution || '自動'}\n下載執行緒：${t.max_workers || '預設'}\n字幕：${t.subtitle_mode || 'none'}\n封面：${t.download_cover ? '下載' : '不下載'}\n進度：${progressInfo}\n速度：${t.speed_formatted || '0 B/s'}\n階段：${t.phase || t.status}\n建立：${t.created_at || ''}\n更新：${t.updated_at || ''}`;
+      let status = '';
+      if (t.status === 'downloading') {
+        status = `<span class="px-2 py-0.5 text-xs bg-sky-500/20 text-sky-400 border border-sky-500/30 rounded font-medium">${autoMerging || t.progress >= 100 ? '合併影片中' : `下載中 (${t.speed_formatted})`}</span>`;
+      } else if (t.status === 'paused') {
+        status = '<span class="text-sm text-amber-400">已暫停</span>';
+      } else if (t.status === 'pausing') {
+        status = '<span class="text-sm text-amber-400">暫停中，等待目前寫入結束</span>';
+      } else if (t.status === 'preparing') {
+        status = '<span class="text-sm text-sky-400">準備中</span>';
+      } else if (waitingForStaging) {
+        status = '<span class="text-sm text-amber-300">等待暫存空間</span>';
+      } else if (t.status === 'pending') {
+        status = '<span class="text-sm text-gray-400">等待下載</span>';
+      } else if (t.status === 'publishing') {
+        status = '<span class="text-sm text-sky-400">整理並儲存影片中</span>';
+      } else if (merging) {
+        status = '<span class="text-sm text-sky-400">強制合併中</span>';
+      } else if (t.status === 'uploading') {
+        status = '<span class="text-sm text-sky-400">傳送到 NAS 中</span>';
+      } else if (t.status === 'subtitles') {
+        status = '<span class="text-sm text-sky-400">字幕處理中</span>';
+      } else if (t.status === 'cancelling') {
+        status = '<span class="text-sm text-amber-400">取消中／清理檔案</span>';
+      } else if (t.status === 'skipped') {
+        status = `<span class="text-sm text-gray-400" title="${safe(t.error)}">已略過重複影片</span>`;
+      } else if (t.status === 'completed') {
+        status = `<span class="px-2 py-0.5 text-xs bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded font-medium">${t.force_merged_file ? '已下載' : '已完成'}</span>`;
+        if (t.force_merged_file) status += '<span class="px-2 py-0.5 text-xs rounded border border-amber-500/30 bg-amber-500/10 text-amber-300">強制合併</span>';
+      } else if (t.status === 'cancelled') {
+        status = `<span class="px-2 py-0.5 text-xs bg-gray-500/20 text-gray-400 border border-gray-500/30 rounded font-medium">已取消</span>`;
+      } else if (t.status === 'failed') {
+        status = `<span class="px-2 py-0.5 text-xs bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded font-medium">失敗</span>`;
+      } else {
+        status = `<span class="px-2 py-0.5 text-xs bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded font-medium">${t.status}</span>`;
+      }
+      status += `<span class="task-delivered-stamp"${isDelivered(t) ? '' : ' hidden'}>已送達</span>`;
+      const phase = t.error ? ''
+        : t.phase && t.phase !== '等待暫存空間'
+          ? `${safe(t.phase)}${phaseDetail ? ` · ${safe(phaseDetail)}` : ''}${mergePercent === null || remuxing ? '' : ` · ${mergePercent}%`}`
+          : '';
+      let progress = '';
+      if (showingMerge) {
+        progress = `<progress aria-label="${safe(t.phase || '強制合併進度')}" max="100"${mergePercent === null ? '' : ` value="${mergePercent}"`} class="block w-full h-2 accent-brand-500"></progress>`;
+      } else if (t.total_segments > 0 && !['completed', 'skipped', 'cancelled'].includes(t.status)) {
+        progress = `<div class="space-y-1">
+              <div class="w-full bg-[#282832] h-1 rounded-full overflow-hidden">
+                <div class="bg-gradient-to-r from-brand-600 to-rose-400 h-full transition-all duration-300" style="width: ${t.progress}%"></div>
+              </div>
+              <div class="flex justify-between text-[11px] text-gray-400">
+                <span>分段: ${t.downloaded_segments} / ${t.total_segments}</span>
+                <span>${t.progress}%</span>
+              </div>
+            </div>`;
+      }
+      const phaseMarkup = t.error ? `<p${waitingForStaging ? '' : ' role="alert"'} title="${safe(t.error)}" class="task-phase text-xs ${waitingForStaging ? 'text-amber-300' : 'text-rose-400'} whitespace-pre-wrap break-words">${safe(t.error)}</p>`
+        : phase ? `<p title="${safe(t.phase || '')}" class="task-phase text-xs text-gray-400 whitespace-pre-wrap break-words">${phase}</p>` : '';
+      const issue = window.queueIssue(t);
+      const taskIssueMarkup = issue ? `<div class="flex flex-wrap items-center gap-2 text-xs text-amber-200"><span>${safe(issue.reason)}</span>
+        ${issue.actions.includes('capacity') ? '<span>空間足夠時會自動繼續</span><button type="button" onclick="refreshStaging()" class="min-h-10 px-3 border border-[#3e3e4e] rounded">更新容量</button>' : ''}
+        ${issue.actions.includes('retry') && taskSelection.canAction(t, 'retry') ? `<button type="button" onclick="taskAction('retry', '${t.task_id}')" ${busyTaskActions.has(t.task_id) ? 'disabled' : ''} class="min-h-10 px-3 border border-[#3e3e4e] rounded disabled:opacity-40">重試</button>` : ''}
+        ${issue.actions.includes('edit') && taskSelection.canAction(t, 'edit') ? `<button type="button" onclick="taskSelection.edit('${t.task_id}')" class="min-h-10 px-3 border border-[#3e3e4e] rounded">設定</button>` : ''}
+        ${issue.actions.includes('merge') ? `<button type="button" onclick="taskSelection.forceMerge(['${t.task_id}'])" class="min-h-10 px-3 border border-[#3e3e4e] rounded">強制合併</button>` : ''}
+      </div>` : '';
+      const destination = t.final_dest || t.dest;
+      const storagePath = t.folder_policy || t.force_merged_file ? `儲存至：${window.formatStoragePath(destination)}` : '';
+      return {status, phaseMarkup, taskIssueMarkup, progress, downloadInfo, storagePath};
+    }
+
+    function syncVideoTransfer(tasks, delivered = []) {
+      const live = tasks !== null;
+      document.documentElement.toggleAttribute('data-download-live', live);
       window.dispatchEvent(new CustomEvent('uav:video-transfer', {
-        detail: tasks?.some(isTransferringVideo) ?? false,
+        detail: {live, active: tasks?.some(isTransferringVideo) ?? false, delivered},
       }));
+    }
+
+    // 只與上一份快照比較：已移除的 ID 不再累積，新出現的 ID 只顯示章不演出。
+    function syncDelivered(tasks) {
+      const current = new Map(tasks.map(task => [task.task_id, isDelivered(task)]));
+      const batch = [];
+      for (const [id, delivered] of current) {
+        if (delivered && deliveredTaskIds.get(id) === false) batch.push(id);
+      }
+      deliveredTaskIds = current;
+      return batch;
     }
 
     function initWebSocket() {
@@ -1210,11 +1317,16 @@
               daemonBadge.dataset.connection = 'online';
               daemonBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> 連線正常';
             }
-            syncVideoTransfer(msg.data);
+            const delivered = syncDelivered(msg.data);
             renderTasks(msg.data, true);
+            // 操作選單開啟時不重繪清單：尚無 DOM card 的完成任務暫不演出，既有 card 仍立即更新章。
+            const taskContainer = document.getElementById('tasks-container');
+            syncVideoTransfer(msg.data,
+              delivered.filter(id => taskContainer.querySelector(`input[data-task-id="${id}"]`)));
           } else if (msg.type === 'activity') {
             renderBackendActivity(msg.data);
           } else if (msg.type === 'daemon_status' && !msg.connected) {
+            deliveredTaskIds.clear();
             syncVideoTransfer(null);
             queueSummary?.setConnection(false);
             document.getElementById('backend-last-update').textContent = '後端重新連線中，畫面保留最後回報狀態';
@@ -1226,6 +1338,7 @@
       };
 
       ws.onclose = () => {
+        deliveredTaskIds.clear();
         syncVideoTransfer(null);
         queueSummary?.setConnection(false);
         document.getElementById('backend-last-update').textContent = '連線中斷，畫面保留最後回報狀態';
@@ -1668,6 +1781,7 @@
 
     // Browse videos
     async function fetchBrowse(turn = '') {
+      selection.cancelFlight?.();
       const book = document.getElementById('search-book');
       const focusVersion = browseFocusVersion;
       const requestId = ++browseRequestId;
@@ -1837,7 +1951,7 @@
           <div class="relative aspect-video bg-[#282832] overflow-hidden">
             <img src="${escape(v.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
             ${v.duration ? `<span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 text-[11px] bg-black/80 font-medium rounded text-white">${escape(v.duration)}</span>` : ''}
-            <label class="video-check"><input type="checkbox" aria-label="選取影片：${title}" data-url="${url}" onchange="selection.toggle(this.dataset.url, this.checked)" ${isChecked}></label>
+            <label class="video-check"><input type="checkbox" aria-label="選取影片：${title}" data-url="${url}" onchange="selection.toggle(this.dataset.url, this.checked, this.closest('.video-card').querySelector('img'))" ${isChecked}></label>
           </div>
           <div class="p-3 flex-1 flex flex-col justify-between">
             <h3 class="font-semibold text-gray-200 line-clamp-2 leading-snug group-hover:text-brand-500 transition" title="${title}">${title}</h3>
@@ -1974,6 +2088,7 @@
 
     function renderTasks(tasks, fromSocket = false) {
       const container = document.getElementById('tasks-container');
+      const safe = value => String(value || '').replace(/[&<>"']/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
       latestDownloadTasks = tasks;
       queueSummary?.setTasks(tasks, fromSocket);
       if (!document.getElementById('staging-panel').hidden) showStagingTasks();
@@ -1986,7 +2101,65 @@
         if (!document.getElementById('tab-queue').classList.contains('hidden')) refreshStaging();
       }
       // Keep the menu and keyboard focus intact until the user finishes interacting.
-      if (fromSocket && container.querySelector('details[open]')) return;
+      if (fromSocket && container.querySelector('details[open]')) {
+        const renderedTasks = [];
+        for (const task of tasks) {
+          const row = container.querySelector(`input[data-task-id="${task.task_id}"]`)?.closest('.queue-task-row');
+          if (!row) continue;
+          renderedTasks.push(task);
+          const state = taskRowState(task, safe);
+          const statusEl = row.querySelector('.task-status');
+          if (statusEl && statusEl.innerHTML !== state.status) statusEl.innerHTML = state.status;
+          const phaseSlot = row.querySelector('.task-phase-slot');
+          if (phaseSlot && phaseSlot.innerHTML !== state.phaseMarkup) {
+            phaseSlot.innerHTML = state.phaseMarkup;
+            phaseSlot.hidden = !state.phaseMarkup;
+          }
+          const issueSlot = row.querySelector('.task-issue-slot');
+          if (issueSlot && issueSlot.innerHTML !== state.taskIssueMarkup) {
+            const focusedButton = issueSlot.contains(document.activeElement) ? document.activeElement : null;
+            const action = focusedButton?.getAttribute('onclick');
+            issueSlot.innerHTML = state.taskIssueMarkup;
+            issueSlot.hidden = !state.taskIssueMarkup;
+            if (focusedButton) {
+              const replacement = action && [...issueSlot.querySelectorAll('button')].find(button => button.getAttribute('onclick') === action);
+              (replacement && !replacement.disabled ? replacement : row.querySelector('details summary'))?.focus({preventScroll:true});
+            }
+          }
+          const storagePathEl = row.querySelector('.storage-path');
+          if (storagePathEl) {
+            storagePathEl.textContent = state.storagePath;
+            storagePathEl.title = task.final_dest || task.dest || '';
+            storagePathEl.hidden = !state.storagePath;
+          }
+          const titleEl = row.querySelector('h4[title]');
+          if (titleEl && titleEl.title !== state.downloadInfo) titleEl.title = state.downloadInfo;
+          const infoButton = row.querySelector('button[title="下載資訊"]');
+          if (infoButton && infoButton.getAttribute('aria-label') !== state.downloadInfo) {
+            infoButton.setAttribute('aria-label', state.downloadInfo);
+          }
+          const infoPopup = row.querySelector('.task-info-popup');
+          if (infoPopup && infoPopup.textContent !== state.downloadInfo) infoPopup.textContent = state.downloadInfo;
+          const workflow = taskWorkflow(task);
+          const workflowEl = row.querySelector('.task-workflow');
+          if (workflowEl) {
+            if (workflow) workflowEl.outerHTML = workflow;
+            else workflowEl.remove();
+          } else if (workflow) {
+            // shortcut: appended at the end instead of its exact slot; a full redraw on menu close fixes the order
+            row.insertAdjacentHTML('beforeend', workflow);
+          }
+          const progressEl = row.querySelector('.task-progress');
+          if (progressEl) {
+            if (state.progress) progressEl.innerHTML = state.progress;
+            else progressEl.remove();
+          } else if (state.progress) {
+            row.insertAdjacentHTML('beforeend', `<div class="task-progress">${state.progress}</div>`);
+          }
+        }
+        taskSelection.setTasks(tasks, renderedTasks);
+        return;
+      }
       document.getElementById('remove-duplicate-tasks-button').disabled = removingDuplicates || (tasks.length < 2 && !tasks.some(task => task.status === 'skipped'));
       renderBackendActivity();
       document.getElementById('resume-unfinished-button').disabled = resumingUnfinished || !tasks.some(task => ['pending', 'paused', 'failed'].includes(task.status));
@@ -1994,7 +2167,6 @@
       const priority = {downloading: 0, preparing: 1, uploading: 1, subtitles: 1, publishing: 1, pausing: 1, cancelling: 1, merging: 1, pending: 2, paused: 3};
       tasks = [...tasks]
         .sort((a, b) => (priority[a.status] ?? 4) - (priority[b.status] ?? 4));
-      const safe = value => String(value || '').replace(/[&<>"']/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
       const badge = document.getElementById('queue-badge');
       const activeCount = tasks.filter(t => priority[t.status] < 2).length;
 
@@ -2017,58 +2189,7 @@
       }
 
       container.innerHTML = tasks.map(t => {
-        const issue = window.queueIssue(t);
-        const merging = t.status === 'merging';
-        const waitingForStaging = (t.status === 'pending' || merging) && t.phase?.startsWith('等待暫存空間');
-        const autoMerging = t.status === 'downloading' && ['合併影片片段', mp4RemuxPhase, '儲存合成影片'].includes(t.phase);
-        const showingMerge = merging || autoMerging;
-        const remuxing = autoMerging && t.phase === mp4RemuxPhase;
-        const showPhaseCount = t.phase_total > 0 && (showingMerge
-          ? t.phase === (merging ? '強制合併影片片段' : '合併影片片段')
-          : t.phase !== '強制合併影片片段');
-        const mergePercent = showingMerge && (showPhaseCount || (remuxing && t.phase_total === 100))
-          ? Math.floor(t.phase_done * 100 / t.phase_total) : null;
-        const phaseDetail = showPhaseCount || remuxing ? downloadPhaseDetail(t) : '';
-        const segmentProgress = showPhaseCount && showingMerge ? `${mergePercent}%（${t.phase_done}/${t.phase_total}）` : '';
-        const progressInfo = showingMerge
-          ? (remuxing ? phaseDetail : segmentProgress) || '處理中'
-          : `${t.progress || 0}%（${t.downloaded_segments || 0}/${t.total_segments || 0}）`;
-        const downloadInfo = `影片：${t.name || t.url}\n網址：${t.url}\n暫存區：${t.staging_dir || '未另設'}\n下載 path：${t.dest || ''}\n最終位置：${t.final_dest || t.dest || ''}\n畫質：${t.resolution || '自動'}\n下載執行緒：${t.max_workers || '預設'}\n字幕：${t.subtitle_mode || 'none'}\n封面：${t.download_cover ? '下載' : '不下載'}\n進度：${progressInfo}\n速度：${t.speed_formatted || '0 B/s'}\n階段：${t.phase || t.status}\n建立：${t.created_at || ''}\n更新：${t.updated_at || ''}`;
-        let statusBadge = '';
-        if (t.status === 'downloading') {
-          statusBadge = `<span class="px-2 py-0.5 text-xs bg-sky-500/20 text-sky-400 border border-sky-500/30 rounded font-medium">${autoMerging || t.progress >= 100 ? '合併影片中' : `下載中 (${t.speed_formatted})`}</span>`;
-        } else if (t.status === 'paused') {
-          statusBadge = '<span class="text-sm text-amber-400">已暫停</span>';
-        } else if (t.status === 'pausing') {
-          statusBadge = '<span class="text-sm text-amber-400">暫停中，等待目前寫入結束</span>';
-        } else if (t.status === 'preparing') {
-          statusBadge = '<span class="text-sm text-sky-400">準備中</span>';
-        } else if (waitingForStaging) {
-          statusBadge = '<span class="text-sm text-amber-300">等待暫存空間</span>';
-        } else if (t.status === 'pending') {
-          statusBadge = '<span class="text-sm text-gray-400">等待下載</span>';
-        } else if (t.status === 'publishing') {
-          statusBadge = '<span class="text-sm text-sky-400">整理並儲存影片中</span>';
-        } else if (merging) {
-          statusBadge = '<span class="text-sm text-sky-400">強制合併中</span>';
-        } else if (t.status === 'uploading') {
-          statusBadge = '<span class="text-sm text-sky-400">傳送到 NAS 中</span>';
-        } else if (t.status === 'subtitles') {
-          statusBadge = '<span class="text-sm text-sky-400">字幕處理中</span>';
-        } else if (t.status === 'cancelling') {
-          statusBadge = '<span class="text-sm text-amber-400">取消中／清理檔案</span>';
-        } else if (t.status === 'skipped') {
-          statusBadge = `<span class="text-sm text-gray-400" title="${safe(t.error)}">已略過重複影片</span>`;
-        } else if (t.status === 'completed') {
-          statusBadge = `<span class="px-2 py-0.5 text-xs bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded font-medium">${t.force_merged_file ? '已下載' : '已完成'}</span>`;
-          if (t.force_merged_file) statusBadge += '<span class="px-2 py-0.5 text-xs rounded border border-amber-500/30 bg-amber-500/10 text-amber-300">強制合併</span>';
-        } else if (t.status === 'cancelled') {
-          statusBadge = `<span class="px-2 py-0.5 text-xs bg-gray-500/20 text-gray-400 border border-gray-500/30 rounded font-medium">已取消</span>`;
-        } else if (t.status === 'failed') {
-          statusBadge = `<span class="px-2 py-0.5 text-xs bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded font-medium">失敗</span>`;
-        } else {
-          statusBadge = `<span class="px-2 py-0.5 text-xs bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded font-medium">${t.status}</span>`;
-        }
+        const {status: statusBadge, phaseMarkup, taskIssueMarkup, progress, downloadInfo, storagePath} = taskRowState(t, safe);
 
         return `
           <div class="queue-task-row bg-[#1a1a22] px-3 py-2 rounded-lg border border-[#2e2e3a] space-y-1.5">
@@ -2087,7 +2208,7 @@
                     </svg>
                     改用最終儲存
                   </span>` : ''}
-                ${statusBadge}
+                <span class="task-status inline-flex flex-wrap items-center justify-end gap-2">${statusBadge}</span>
                 <details class="relative" ontoggle="if (!this.open && this.isConnected) renderTasks(latestDownloadTasks)">
                   <summary class="cursor-pointer px-2 py-1 text-xs text-gray-300 rounded border border-[#3e3e4e]">操作</summary>
                   <div onclick="if (event.target.closest('button')) this.closest('details').open = false" class="absolute right-0 top-full mt-1 z-20 w-40 p-2 flex flex-col gap-2 bg-[#1a1a22] border border-[#3e3e4e] rounded-lg shadow-xl">
@@ -2102,26 +2223,12 @@
                 </details>
               </div>
             </div>
-            ${(t.folder_policy || t.force_merged_file) ? `<p class="text-xs text-gray-400 storage-path" title="${safe(t.final_dest || t.dest)}">儲存至：${safe(window.formatStoragePath(t.final_dest || t.dest))}</p>` : ''}
-            ${t.error ? `<p${waitingForStaging ? '' : ' role="alert"'} title="${safe(t.error)}" class="text-xs ${waitingForStaging ? 'text-amber-300' : 'text-rose-400'} whitespace-pre-wrap break-words">${safe(t.error)}</p>` : t.phase && t.phase !== '等待暫存空間' ? `<p title="${safe(t.phase)}" class="text-xs text-gray-400 whitespace-pre-wrap break-words">${safe(t.phase)}${phaseDetail ? ` · ${safe(phaseDetail)}` : ''}${mergePercent === null || remuxing ? '' : ` · ${mergePercent}%`}</p>` : ''}
-            ${issue ? `<div class="flex flex-wrap items-center gap-2 text-xs text-amber-200"><span>${safe(issue.reason)}</span>
-              ${issue.actions.includes('capacity') ? '<span>空間足夠時會自動繼續</span><button type="button" onclick="refreshStaging()" class="min-h-10 px-3 border border-[#3e3e4e] rounded">更新容量</button>' : ''}
-              ${issue.actions.includes('retry') && taskSelection.canAction(t, 'retry') ? `<button type="button" onclick="taskAction('retry', '${t.task_id}')" ${busyTaskActions.has(t.task_id) ? 'disabled' : ''} class="min-h-10 px-3 border border-[#3e3e4e] rounded disabled:opacity-40">重試</button>` : ''}
-              ${issue.actions.includes('edit') && taskSelection.canAction(t, 'edit') ? `<button type="button" onclick="taskSelection.edit('${t.task_id}')" class="min-h-10 px-3 border border-[#3e3e4e] rounded">設定</button>` : ''}
-              ${issue.actions.includes('merge') ? `<button type="button" onclick="taskSelection.forceMerge(['${t.task_id}'])" class="min-h-10 px-3 border border-[#3e3e4e] rounded">強制合併</button>` : ''}
-            </div>` : ''}
+            <p class="text-xs text-gray-400 storage-path"${storagePath ? '' : ' hidden'} title="${safe(t.final_dest || t.dest)}">${safe(storagePath)}</p>
+            <div class="task-phase-slot"${phaseMarkup ? '' : ' hidden'}>${phaseMarkup}</div>
+            <div class="task-issue-slot"${taskIssueMarkup ? '' : ' hidden'}>${taskIssueMarkup}</div>
             ${taskWorkflow(t)}
             <!-- Progress Bar -->
-            ${showingMerge ? `<progress aria-label="${safe(t.phase || '強制合併進度')}" max="100"${mergePercent === null ? '' : ` value="${mergePercent}"`} class="block w-full h-2 accent-brand-500"></progress>`
-              : t.total_segments > 0 && !['completed', 'skipped', 'cancelled'].includes(t.status) ? `<div class="space-y-1">
-              <div class="w-full bg-[#282832] h-1 rounded-full overflow-hidden">
-                <div class="bg-gradient-to-r from-brand-600 to-rose-400 h-full transition-all duration-300" style="width: ${t.progress}%"></div>
-              </div>
-              <div class="flex justify-between text-[11px] text-gray-400">
-                <span>分段: ${t.downloaded_segments} / ${t.total_segments}</span>
-                <span>${t.progress}%</span>
-              </div>
-            </div>` : ''}
+            ${progress ? `<div class="task-progress">${progress}</div>` : ''}
           </div>
         `;
       }).join('');

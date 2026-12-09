@@ -9,7 +9,8 @@ let boxes = [];
 let taskBoxes = [];
 const element = id => {
   if (!elements.has(id)) elements.set(id, {value: '', checked: false, disabled: false,
-    textContent: '', innerHTML: '', classList: {add() {}, remove() {}, toggle() {}, contains() { return false; }}, appendChild() {}});
+    textContent: '', innerHTML: '', classList: {add() {}, remove() {}, toggle() {}, contains() { return false; }},
+    querySelector() { return null; }, querySelectorAll() { return []; }, appendChild() {}});
   return elements.get(id);
 };
 const requests = [];
@@ -138,19 +139,20 @@ async function run() {
   element('daemon-status-badge').dataset = {};
   context.initWebSocket();
   const receive = message => socket.onmessage({data: JSON.stringify(message)});
+  const transfer = () => transferEvents.at(-1);
   receive({type:'tasks', data:[task]});
   assert.ok(liveAttributes.has('data-download-live'));
-  assert.equal(transferEvents.at(-1), true);
+  assert.equal(transfer().active, true);
   receive({type:'daemon_status', connected:false});
   assert.ok(!liveAttributes.has('data-download-live'));
-  assert.equal(transferEvents.at(-1), false);
+  assert.equal(transfer().active, false);
   context.renderTasks([task]);
-  assert.equal(transferEvents.at(-1), false, 'A redraw must not revive stale transfer animation');
+  assert.equal(transfer().active, false, 'A redraw must not revive stale transfer animation');
   receive({type:'tasks', data:[task]});
-  assert.equal(transferEvents.at(-1), true);
+  assert.equal(transfer().active, true);
   socket.onclose();
   assert.ok(!liveAttributes.has('data-download-live'));
-  assert.equal(transferEvents.at(-1), false);
+  assert.equal(transfer().active, false);
   delete context.window.dispatchEvent;
   const mixedTasks = ['completed', 'pending', 'uploading', 'downloading', 'failed', 'downloading', 'preparing', 'subtitles', 'cancelling']
     .map((status, i) => ({task_id: String(i), name: `task-${i}`, status}));

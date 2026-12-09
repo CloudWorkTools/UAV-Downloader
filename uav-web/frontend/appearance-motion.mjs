@@ -50,8 +50,16 @@ function syncMotion() {
   toggle.disabled = reduced.matches;
   toggle.textContent = reduced.matches ? '已減少動畫' : paused ? '恢復動畫' : '暫停動畫';
   if (scene) {
-    if (still) scene.stop();
-    else scene.start();
+    if (still) {
+      // Stop any delivery performance; resume re-reads current state, never replays.
+      scene.stopDelivery();
+      // 暫停或背景都收起角色；恢復時只讀取目前狀態，不補播送達。
+      scene.setDownloading(false);
+      scene.stop();
+    } else {
+      scene.start();
+      scene.setDownloading(downloading);
+    }
   }
 }
 
@@ -59,8 +67,20 @@ toggle.addEventListener('click', () => { paused = !paused; syncMotion(); });
 reduced.addEventListener('change', syncMotion);
 document.addEventListener('visibilitychange', syncMotion);
 window.addEventListener('uav:video-transfer', event => {
-  downloading = event.detail;
-  scene?.setDownloading(downloading);
+  const {live, active, delivered} = event.detail;
+  downloading = live && active;
+  if (!live) {
+    // 斷線:立刻取消送達並重繪,再收起角色;恢復後只讀取目前狀態,不補播。
+    scene?.stopDelivery();
+    scene?.setDownloading(downloading);
+    return;
+  }
+  const canAnimate = !paused && !reduced.matches && !document.hidden && root.dataset.ui === 'new';
+  scene?.setDownloading(downloading && canAnimate);
+  // One-shot drop: only while the scene can perform now; never queue or replay.
+  if (delivered.length && scene && canAnimate) {
+    scene.deliver();
+  }
 });
 
 function removeScene() {

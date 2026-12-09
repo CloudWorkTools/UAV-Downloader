@@ -177,14 +177,14 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "39d67b30ae6f080057f77f02b2b5239e"
+      "md5": "ac1bd4d6acbb675d52b7c2615113d9d8"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "77d2369754274683552167b58a1d1680",
-      "semantic_hash": "32732325555125c5e2598428e7e3c2b322588725378fe4c7839ef2a523fd3d1e"
+      "md5": "29c3a7744e76bb618fc5c43218b57349",
+      "semantic_hash": "afebc8eb5c9df5b1732fa850b943cd59b822725d94cc777ca5795431568a1735"
     },
     {
       "path": "uav-web/src/client.rs",
@@ -310,7 +310,7 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "d7d989c37fe2af91ce481ca8f044e464"
+      "md5": "3b46f0317d32159a6e39d070bbb94518"
     },
     {
       "path": "uav-web/frontend/appearance.js",
@@ -356,8 +356,8 @@
       "path": "uav-web/frontend/appearance-motion.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "e0e73f40f1748895ecc35aac4821c400",
-      "semantic_hash": "6a643fcd3050560b772f99266fd43218ec4eb9c326ab33e8505469533e0e75e1"
+      "md5": "91d1475e4548d22c99a81411d8c7f45c",
+      "semantic_hash": "f8a5567be908f04a890b48ad0a808c8cbb87a4591c9da5fc1c23c8146ecea7d7"
     },
     {
       "path": "uav-web/frontend/appearance-daylight.mjs",
@@ -370,8 +370,8 @@
       "path": "uav-web/frontend/appearance-scene.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "0bbdb16e5cc9b58609858da6442152ec",
-      "semantic_hash": "46cbd1a2f3cb23cc7c4d1b91b337b815c6f08476004cf4f58cef3f6189a2d15c"
+      "md5": "34dcf3e81460f7ad9fa6d28d23ad4f70",
+      "semantic_hash": "0aec6b6cb74114525ca1288d58d38a677a25e12ba940aa167b9eead29ac92266"
     },
     {
       "path": "uav-web/frontend/appearance-river.mjs",
@@ -732,7 +732,8 @@
         "tests/web_browse.cjs",
         "tests/browse_options.cjs",
         "tests/appearance.cjs",
-        "tests/mobile_actions_requests.cjs"
+        "tests/mobile_actions_requests.cjs",
+        "tests/selection_flight.cjs"
       ]
     },
     {
@@ -1373,7 +1374,9 @@
     {
       "id": "queue.presentation",
       "flow": "docs/flows/queue.presentation.mmd",
-      "depends_on": [],
+      "depends_on": [
+        "download.execute"
+      ],
       "mappings": [
         {
           "node": "SOURCE",
@@ -1554,6 +1557,30 @@
         {
           "node": "ISSUES",
           "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "DELIVERED",
+          "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "DELIVERED",
+          "path": "uav-web/frontend/appearance.css"
+        },
+        {
+          "node": "DROP",
+          "path": "uav-web/frontend/index.html"
+        },
+        {
+          "node": "DROP",
+          "path": "uav-web/frontend/appearance-motion.mjs"
+        },
+        {
+          "node": "DROP",
+          "path": "uav-web/frontend/appearance-scene.mjs"
+        },
+        {
+          "node": "DROP",
+          "path": "uav-web/frontend/appearance.css"
         }
       ],
       "policy_inputs": [
@@ -1568,7 +1595,9 @@
         "tests/daylight.cjs",
         "tools/web-ci/check_mobile_actions.cjs",
         "tests/web_nas_space.cjs",
-        "tests/task_menu.cjs"
+        "tests/task_menu.cjs",
+        "tests/delivery_stamp.cjs",
+        "tests/motion_delivery.cjs"
       ]
     },
     {
@@ -4587,6 +4616,69 @@
       "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/b34cf8dae5266f687a77b7bcee392dac492a624ecccdfca340c3a656873536b3.json"
+    },
+    {
+      "feature": "browse.missav",
+      "fingerprint": "23275db337b48f498f958a41d8e7c65e4eca94c94dd0e4f3fc0a7e0f35d82ece",
+      "reviewer": "Codex 獨立流程審查員",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/browse.missav/23275db337b48f498f958a41d8e7c65e4eca94c94dd0e4f3fc0a7e0f35d82ece.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "b94cff962707900c464c406aca1a4413b9350c804df5248777a47f6ecb1d304d",
+      "reviewer": "Codex 獨立流程審查員",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/b94cff962707900c464c406aca1a4413b9350c804df5248777a47f6ecb1d304d.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "6c8e4b56e433e7ddb7916bdf4899c48cc8620ae14501bcb3ebe455b2710e4110",
+      "reviewer": "Codex 獨立流程審查員",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/6c8e4b56e433e7ddb7916bdf4899c48cc8620ae14501bcb3ebe455b2710e4110.json"
+    },
+    {
+      "feature": "nas.files",
+      "fingerprint": "893d58ae4021398aa766a2ebc9c28a0e987a1210a856fdc52f83f9f17016e3d3",
+      "reviewer": "Codex 獨立流程審查員",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/nas.files/893d58ae4021398aa766a2ebc9c28a0e987a1210a856fdc52f83f9f17016e3d3.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "1839883b00c53aacbd4635b41aacd60e7e2e346d3b5826cf9389933d4c8c09e7",
+      "reviewer": "Codex 獨立流程審查員",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/1839883b00c53aacbd4635b41aacd60e7e2e346d3b5826cf9389933d4c8c09e7.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "db3e73bd2134aa310f92647d35b5d59710c4a22971e73034a111c654f816ef39",
+      "reviewer": "Codex 獨立流程審查員",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/db3e73bd2134aa310f92647d35b5d59710c4a22971e73034a111c654f816ef39.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "eda8a9a4346df7df596cbdbeb8b69b7c3bb9c39d742c28cc45b8c261afe0c6b4",
+      "reviewer": "Codex 獨立流程審查員",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/eda8a9a4346df7df596cbdbeb8b69b7c3bb9c39d742c28cc45b8c261afe0c6b4.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "d9ae2cc72a212da94d9c9393f78112a7e10d152d3ca64c236ac3ed9c9bfbcb62",
+      "reviewer": "Codex 獨立流程審查員",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/d9ae2cc72a212da94d9c9393f78112a7e10d152d3ca64c236ac3ed9c9bfbcb62.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "e7a08f9da84690dd26f47ded4fa2c40bb7eed4f02a21a2c9ac4e2c5053a9244f",
+      "reviewer": "Codex 獨立流程審查員",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/e7a08f9da84690dd26f47ded4fa2c40bb7eed4f02a21a2c9ac4e2c5053a9244f.json"
     }
   ],
   "policy_inputs": [
