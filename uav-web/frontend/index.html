@@ -1668,6 +1668,7 @@
 
     // Browse videos
     async function fetchBrowse(turn = '') {
+      selection.cancelFlight?.();
       const book = document.getElementById('search-book');
       const focusVersion = browseFocusVersion;
       const requestId = ++browseRequestId;
@@ -1837,7 +1838,7 @@
           <div class="relative aspect-video bg-[#282832] overflow-hidden">
             <img src="${escape(v.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
             ${v.duration ? `<span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 text-[11px] bg-black/80 font-medium rounded text-white">${escape(v.duration)}</span>` : ''}
-            <label class="video-check"><input type="checkbox" aria-label="選取影片：${title}" data-url="${url}" onchange="selection.toggle(this.dataset.url, this.checked)" ${isChecked}></label>
+            <label class="video-check"><input type="checkbox" aria-label="選取影片：${title}" data-url="${url}" onchange="selection.toggle(this.dataset.url, this.checked, this.closest('.video-card').querySelector('img'))" ${isChecked}></label>
           </div>
           <div class="p-3 flex-1 flex flex-col justify-between">
             <h3 class="font-semibold text-gray-200 line-clamp-2 leading-snug group-hover:text-brand-500 transition" title="${title}">${title}</h3>

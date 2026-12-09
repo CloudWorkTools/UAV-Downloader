@@ -2,21 +2,140 @@ window.createVideoSelection = ({startDownload, startBatch}) => {
     const selectedUrls = new Set();
     let visibleUrls = [];
     let submittingDownloads = false;
+
+    const root = document.documentElement;
+    const reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+    let layer;
+    let flight = null;
+
+    function inViewport(rect) {
+      return rect.width > 0 && rect.height > 0 && rect.top < window.innerHeight && rect.bottom > 0 &&
+        rect.left < window.innerWidth && rect.right > 0;
+    }
+
+    function flyAllowed() {
+      return root?.dataset?.ui === 'new' && document.body?.dataset?.currentTab === 'browse' &&
+        !document.hidden && !reduced?.matches && root.dataset.motion !== 'paused';
+    }
+
+    function nodePoint(node) {
+      if (!node) return null;
+      const rect = node.getBoundingClientRect();
+      return inViewport(rect) ? {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2} : null;
+    }
+
+    function bookPoint() {
+      const book = document.getElementById('search-book');
+      if (!book) return null;
+      const rect = book.getBoundingClientRect();
+      const top = Math.max(rect.top, 0);
+      const left = Math.max(rect.left, 0);
+      const bottom = Math.min(rect.bottom, window.innerHeight);
+      const right = Math.min(rect.right, window.innerWidth);
+      return bottom > top && right > left ? {x: (left + right) / 2, y: (top + bottom) / 2} : null;
+    }
+
+    function sigilPoint() {
+      const fab = document.getElementById('mobile-action-fab');
+      if (!fab || fab.hidden || !fab.hasAttribute('data-magic')) return null;
+      const rect = fab.getBoundingClientRect();
+      return inViewport(rect) ? {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2} : null;
+    }
+
+    function ensureLayer() {
+      if (!layer) {
+        layer = document.createElement('div');
+        layer.className = 'selection-flight-layer';
+        layer.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(layer);
+      }
+      return layer;
+    }
+
+    function stopFlight() {
+      if (!flight) return;
+      flight.nodes.forEach(node => {
+        node.getAnimations().forEach(animation => animation.cancel());
+        node.remove();
+      });
+      flight = null;
+    }
+
+    function fly(startOf, url) {
+      stopFlight();
+      if (!flyAllowed()) return;
+      const start = startOf();
+      const target = sigilPoint();
+      if (!start || !target) return;
+      const card = document.createElement('div');
+      card.className = 'selection-flight-card';
+      ensureLayer().appendChild(card);
+      const dx = target.x - start.x;
+      const dy = target.y - start.y;
+      const animation = card.animate([
+        {transform: `translate(${start.x}px, ${start.y}px) scale(1)`, opacity: 1},
+        {transform: `translate(${start.x + dx * .5 - dy * .18}px, ${start.y + dy * .5 + dx * .18}px) scale(.7)`, opacity: .95, offset: .5},
+        {transform: `translate(${target.x}px, ${target.y}px) scale(.2)`, opacity: 0},
+      ], {duration: 380, easing: 'cubic-bezier(.33, .1, .25, 1)'});
+      flight = {url, nodes: [card], card, dots: []};
+      animation.onfinish = () => {
+        if (flight?.card !== card) return;
+        card.remove();
+        flight.card = null;
+      };
+      for (let i = 0; i < 4; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'selection-flight-dot';
+        ensureLayer().appendChild(dot);
+        flight.nodes.push(dot);
+        flight.dots.push(dot);
+        const angle = (Math.PI / 2) * i + Math.PI / 4;
+        const reach = 12 + (i % 2) * 5;
+        const dotAnimation = dot.animate([
+          {transform: `translate(${target.x}px, ${target.y}px) scale(.3)`, opacity: 1},
+          {transform: `translate(${target.x + Math.cos(angle) * reach}px, ${target.y + Math.sin(angle) * reach}px) scale(1)`, opacity: 0},
+        ], {duration: 220, delay: 380, easing: 'ease-out', fill: 'none'});
+        dotAnimation.onfinish = () => {
+          dot.remove();
+          const at = flight ? flight.dots.indexOf(dot) : -1;
+          if (at !== -1) {
+            flight.dots.splice(at, 1);
+            if (!flight.card && !flight.dots.length) flight = null;
+          }
+        };
+      }
+    }
+
+    if (typeof document.addEventListener === 'function' && root?.dataset && typeof MutationObserver === 'function') {
+      document.addEventListener('visibilitychange', () => {if (document.hidden) stopFlight();});
+      document.addEventListener('uav:appearance', () => {if (root.dataset.ui !== 'new') stopFlight();});
+      reduced?.addEventListener('change', () => stopFlight());
+      new MutationObserver(() => {if (root.dataset.motion === 'paused') stopFlight();})
+        .observe(root, {attributes: true, attributeFilter: ['data-motion']});
+      new MutationObserver(() => {if (document.body?.dataset?.currentTab !== 'browse') stopFlight();})
+        .observe(document.body, {attributes: true, attributeFilter: ['data-current-tab']});
+    }
+
     function setVisible(urls) {
       visibleUrls = urls;
+      stopFlight();
       update();
     }
     function togglePage() {
+      stopFlight();
       const allSelected = visibleUrls.length > 0 && visibleUrls.every(url => selectedUrls.has(url));
       visibleUrls.forEach(url => allSelected ? selectedUrls.delete(url) : selectedUrls.add(url));
       document.querySelectorAll('#video-grid input[type="checkbox"]').forEach(c => c.checked = !allSelected);
       update();
+      if (visibleUrls.length && !allSelected) fly(bookPoint, null);
     }
 
-    function toggle(url, checked) {
+    function toggle(url, checked, node) {
       if (checked) selectedUrls.add(url);
       else selectedUrls.delete(url);
       update();
+      if (checked) fly(() => nodePoint(node), url);
+      else if (flight?.url === url) stopFlight();
     }
 
     function update() {
@@ -35,6 +154,7 @@ window.createVideoSelection = ({startDownload, startBatch}) => {
 
     function clear() {
       selectedUrls.clear();
+      stopFlight();
       update();
       document.querySelectorAll('#video-grid input[type="checkbox"]').forEach(c => c.checked = false);
     }
@@ -46,10 +166,10 @@ window.createVideoSelection = ({startDownload, startBatch}) => {
       const urls = Array.from(selectedUrls);
       try {
         if (startBatch) {
-          if (await startBatch(urls)) urls.forEach(url => selectedUrls.delete(url));
+          if (await startBatch(urls)) {stopFlight();urls.forEach(url => selectedUrls.delete(url));}
         } else {
           for (const url of urls) {
-            if (await startDownload(url)) selectedUrls.delete(url);
+            if (await startDownload(url)) {stopFlight();selectedUrls.delete(url);}
           }
         }
       } finally {
@@ -59,5 +179,5 @@ window.createVideoSelection = ({startDownload, startBatch}) => {
       }
     }
 
-    return {setVisible, has: url => selectedUrls.has(url), togglePage, toggle, clear, download};
+    return {setVisible, has: url => selectedUrls.has(url), togglePage, toggle, clear, download, cancelFlight: stopFlight};
 };
