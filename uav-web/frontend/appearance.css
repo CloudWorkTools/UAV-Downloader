@@ -1,3 +1,10 @@
+/* UI Moments 共用動態 tokens：彈簧與按壓回饋 */
+:root {
+  --um-spring: cubic-bezier(.3, 1.45, .5, 1);
+  --um-press: .96;
+  --um-press-fast: .12s;
+}
+
 .appearance-selector {
   display: flex;
   flex: none;
@@ -20,8 +27,9 @@
   font-size: 12px;
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color .25s, color .25s, box-shadow .3s;
 }
-.appearance-selector label:has(input:checked) { background: #343442; color: #fff; }
+.appearance-selector label:has(input:checked) { background: #343442; color: #fff; box-shadow: inset 0 1px #ffffff1f, 0 2px 0 #101016; }
 .appearance-selector input { margin: 0; accent-color: #e11d48; }
 .appearance-selector input:focus-visible { outline: 2px solid #fb7185; outline-offset: 3px; }
 .app-header-tools { display: contents; }
@@ -173,6 +181,103 @@ html[data-ui="new"] .app-quick-download {
   html[data-ui="new"] .app-navigation { justify-content: center; width: 100%; }
 }
 
+/* ---- UI Moments：Leaf Tabs 選取指示（兩主題）---- */
+html:not([data-ui="new"]) .app-navigation .tab-btn {
+  border-radius: 10px;
+  transition: background-color .25s, color .25s .08s, box-shadow .3s;
+}
+html:not([data-ui="new"]) .app-navigation .tab-btn:not([aria-current="page"]):hover { color: #fff; }
+html:not([data-ui="new"]) .app-navigation .tab-btn[aria-current="page"] {
+  color: #fff;
+  background-image: linear-gradient(to bottom, #e11d48, #be123c);
+  box-shadow: inset 0 1px #ffffff3d, 0 2px 0 #600826;
+}
+
+html[data-ui="new"] .app-navigation .tab-btn {
+  transition: color .25s .08s, background-color .3s, box-shadow .3s;
+}
+html[data-ui="new"] .app-navigation .tab-btn:not([aria-current="page"]):hover { color: var(--uav-text); }
+
+/* ---- UI Moments：站台與 Watcher 選取指示（使用現有 class）---- */
+.site-btn, .watcher-site-btn {
+  transition: background-color .25s, color .25s, border-color .25s, box-shadow .3s;
+}
+html:not([data-ui="new"]) .site-btn.bg-brand-600,
+html:not([data-ui="new"]) .watcher-site-btn.bg-brand-600 {
+  background-image: linear-gradient(to bottom, #e11d48, #be123c);
+  box-shadow: inset 0 1px #ffffff3d, 0 2px 0 #600826;
+}
+html:not([data-ui="new"]) .site-btn:not(.bg-brand-600),
+html:not([data-ui="new"]) .watcher-site-btn:not(.bg-brand-600) { color: #9ca3af; }
+html[data-ui="new"] .site-btn.bg-brand-600,
+html[data-ui="new"] .watcher-site-btn.bg-brand-600 {
+  border-color: #df8faa;
+  box-shadow: inset 0 2px #df8faa, 0 2px 0 #0b1018;
+}
+
+/* ---- UI Moments：Download Ring 進度（兩主題）---- */
+html:not([data-ui="new"]) #tasks-container progress { height: 8px; box-shadow: inset 0 2px 4px #00000059, 0 1px #ffffff0f; }
+html:not([data-ui="new"]) #tasks-container progress::-webkit-progress-value { background-image: linear-gradient(to right, #f43f5e, #fb7185); box-shadow: 0 0 10px #fb718555; }
+html:not([data-ui="new"]) #tasks-container progress::-moz-progress-bar { background-image: linear-gradient(to right, #f43f5e, #fb7185); }
+html[data-ui="new"] #tasks-container progress { height: 8px; }
+html[data-ui="new"] #tasks-container progress::-webkit-progress-value { background-image: linear-gradient(to right, #e11d48, #fb7185); box-shadow: 0 0 10px #fb71854d; }
+html[data-ui="new"] #tasks-container progress::-moz-progress-bar { background-image: linear-gradient(to right, #e11d48, #fb7185); }
+
+/* 分段下載的 div-based progress bar（index.html:1886-1892）*/
+#tasks-container .bg-gradient-to-r.from-brand-600 {
+  background-image: linear-gradient(to right, #f43f5e, #fb7185);
+  box-shadow: 0 0 8px #fb71854d;
+}
+html[data-ui="new"] #tasks-container .bg-gradient-to-r.from-brand-600 {
+  background-image: linear-gradient(to right, #e11d48, #fb7185);
+  box-shadow: 0 0 8px #fb718547;
+}
+
+/* indeterminate progress：保持原生或簡單視覺，不使用動畫 */
+#tasks-container progress:indeterminate {
+  appearance: auto;
+  accent-color: var(--uav-accent, #e11d48);
+}
+
+/* ---- UI Moments：按壓回饋（僅在 no-preference 時啟用空間動畫）---- */
+@media (prefers-reduced-motion: no-preference) {
+  .appearance-selector label {
+    transition: scale var(--um-press-fast) var(--um-spring), background-color .25s, color .25s, box-shadow .3s;
+    touch-action: manipulation;
+  }
+  .appearance-selector label:active { scale: var(--um-press); }
+
+  html:not([data-ui="new"]) .app-navigation .tab-btn {
+    transition: scale var(--um-press-fast) var(--um-spring), background-color .25s, color .25s .08s, box-shadow .3s;
+    touch-action: manipulation;
+  }
+  html:not([data-ui="new"]) .app-navigation .tab-btn:active { scale: var(--um-press); }
+
+  html[data-ui="new"] .app-navigation .tab-btn {
+    transition: scale var(--um-press-fast) var(--um-spring), color .25s .08s, background-color .3s, box-shadow .3s;
+    touch-action: manipulation;
+  }
+  html[data-ui="new"] .app-navigation .tab-btn:active { scale: var(--um-press); }
+
+  .site-btn, .watcher-site-btn {
+    transition: scale var(--um-press-fast) var(--um-spring), background-color .25s, color .25s, border-color .25s, box-shadow .3s;
+    touch-action: manipulation;
+  }
+  .site-btn:active, .watcher-site-btn:active { scale: var(--um-press); }
+
+  button.bg-brand-600 {
+    transition: scale var(--um-press-fast) var(--um-spring), filter .2s, box-shadow .3s;
+    touch-action: manipulation;
+  }
+  button.bg-brand-600:active { scale: var(--um-press); filter: brightness(.94); }
+
+  :is(.queue-summary button, #queue-more-mobile > summary, .app-nav-extras > summary, #browse-options-trigger, .capacity-control) {
+    transition: scale var(--um-press-fast) var(--um-spring), background-color .25s, color .25s, border-color .25s, box-shadow .3s;
+    touch-action: manipulation;
+  }
+  :is(.queue-summary button, #queue-more-mobile > summary, .app-nav-extras > summary, #browse-options-trigger, .capacity-control):active { scale: .97; }
+}
+
 html[data-ui="new"] #tab-browse .browse-toolbar { padding: 0; border: 0; background: transparent; box-shadow: none; }
 .scene-season { display: none; }
 html[data-ui="new"]:is([data-motion="running"], [data-motion="paused"]) .browse-title-row {
@@ -240,6 +345,24 @@ html[data-ui="new"] #selected-category-label:not(:empty) {
   color: #f9a8bd;
 }
 html[data-ui="new"]:has(#tab-browse.hidden) #mobile-selection-count { display: none; }
+.queue-aux-toggle { display: none; }
+
+@media (max-width: 639px) {
+  html[data-ui="new"] .queue-aux-toggle { display: flex; align-items: center; justify-content: space-between; gap: .75rem; width: 100%; min-height: 2.75rem; margin-block: .25rem .75rem; padding: .625rem .75rem; border: 1px solid #3e3e4e; border-radius: .5rem; background: #282832; color: inherit; font-size: .875rem; font-weight: 500; }
+  html[data-ui="new"] .queue-aux-toggle[aria-expanded="false"] ~ #queue-storage { display: none; }
+  html[data-ui="new"] .queue-aux-toggle[aria-expanded="false"] ~ #queue-summary { padding: .75rem; margin-block: var(--ui-section-gap); }
+  html[data-ui="new"] .queue-aux-toggle[aria-expanded="false"] ~ #queue-summary .queue-summary-head,
+  html[data-ui="new"] .queue-aux-toggle[aria-expanded="false"] ~ #queue-summary .queue-summary-chart,
+  html[data-ui="new"] .queue-aux-toggle[aria-expanded="false"] ~ #queue-summary .queue-summary-message { display: none; }
+  html[data-ui="new"] .queue-aux-toggle[aria-expanded="false"] ~ #queue-summary .queue-summary-counts { margin-block: 0; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-ui="new"] .queue-aux-toggle[aria-expanded="true"] .queue-aux-arrow { transform: rotate(180deg); }
+  html[data-ui="new"] #tab-queue:has(#staging-waiting[data-waiting]) .queue-aux-toggle::after { content: "等待空間"; margin-inline-start: auto; color: #fbbf24; font-size: .75rem; }
+  html[data-ui="new"] [data-testid="subtitle-mobile-jump"] { display: block; }
+  html[data-ui="new"] #subtitle-video-search { scroll-margin-top: 5rem; }
+  html[data-ui="new"] #tab-queue > :is(.queue-toolbar, details) { margin-block-end: .5rem; }
+  html[data-ui="new"] #tasks-container > div { padding-block: .625rem; }
+}
+
 html[data-ui="new"] .queue-storage { gap: var(--ui-card-gap); }
 html[data-ui="new"] .capacity-card { padding: var(--ui-card-gap); }
 html[data-ui="new"] .capacity-head, html[data-ui="new"] .capacity-reading,

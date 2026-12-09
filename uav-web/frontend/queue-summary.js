@@ -42,9 +42,7 @@
       for (const button of buttons) {
         button.setAttribute('aria-pressed', String(button.dataset.queueGroup === filter));
       }
-      filterBar.hidden = !filter;
       issueButton.setAttribute('aria-pressed', String(filter === 'issues'));
-      filterLabel.textContent = filter ? '篩選：' + (filter === 'issues' ? '需要處理' : buttonsByGroup.get(filter).querySelector('span').textContent) : '';
       onFilterChange();
     }
 
@@ -55,8 +53,12 @@
       button.onclick = () => selectFilter(button.dataset.queueGroup === filter ? '' : button.dataset.queueGroup);
     }
     filterBar.querySelector('button').onclick = () => {
+      const previous = filter;
       selectFilter('');
-      const restored = panel.hidden ? tab.querySelector('#queue-title') : buttons[0];
+      let restored;
+      if (previous === 'issues') restored = issueButton;
+      else if (panel.hidden) restored = tab.querySelector('#queue-title');
+      else restored = buttonsByGroup.get(previous) || buttons[0];
       restored.focus();
     };
 
@@ -168,7 +170,17 @@
       visibleTasks(tasks) {
         return filter ? tasks.filter(task => filter === 'issues' ? window.queueIssue(task) : groupByStatus.get(task.status) === filter) : tasks;
       },
-      get filtered() { return Boolean(filter); },
+      setFilterResult(filtered, total) {
+        const active = Boolean(filter);
+        const empty = active && filtered.length === 0 && total > 0;
+        filterBar.hidden = !active;
+        filterBar.toggleAttribute('data-empty', empty);
+        const message = active
+          ? '篩選：' + (filter === 'issues' ? '需要處理' : buttonsByGroup.get(filter).querySelector('span').textContent) + (empty ? '（無符合任務）' : '')
+          : '';
+        if (filterLabel.textContent !== message) filterLabel.textContent = message;
+        return empty;
+      },
     };
   };
 })();

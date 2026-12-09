@@ -20,6 +20,14 @@
 
 .queue-summary-head h3 { font-weight: 700; }
 .queue-summary-filter { font-size: .875rem; }
+
+.queue-summary-filter[data-empty] {
+  padding: var(--ui-control-gap, 12px);
+  border: 1px solid #454c5a;
+  border-radius: 8px;
+  background: #1e2229;
+}
+
 .queue-summary-head button, .queue-summary-filter button, .queue-summary-counts button {
   background: #21252e;
   border: 1px solid #454c5a;

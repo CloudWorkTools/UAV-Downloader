@@ -394,6 +394,8 @@
         <div class="min-w-0 flex-1"><h2 class="text-lg font-bold text-white">字幕工作</h2><p class="mt-1 text-sm text-gray-400">選擇影片、設定各階段模型並追蹤獨立字幕佇列。送出前會顯示設定檔快照摘要。</p></div>
         <button id="subtitle-refresh" type="button" class="h-10 rounded border border-[#3e3e4e] px-3 text-sm">重新整理</button>
       </div>
+      <!-- Mobile: jump to video selection (new UI only) -->
+      <a href="#subtitle-video-search" data-testid="subtitle-mobile-jump" class="hidden min-h-10 rounded border border-[#3e3e4e] bg-[#282832] px-3 py-2 text-sm text-center scroll-mt-4">選擇已下載影片 ↓</a>
       <p id="subtitle-error" data-testid="subtitle-error" role="status" class="break-words text-sm text-amber-300"></p>
       <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.3fr)]">
         <section class="space-y-4 rounded-xl border border-[#2e2e3a] bg-[#1a1a22] p-4" aria-labelledby="subtitle-model-title">
@@ -541,7 +543,12 @@
         </div>
       </div>
 
-      <div class="queue-storage">
+      <button id="queue-aux-toggle" data-testid="queue-aux-toggle" type="button" aria-expanded="false" aria-controls="queue-storage queue-summary" class="queue-aux-toggle" onclick="const expanded=this.getAttribute('aria-expanded')==='true';this.setAttribute('aria-expanded',String(!expanded));">
+        <span>容量與摘要</span>
+        <span aria-hidden="true" class="queue-aux-arrow">▼</span>
+      </button>
+
+      <div id="queue-storage" class="queue-storage">
         <section id="staging-panel" hidden class="capacity-card" aria-labelledby="staging-heading">
           <div class="capacity-head">
             <div><h3 id="staging-heading">本機暫存空間</h3><p>下載作業使用的本機磁碟</p></div>
@@ -2000,10 +2007,12 @@
 
       const visibleTasks = queueSummary?.visibleTasks(tasks) ?? tasks;
       taskSelection.setTasks(tasks, visibleTasks);
+      const filterEmpty = queueSummary?.setFilterResult(visibleTasks, tasks.length) ?? false;
       tasks = visibleTasks;
       if (!tasks.length) {
-        const empty = queueSummary?.filtered ? '目前沒有符合篩選條件的任務' : '目前沒有下載任務';
-        container.innerHTML = `<div class="py-16 text-center text-gray-500 bg-[#1a1a22] rounded-xl border border-[#2e2e3a]">${empty}</div>`;
+        container.innerHTML = filterEmpty
+          ? ''
+          : '<div class="py-16 text-center text-gray-500 bg-[#1a1a22] rounded-xl border border-[#2e2e3a]">目前沒有下載任務</div>';
         return;
       }
 
