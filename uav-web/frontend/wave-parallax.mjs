@@ -1,12 +1,12 @@
 import {
-  MathUtils, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, PlaneGeometry,
+  LinearFilter, MathUtils, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, PlaneGeometry,
   Scene, SRGBColorSpace, TextureLoader, Vector2, WebGPURenderer,
 } from 'three/webgpu';
 import {
   cameraPosition, float, fwidth, mix, mx_noise_float, positionWorld,
   positionWorldDirection, texture, uniform, uv, varying, vec2, vec3,
 } from 'three/tsl';
-import { GRAVITY, WAVE_COMPONENTS } from './wave-physics.mjs';
+import { WAVE_COMPONENTS } from './wave-physics.mjs';
 
 let paused = false;
 const sun = vec3(-0.57, 0.16, -0.81).normalize();
@@ -14,10 +14,22 @@ const sun = vec3(-0.57, 0.16, -0.81).normalize();
 function skyColor(sky, direction) {
   const coord = vec2(direction.x.mul(0.62).add(0.49), direction.y.mul(1.3).max(0.004));
   const disk = direction.dot(sun).smoothstep(0.99989, 0.99999);
-  return texture(sky, coord).rgb.add(vec3(1, 0.73, 0.39).mul(disk));
+  const horizon = vec3(0.41, 0.425, 0.445);
+  return mix(horizon, texture(sky, coord).rgb, direction.y.smoothstep(-0.006, 0.036)).add(vec3(1, 0.73, 0.39).mul(disk));
 }
 
-function animateOcean(material, sky, time, aspect) {
+function windWaves(atlas, parcel, seconds) {
+  const frame = seconds.mul(64 / 6).mod(64);
+  const pixel = parcel.fract().mul(128).add(1);
+  function sample(index) {
+    const tile = vec2(index.mod(8), index.div(8).floor());
+    const coord = tile.mul(130).add(pixel).div(1040);
+    return texture(atlas, vec2(coord.x, coord.y.oneMinus())).level(0).rgb;
+  }
+  return mix(sample(frame.floor()), sample(frame.floor().add(1).mod(64)), frame.fract()).sub(0.5).mul(6);
+}
+
+function animateOcean(material, sky, atlas, time, aspect) {
   // 用公尺計算波長，網格靠近鏡頭時加密，讓同一個波峰可以從遠處一路進入前景。
   const distance = uv().y.mul(6.55).exp().sub(1);
   const water = vec2(uv().x.sub(0.5).mul(distance.add(6)).mul(aspect.max(1)).mul(1.8),
@@ -43,35 +55,33 @@ function animateOcean(material, sky, time, aspect) {
   const largeNormal = varying(bitangent.cross(tangent).normalize()).normalize();
   const compression = varying(float(1).sub(tangent.x.mul(bitangent.z).sub(tangent.z.mul(bitangent.x))));
   const parcel = varying(water);
-  let ripples = vec2(0, 0);
-  // 只在法線上疊加短波。超過一個像素可辨認的頻率後減弱，避免遠海閃爍。
-  for (const [wavelength, heading, slope] of [[1.65, 0.85, 0.093], [0.81, 1.53, 0.072],
-    [0.38, 0.26, 0.051], [0.18, 2.36, 0.034]]) {
-    const k = 2 * Math.PI / wavelength;
-    const dir = vec2(Math.cos(heading), Math.sin(heading));
-    const bend = parcel.dot(vec2(0.47, -0.61)).mul(k * 0.21).add(time.mul(0.4)).sin();
-    const phase = parcel.dot(dir).mul(k).add(bend).sub(time.mul(Math.sqrt(GRAVITY * k)));
-    const resolved = fwidth(phase).smoothstep(0.65, 2.8).oneMinus();
-    ripples = ripples.add(dir.mul(phase.cos().mul(slope).mul(resolved)));
-  }
-  const normal = largeNormal.sub(vec3(ripples.x, 0, ripples.y)).normalize();
+  const patch = parcel.div(11.2);
+  const wind = windWaves(atlas, patch, time);
+  const shortUV = vec2(patch.y.negate(), patch.x).mul(3.7).add(vec2(0.37, 0.16));
+  const short = windWaves(atlas, shortUV, time.mul(Math.sqrt(3.7)));
+  const footprint = fwidth(patch).length();
+  const resolved = footprint.smoothstep(0.018, 0.1).oneMinus();
+  const fine = footprint.smoothstep(0.005, 0.03).oneMinus();
+  const slopes = wind.xy.mul(resolved.mul(0.115))
+    .add(vec2(short.y, short.x.negate()).mul(fine.mul(0.055)));
+  const normal = largeNormal.sub(vec3(slopes.x, 0, slopes.y)).normalize();
   const eye = cameraPosition.sub(positionWorld).normalize();
   const ray = eye.negate().reflect(normal);
   const fresnel = normal.dot(eye).clamp(0, 1).oneMinus().pow(5).mul(0.98).add(0.02);
   const scattering = varying(surface.y).smoothstep(-0.8, 1.35);
-  const body = mix(vec3(0.003, 0.028, 0.047), vec3(0.012, 0.17, 0.18), scattering);
-  const shine = ray.dot(sun).max(0).pow(180).mul(2.1);
+  const body = mix(vec3(0.003, 0.016, 0.034), vec3(0.012, 0.09, 0.113), scattering);
+  const shine = ray.dot(sun).max(0).pow(250).mul(1.65);
   const color = mix(body, skyColor(sky, ray), fresnel)
     .add(vec3(1, 0.67, 0.34).mul(shine));
   // 白沫沿著被壓縮的水團生成，退浪後短暫留下碎沫；紋理跟著水團運動。
   const bubbles = mx_noise_float(parcel.mul(3.2)).mul(0.55)
     .add(mx_noise_float(parcel.mul(0.85)));
-  const breaking = compression.smoothstep(0.23, 0.44);
-  const residual = varying(wake).smoothstep(0.28, 0.51).mul(0.46);
-  const foam = breaking.max(residual).mul(bubbles.add(breaking).smoothstep(0.05, 0.84));
+  const breaking = compression.add(wind.z.mul(resolved).mul(0.035)).smoothstep(0.135, 0.33);
+  const residual = varying(wake).smoothstep(0.17, 0.38).mul(0.56);
+  const foam = breaking.max(residual).mul(bubbles.add(wind.z.mul(0.28)).add(breaking.mul(0.48)).smoothstep(0.15, 0.77));
   const waterColor = mix(color, vec3(0.75, 0.82, 0.78), foam);
   material.colorNode = mix(waterColor, skyColor(sky, vec3(eye.x.negate(), 0, eye.z.negate())),
-    varying(distance).smoothstep(95, 540).mul(0.92));
+    varying(distance).smoothstep(55, 350));
 }
 
 export async function mountWave(frame, toggle, signal) {
@@ -94,7 +104,7 @@ export async function mountWave(frame, toggle, signal) {
   const aspect = uniform(1);
   const offset = new Vector2();
   const events = new AbortController();
-  let art;
+  let sky, atlas;
   let animation, lastFrame;
   const resize = new ResizeObserver(render);
 
@@ -108,7 +118,8 @@ export async function mountWave(frame, toggle, signal) {
     canvas.remove();
     geometry.dispose();
     material.dispose();
-    art?.dispose();
+    sky?.dispose();
+    atlas?.dispose();
     void renderer.dispose().catch(() => {});
   }
 
@@ -163,11 +174,15 @@ export async function mountWave(frame, toggle, signal) {
     await renderer.init();
     signal.throwIfAborted();
     const loader = new TextureLoader();
-    art = await loader.loadAsync('/wave-sky.webp');
+    sky = await loader.loadAsync('/wave-sky.webp');
     signal.throwIfAborted();
-    art.colorSpace = SRGBColorSpace;
-    scene.backgroundNode = skyColor(art, positionWorldDirection);
-    animateOcean(material, art, time, aspect);
+    atlas = await loader.loadAsync('/wave-spectrum.webp');
+    signal.throwIfAborted();
+    atlas.generateMipmaps = false;
+    atlas.minFilter = LinearFilter;
+    sky.colorSpace = SRGBColorSpace;
+    scene.backgroundNode = skyColor(sky, positionWorldDirection);
+    animateOcean(material, sky, atlas, time, aspect);
     renderer.onDeviceLost = dispose;
     render();
     if (events.signal.aborted) return;
