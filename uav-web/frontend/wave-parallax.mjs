@@ -98,7 +98,11 @@ export async function mountWave(frame, toggle, signal) {
   const adapter = await navigator.gpu?.requestAdapter({ featureLevel: 'compatibility' }).catch(() => null);
   signal.throwIfAborted();
   // Chromium 的軟體 WebGPU 可能只畫出白色，改用能執行同一組取樣的 WebGL2。
-  const renderer = new WebGPURenderer({ forceWebGL: !adapter || adapter.info?.isFallbackAdapter });
+  return drawWave(frame, toggle, signal, !adapter || adapter.info?.isFallbackAdapter);
+}
+
+async function drawWave(frame, toggle, signal, forceWebGL) {
+  const renderer = new WebGPURenderer({ forceWebGL });
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-hidden', 'true');
   const scene = new Scene();
@@ -133,6 +137,12 @@ export async function mountWave(frame, toggle, signal) {
     void renderer.dispose().catch(() => {});
   }
 
+  function recover() {
+    if (events.signal.aborted) return;
+    dispose();
+    if (!signal.aborted && !forceWebGL) void drawWave(frame, toggle, signal, true).catch(() => {});
+  }
+
   function render() {
     const { clientWidth: width, clientHeight: height } = frame;
     if (!width || !height) return;
@@ -144,7 +154,7 @@ export async function mountWave(frame, toggle, signal) {
     camera.position.x = offset.x;
     camera.lookAt(offset.x * 2, offset.y, -14);
     camera.updateProjectionMatrix();
-    try { renderer.render(scene, camera); } catch { dispose(); }
+    try { renderer.render(scene, camera); } catch { recover(); }
   }
 
   function animate(now) {
@@ -193,7 +203,7 @@ export async function mountWave(frame, toggle, signal) {
     sky.colorSpace = SRGBColorSpace;
     scene.backgroundNode = skyColor(sky, positionWorldDirection);
     animateOcean(material, sky, atlas, time, aspect);
-    renderer.onDeviceLost = dispose;
+    renderer.onDeviceLost = recover;
     render();
     if (events.signal.aborted) return;
     frame.append(canvas);
@@ -209,6 +219,6 @@ export async function mountWave(frame, toggle, signal) {
     resize.observe(frame);
     if (!paused) animation = requestAnimationFrame(animate);
   } catch {
-    dispose();
+    recover();
   }
 }
