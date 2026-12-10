@@ -159,8 +159,8 @@
     {
       "path": "src/uav_downloader/daemon/task_manager.py",
       "kind": "python-module",
-      "md5": "d3c94224410faa97a56edc81fb53942a",
-      "semantic_hash": "4bb7163f19169be6b5b0ef5f800a8dfe82ca887537226d1dc7c709c6b57d8032"
+      "md5": "25e2632bcb547b0d0c2e2ae0bc5e63ff",
+      "semantic_hash": "e31b4d72ce64f6b682c478d2f860aef28106634370b7103840877a5683ba5dda"
     },
     {
       "path": "src/uav_downloader/metadata.py",
