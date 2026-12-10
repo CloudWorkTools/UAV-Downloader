@@ -16,7 +16,8 @@ window.createVideoSelection = ({startDownload, startBatch}) => {
     }
 
     function flyAllowed() {
-      return root?.dataset?.ui === 'new' && document.body?.dataset?.currentTab === 'browse' &&
+      const ui = root?.dataset?.ui;
+      return (ui === 'new' || ui === 'workbench') && document.body?.dataset?.currentTab === 'browse' &&
         !document.hidden && !reduced?.matches && root.dataset.motion !== 'paused';
     }
 
@@ -129,7 +130,7 @@ window.createVideoSelection = ({startDownload, startBatch}) => {
 
     if (typeof document.addEventListener === 'function' && root?.dataset && typeof MutationObserver === 'function') {
       document.addEventListener('visibilitychange', () => {if (document.hidden) stopFlight();});
-      document.addEventListener('uav:appearance', () => {if (root.dataset.ui !== 'new') stopFlight();});
+      document.addEventListener('uav:appearance', stopFlight);
       reduced?.addEventListener('change', () => stopFlight());
       new MutationObserver(() => {if (root.dataset.motion === 'paused') stopFlight();})
         .observe(root, {attributes: true, attributeFilter: ['data-motion']});

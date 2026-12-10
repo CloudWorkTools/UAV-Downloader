@@ -132,7 +132,8 @@
     chartButton.onclick = () => loadChart(mode === '3d' ? '2d' : '3d');
 
     function syncVisibility() {
-      const visible = document.documentElement.dataset.ui === 'new' && !tab.classList.contains('hidden');
+      const ui = document.documentElement.dataset.ui;
+      const visible = (ui === 'new' || ui === 'workbench') && !tab.classList.contains('hidden');
       panel.hidden = !visible;
       if (visible && !mode) loadChart('2d');
       else if (!visible && mode) {

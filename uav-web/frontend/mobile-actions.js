@@ -189,7 +189,8 @@ window.addEventListener('DOMContentLoaded', () => {
   dialog.addEventListener('click', event => {if (event.target === dialog) {const r = dialog.getBoundingClientRect();if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) close();}});
   function syncPage() {
     const next = ['browse', 'queue'].find(id => !byId('tab-' + id).classList.contains('hidden'));
-    const magic = next === 'browse' && document.documentElement.dataset.ui === 'new';
+    const ui = document.documentElement.dataset.ui;
+    const magic = next === 'browse' && (ui === 'new' || ui === 'workbench');
     const group = magic ? (mobile.matches ? 'magicBrowse' : 'selection') : mobile.matches ? next : undefined;
     if (group !== rootGroup || magic !== dialog.hasAttribute('data-magic')) close();
     page = next;
