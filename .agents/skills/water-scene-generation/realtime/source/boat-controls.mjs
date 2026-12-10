@@ -37,7 +37,6 @@ export function createBoatControls(canvas, camera, { boat, rider }, water, paral
   const state = createBoatBuoyancy(1, -8.8, 0.30, BOAT_LENGTH, BOAT_WIDTH);
   state.y = water.heightAt(state.x, state.z);
   const target = new Vector2(state.x, state.z);
-  const wakePoint = target.clone();
   const pointer = new Vector2();
   const raycaster = new Raycaster();
   const dragPlane = new Plane(new Vector3(0, 1, 0));
@@ -172,7 +171,6 @@ export function createBoatControls(canvas, camera, { boat, rider }, water, paral
         state.x = target.x;
         state.z = target.y;
         state.y = water.heightAt(state.x, state.z);
-        wakePoint.copy(target);
         placeBoat();
       }
       lastAspect = camera.aspect;
@@ -193,11 +191,7 @@ export function createBoatControls(canvas, camera, { boat, rider }, water, paral
           state.heading += turn * Math.min(1, dt * 6.5);
           const sternX = state.x - Math.cos(state.heading) * BOAT_LENGTH * 0.49;
           const sternZ = state.z - Math.sin(state.heading) * BOAT_LENGTH * 0.49;
-          water.liveWake(sternX, sternZ, state.heading);
-          if (Math.hypot(wakePoint.x - state.x, wakePoint.y - state.z) > 0.44) {
-            water.wake(sternX, sternZ, state.heading);
-            wakePoint.set(state.x, state.z);
-          }
+          water.wake(sternX, sternZ, state.heading, speed);
         }
       }
       if (dt > 0) updateBoatBuoyancy(state, time, OCEAN_WIND, dt, water.heightAt);

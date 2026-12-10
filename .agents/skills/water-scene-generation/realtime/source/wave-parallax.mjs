@@ -55,10 +55,12 @@ function animateOcean(material, sky, atlas, time, aspect, interactions) {
     bitangent = bitangent.add(derivative.mul(dirZ));
     wake = wake.add(angle.add(omega * 0.85).sin().mul(amplitude * k * steepness));
   }
-  const disturbance = interactions.shader(surface.xz);
-  material.positionNode = surface.add(vec3(0, disturbance.x, 0));
-  const largeNormal = varying(bitangent.cross(tangent).normalize()
-    .sub(vec3(disturbance.y, 0, disturbance.z))).normalize();
+  const ripple = interactions.rippleShader(surface.xz);
+  material.positionNode = surface.add(vec3(0, ripple.x, 0));
+  const wakeMarks = interactions.wakeShader(positionWorld.xz);
+  const surfaceSlope = varying(ripple.yz).add(wakeMarks.xy);
+  const largeNormal = varying(bitangent.cross(tangent).normalize())
+    .sub(vec3(surfaceSlope.x, 0, surfaceSlope.y)).normalize();
   const compression = varying(float(1).sub(tangent.x.mul(bitangent.z).sub(tangent.z.mul(bitangent.x))));
   const parcel = varying(water);
   const patch = parcel.div(11.2).add(vec2(mx_noise_float(parcel.mul(0.13)),
@@ -95,7 +97,7 @@ function animateOcean(material, sky, atlas, time, aspect, interactions) {
   const filaments = lace.mul(0.68).add(0.12).mul(flecks);
   const froth = breaking.mul(breaking).mul(0.38).add(breaking.max(residual).mul(filaments));
   const foam = mix(breaking.mul(0.18), froth, resolved).mul(varying(distance).smoothstep(30, 115).oneMinus());
-  const localFoam = varying(disturbance.w).clamp(0, 0.82);
+  const localFoam = varying(ripple.w).max(wakeMarks.z).clamp(0, 0.82);
   const waterColor = mix(color, vec3(0.73, 0.79, 0.78), foam.max(localFoam));
   material.colorNode = mix(waterColor, skyColor(sky, vec3(eye.x.negate(), 0, eye.z.negate())),
     varying(distance).smoothstep(55, 350));
