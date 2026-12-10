@@ -48,6 +48,10 @@ manifest 的 include 清單界定本次盤點。它涵蓋現有批次前端、HT
 
 預設邊界為 PR 交付審查前，實際設定及完整操作依[同步政策](../agents/flow-docs-sync.md)。政策預設位置 `AGENTS.md` 因明示的本機專用規則覆寫為 `docs/agents/flow-docs-sync.md`；其餘採技能預設路徑。CI 由 `.github/workflows/web-check.yml` 驗證，文件維護與獨立審查由準備端代理依 [審查效率規則](../agents/review-efficiency.md)執行；未安裝 strict pre-commit hook。遠端是否將此檢查列為必要合併條件須另行核對。
 
+交付時依[貢獻指南](../../CONTRIBUTING.md#qwen-單一階段交接)使用 [CI 監看指令](../../scripts/watch_web_ci.py)，把同一次執行與完整候選 SHA 綁定。讀取暫時失敗時重查同一次執行。合併仍需確認 GitHub 上該候選版本的必要檢查。
+
+佇列派送與重啟恢復的測試入口見[暫存清除與等待任務驗證](../../.agents/skills/staging-cleanup-verification/SKILL.md)。同一筆等待任務以 ID 追蹤，核對容量升降、修改設定和重新載入狀態檔之後的排隊結果。
+
 專案檢查器為 `tools/flow-docs/flow_checker.py`，獨立隔離回歸入口為：
 
 ```bash

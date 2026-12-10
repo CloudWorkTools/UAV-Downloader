@@ -100,7 +100,9 @@ elif args and args[0] == 'start':
     save()
 elif args and args[0] == 'wait':
     if os.environ.get('FAKE_WAIT_SLEEP'):
-        print('wait-private-error', file=sys.stderr)
+        print('wait-private-error', file=sys.stderr, flush=True)
+        if os.environ.get('FAKE_WAIT_READY'):
+            Path(os.environ['FAKE_WAIT_READY']).touch(mode=0o600)
         time.sleep(float(os.environ['FAKE_WAIT_SLEEP']))
     c = container(args[-1]); c['status'] = 'exited'
     default_exit = '0' if 'uav-probe' in ' '.join(c.get('command', [])) or 'os.chown' in ' '.join(c.get('command', [])) else '7'
@@ -274,11 +276,12 @@ class DockerEvidenceTests(unittest.TestCase):
         process = subprocess.Popen(
             [sys.executable, str(SCRIPT), 'run', '--evidence-root', str(self.evidence),
              '--image', 'private-image', '--timeout', '10', '--', 'python', '-c', 'pass'],
-            cwd=ROOT, env={**self.env, 'FAKE_WAIT_SLEEP': '5'},
+            cwd=ROOT, env={**self.env, 'FAKE_WAIT_SLEEP': '5',
+                           'FAKE_WAIT_READY': str(self.base / 'wait-ready')},
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline:
-            if self.log.exists() and any(json.loads(line)[0] == 'wait' for line in self.log.read_text().splitlines()):
+            if (self.base / 'wait-ready').exists():
                 break
             if process.poll() is not None:
                 self.fail('evidence command exited before Docker wait started')

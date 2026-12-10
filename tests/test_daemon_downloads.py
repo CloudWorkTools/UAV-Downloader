@@ -1961,26 +1961,43 @@ def test_dispatch_starts_five_staged_jobs_when_space_is_available(manager, monke
             time.sleep(0.01)
         assert len(manager._active) == 1
         assert manager.staging_status(capacity_only=True)['waiting_count'] == 5
-        with manager._lock:
-            tasks[5].error = '暫存可用空間不足'
-        free[0] = 99_590_000_000
-        deadline = time.monotonic() + 3
+        free[0] = 75_000_000_000
+        deadline = time.monotonic() + 5
         while len(manager._active) < 5 and time.monotonic() < deadline:
             time.sleep(0.01)
         assert len(manager._active) == 5
-        assert tasks[5].task_id in manager._queue
+        pending = [task for task in tasks if task.task_id not in manager._active]
+        assert len(pending) == 1
+        waiting = pending[0]
+        assert waiting.task_id in manager._queue
         deadline = time.monotonic() + 3
-        while tasks[5].phase != '等待下載名額' and time.monotonic() < deadline:
+        while waiting.phase != '等待暫存空間' and time.monotonic() < deadline:
             time.sleep(0.01)
-        assert tasks[5].status == 'pending'
-        assert tasks[5].phase == '等待下載名額'
-        assert tasks[5].error is None
-        assert manager.update_tasks([tasks[5].task_id], subtitle_mode='none')['updated'] == [tasks[5].task_id]
-        assert tasks[5].phase == '等待下載名額'
+        assert waiting.phase == '等待暫存空間'
+        assert manager.staging_status(capacity_only=True)['waiting_count'] == 1
+        with manager._lock:
+            waiting.error = '暫存可用空間不足'
+        for available, phase in [(99_590_000_000, '等待下載名額'),
+                                 (75_000_000_000, '等待暫存空間'),
+                                 (99_590_000_000, '等待下載名額')]:
+            free[0] = available
+            deadline = time.monotonic() + 3
+            while waiting.phase != phase and time.monotonic() < deadline:
+                time.sleep(0.01)
+            assert waiting.status == 'pending'
+            assert waiting.phase == phase
+            assert waiting.task_id in manager._queue
+            assert manager.staging_status(capacity_only=True)['waiting_count'] == (phase == '等待暫存空間')
+        assert waiting.error is None
+        assert manager.update_tasks([waiting.task_id], subtitle_mode='zh')['updated'] == [waiting.task_id]
+        assert waiting.phase == '等待下載名額'
         manager._save_tasks()
         restored = tm.TaskManager(state_path=manager._state_path)
-        assert restored.get_task(tasks[5].task_id).status == 'pending'
-        assert tasks[5].task_id in restored._queue
+        restored_task = restored.get_task(waiting.task_id)
+        assert restored_task.status == 'pending'
+        assert restored_task.phase == '等待下載名額'
+        assert restored_task.subtitle_mode == 'zh'
+        assert waiting.task_id in restored._queue
         assert manager.staging_status(capacity_only=True)['waiting_count'] == 0
     finally:
         manager._running = False
