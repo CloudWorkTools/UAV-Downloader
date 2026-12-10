@@ -896,8 +896,9 @@ class TaskManager:
             return False
         return False
 
-    def _staging_admit(self, task):
-        task._transfer_needed = None
+    def _staging_admit(self, task, *, probe=False):
+        if not probe:
+            task._transfer_needed = None
         if not task.staging_dir or task.subtitles_only:
             return True
         try:
@@ -934,7 +935,10 @@ class TaskManager:
                         active += os.stat(self._staging_existing_path(other.staging_dir)).st_dev == device
                     except OSError:
                         continue
-            if available >= needed + active * 3 * _STAGING_BYTES_PER_SLOT:
+            enough = available >= needed + active * 3 * _STAGING_BYTES_PER_SLOT
+            if probe:
+                return enough
+            if enough:
                 task._staging_needed = 0
                 task.error = None
                 return True
@@ -959,6 +963,8 @@ class TaskManager:
                     return False
         except (OSError, ValueError):
             pass
+        if probe:
+            return False
         if task.phase != _STAGING_WAIT:
             task.set_phase(_STAGING_WAIT)
         return False
@@ -1405,6 +1411,11 @@ class TaskManager:
                 self._queue.sort(key=lambda tid: not (self._tasks.get(tid) and self._staging_complete(self._tasks[tid])))
                 for _ in range(len(self._queue)):
                     if len(self._active) >= self.max_concurrent:
+                        for tid in self._queue:
+                            task = self._tasks.get(tid)
+                            if task and task.phase == _STAGING_WAIT and self._staging_admit(task, probe=True):
+                                task.error = None
+                                task.set_phase("等待下載")
                         break
                     tid = self._queue.pop(0)
                     task = self._tasks.get(tid)

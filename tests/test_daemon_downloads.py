@@ -1945,8 +1945,9 @@ def test_dispatch_starts_five_staged_jobs_when_space_is_available(manager, monke
     import threading
     import time
 
+    free = [12_570_000_000]
     monkeypatch.setattr(tm.shutil, 'disk_usage',
-                        lambda path: SimpleNamespace(total=100_000_000_000, free=100_000_000_000))
+                        lambda path: SimpleNamespace(total=100_000_000_000, free=free[0]))
     manager.max_concurrent = 5
     tasks = [manager.add_task(f'https://missav.ai/mimk-{900 + i}', staging_dir=str(tmp_path))
              for i in range(6)]
@@ -1955,13 +1956,43 @@ def test_dispatch_starts_five_staged_jobs_when_space_is_available(manager, monke
     dispatcher.start()
     try:
         deadline = time.monotonic() + 3
+        while manager.staging_status(capacity_only=True)['waiting_count'] < 5 and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert len(manager._active) == 1
+        assert manager.staging_status(capacity_only=True)['waiting_count'] == 5
+        with manager._lock:
+            tasks[5].error = '暫存可用空間不足'
+        free[0] = 99_590_000_000
+        deadline = time.monotonic() + 3
         while len(manager._active) < 5 and time.monotonic() < deadline:
             time.sleep(0.01)
         assert len(manager._active) == 5
         assert tasks[5].task_id in manager._queue
+        deadline = time.monotonic() + 3
+        while tasks[5].phase != '等待下載' and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert tasks[5].status == 'pending'
+        assert tasks[5].phase == '等待下載'
+        assert tasks[5].error is None
+        assert manager.staging_status(capacity_only=True)['waiting_count'] == 0
     finally:
         manager._running = False
         dispatcher.join(2)
+
+
+def test_staging_probe_keeps_waiting_and_has_no_side_effects(manager, monkeypatch, tmp_path):
+    task = manager.add_task('https://missav.ai/mimk-999', staging_dir=str(tmp_path))
+    task.set_phase('等待暫存空間')
+    task.error = '保留錯誤'
+    task._staging_needed = 6_000_000_000
+    task._transfer_needed = ('unchanged', True)
+    monkeypatch.setattr(tm.shutil, 'disk_usage',
+                        lambda path: SimpleNamespace(total=5_000_000_000, free=4_000_000_000))
+    monkeypatch.setattr(manager, '_can_transfer_staging', lambda task: pytest.fail('probe attempted transfer'))
+    assert not manager._staging_admit(task, probe=True)
+    assert (task.status, task.phase, task.error) == ('pending', '等待暫存空間', '保留錯誤')
+    assert task._staging_needed == 6_000_000_000
+    assert task._transfer_needed == ('unchanged', True)
 
 
 def test_staging_slots_follow_free_space_on_same_device(manager, monkeypatch, tmp_path):
