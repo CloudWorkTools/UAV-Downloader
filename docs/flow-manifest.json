@@ -486,7 +486,7 @@
     {
       "path": "uav-web/frontend/workbench.css",
       "kind": "file",
-      "md5": "5976760c64afb6907deb0179fc28aeba"
+      "md5": "8afa5403fbac68d6ad42584c2e865c90"
     },
     {
       "path": "uav-web/frontend/storm-geometry.mjs",
@@ -4816,6 +4816,62 @@
       "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\u54e1",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/e7a08f9da84690dd26f47ded4fa2c40bb7eed4f02a21a2c9ac4e2c5053a9244f.json"
+    },
+    {
+      "feature": "browse.missav",
+      "fingerprint": "84242491cdfbdf5406a0ffc5b9216e1adcb0782e80541e9c6eb4441bd5283121",
+      "reviewer": "Claude Code Opus\uff08\u672a\u53c3\u8207\u5be6\u4f5c\uff09",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/browse.missav/84242491cdfbdf5406a0ffc5b9216e1adcb0782e80541e9c6eb4441bd5283121.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "fb55f8bd740b9187e033fe26978a4fa65342a4c02e0e4f3dec691413ff4c9572",
+      "reviewer": "Claude Code Opus\uff08\u672a\u53c3\u8207\u5be6\u4f5c\uff09",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/fb55f8bd740b9187e033fe26978a4fa65342a4c02e0e4f3dec691413ff4c9572.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "d39da294b7a738d8d56f013e935ebddb61cc260ce1af968ba6c6c7db922f788a",
+      "reviewer": "Claude Code Opus\uff08\u672a\u53c3\u8207\u5be6\u4f5c\uff09",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/d39da294b7a738d8d56f013e935ebddb61cc260ce1af968ba6c6c7db922f788a.json"
+    },
+    {
+      "feature": "nas.files",
+      "fingerprint": "a8bdc0113c47310f317b64b0930dd1295763293a4bc3c317721f20c68737adbf",
+      "reviewer": "Claude Code Opus\uff08\u672a\u53c3\u8207\u5be6\u4f5c\uff09",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/nas.files/a8bdc0113c47310f317b64b0930dd1295763293a4bc3c317721f20c68737adbf.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "973a70db28fcdd411bfaec5cd9b9a472196b8eda2e40d1fa857381a2d8dcd4c4",
+      "reviewer": "Claude Code Opus\uff08\u672a\u53c3\u8207\u5be6\u4f5c\uff09",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/973a70db28fcdd411bfaec5cd9b9a472196b8eda2e40d1fa857381a2d8dcd4c4.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "177d0fa00d752b830e7223c4f5908e8534428526ca3ce42ad6997d7bb0723e8c",
+      "reviewer": "Claude Code Opus\uff08\u672a\u53c3\u8207\u5be6\u4f5c\uff09",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/177d0fa00d752b830e7223c4f5908e8534428526ca3ce42ad6997d7bb0723e8c.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "b7768da5af4df7f0c9d74b5c2adf88e208733be5f2625d4338c398fd8da9b752",
+      "reviewer": "Claude Code Opus\uff08\u672a\u53c3\u8207\u5be6\u4f5c\uff09",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/b7768da5af4df7f0c9d74b5c2adf88e208733be5f2625d4338c398fd8da9b752.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "909d1a4d60c8e98adf1980cfc91d78a833756a88905c5ade4b2c146fdbd222e3",
+      "reviewer": "Claude Code Opus\uff08\u672a\u53c3\u8207\u5be6\u4f5c\uff09",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/909d1a4d60c8e98adf1980cfc91d78a833756a88905c5ade4b2c146fdbd222e3.json"
     }
   ],
   "policy_inputs": [

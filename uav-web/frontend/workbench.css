@@ -46,6 +46,7 @@ html[data-ui="workbench"] #workbench-scene {
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  opacity: .72;
 }
 
 html[data-ui="workbench"] #workbench-scene canvas { display: block; width: 100%; height: 100%; }
@@ -137,6 +138,15 @@ html[data-ui="workbench"] .app-quick-download {
   align-items: center;
   justify-content: center;
 }
+html[data-ui="workbench"] #workbench-motion:not([hidden]) {
+  border: 1px solid var(--uav-line);
+  border-radius: 10px;
+  background: var(--uav-raised);
+  color: var(--uav-text);
+}
+html[data-ui="workbench"] #workbench-motion:not([hidden]):hover {
+  border-color: var(--uav-focus);
+}
 
 html[data-ui="workbench"] .workspace-scroll {
   margin-inline-start: clamp(13rem, 18vw, 16.5rem);
@@ -150,6 +160,10 @@ html[data-ui="workbench"] #workbench-drop {
 html[data-ui="workbench"] main {
   max-width: min(100%, 100rem);
   padding: clamp(20px, 3vw, 42px);
+}
+html[data-ui="workbench"] .workspace-scroll > footer {
+  max-width: min(100%, 100rem);
+  padding-inline: clamp(20px, 3vw, 42px);
 }
 
 /* Shared raised-card language for every tab. */
@@ -241,6 +255,7 @@ html[data-ui="workbench"] .category-sidebar {
   html[data-ui="workbench"] .app-header-tools > button:not(.appearance-selector) { width: auto; flex: 1 1 auto; min-height: 44px; padding-inline: 8px; }
   html[data-ui="workbench"] .workspace-scroll { margin-inline-start: 0; }
   html[data-ui="workbench"] main { padding: 145px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left)); }
+  html[data-ui="workbench"] .workspace-scroll > footer { padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right)); }
   html[data-ui="workbench"] .browse-layout { grid-template-columns: minmax(0,1fr); grid-template-areas: "toolbar" "filters" "results"; }
 }
 
@@ -249,6 +264,7 @@ html[data-ui="workbench"] .category-sidebar {
   html[data-ui="workbench"] #daemon-status-badge { padding-inline: 6px; }
   html[data-ui="workbench"] .appearance-selector label { padding-inline: 5px; font-size: .75rem; }
   html[data-ui="workbench"] main { padding-inline: 12px; }
+  html[data-ui="workbench"] .workspace-scroll > footer { padding-inline: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -261,6 +277,7 @@ html[data-ui="workbench"] #download-selected-button:not([hidden]),
 html[data-ui="workbench"] #queue-selection-mode:not([hidden]),
 html[data-ui="workbench"] #queue-add-mobile:not([hidden]),
 html[data-ui="workbench"] #queue-more-mobile:not([hidden]) { display: inline-flex !important; }
+html[data-ui="workbench"] #queue-add-mobile:not([hidden]) { align-items: center; justify-content: center; }
 html[data-ui="workbench"] #queue-batch-actions:not([hidden]) { display: flex !important; }
 
 /* Mobile nav compact for 5 columns at 320px. */
@@ -268,9 +285,6 @@ html[data-ui="workbench"] #queue-batch-actions:not([hidden]) { display: flex !im
   html[data-ui="workbench"] .app-navigation .tab-btn { font-size: .72rem; padding-inline: 2px; justify-content: center; min-width: 0; }
   html[data-ui="workbench"] .queue-toolbar > div:first-child { flex-wrap: wrap; }
 }
-
-/* Darken particles behind text. */
-html[data-ui="workbench"] .tab-content { background: rgba(8,17,29,.88); }
 
 /* Center nav button content. */
 html[data-ui="workbench"] .app-navigation .tab-btn { align-items: center; }
