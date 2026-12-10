@@ -2370,175 +2370,175 @@
     {
       "feature": "download.batch",
       "fingerprint": "8cb0c1aae8d2a71b87f3dd3a52fc65c12a5cefde37bfae65154196394b55cc5f",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 candidate_review",
+      "reviewer": "Codex 獨立審查代理 candidate_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/8cb0c1aae8d2a71b87f3dd3a52fc65c12a5cefde37bfae65154196394b55cc5f.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "a8e77f001451fb9cc8bf3478cfee3415d1752db2973121fcb91673bfe51e2e4b",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 candidate_review",
+      "reviewer": "Codex 獨立審查代理 candidate_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/a8e77f001451fb9cc8bf3478cfee3415d1752db2973121fcb91673bfe51e2e4b.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "01fe6d61573bcfe723b5cad3104c7cf48735c17be94c54be70e0f9d86f6b85e3",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 candidate_review",
+      "reviewer": "Codex 獨立審查代理 candidate_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/01fe6d61573bcfe723b5cad3104c7cf48735c17be94c54be70e0f9d86f6b85e3.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "73c0842fa16b90747c401283e3fdadacc69ac57413a94f5a48ea384aab56fe61",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 candidate_review",
+      "reviewer": "Codex 獨立審查代理 candidate_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/73c0842fa16b90747c401283e3fdadacc69ac57413a94f5a48ea384aab56fe61.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "e80f6b8f77b1f4d610b4b282c35d8ece9d50d52293fef338690f213f3271296d",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 candidate_review",
+      "reviewer": "Codex 獨立審查代理 candidate_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/e80f6b8f77b1f4d610b4b282c35d8ece9d50d52293fef338690f213f3271296d.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "fe91a15fbe389943f776a53195b77f860e9c52898744539f18537df1960a9baf",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 candidate_review",
+      "reviewer": "Codex 獨立審查代理 candidate_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/fe91a15fbe389943f776a53195b77f860e9c52898744539f18537df1960a9baf.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "02d0f4386b5d5e959ebd4550fc8bb79808defdf779d1755463b470a4fbc71f81",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 candidate_review",
+      "reviewer": "Codex 獨立審查代理 candidate_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/02d0f4386b5d5e959ebd4550fc8bb79808defdf779d1755463b470a4fbc71f81.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "00f2fcffe1bd14239b45d8f087f93c3bc58c3d726b3b40fa9a666682bce5dbbb",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 candidate_review",
+      "reviewer": "Codex 獨立審查代理 candidate_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/00f2fcffe1bd14239b45d8f087f93c3bc58c3d726b3b40fa9a666682bce5dbbb.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "851a5f51aec0c0bd685ed4cee69de4907b8ffd825cc3c67cd55686c3a213477e",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 candidate_review",
+      "reviewer": "Codex 獨立審查代理 candidate_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/851a5f51aec0c0bd685ed4cee69de4907b8ffd825cc3c67cd55686c3a213477e.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "1e8302d3b605a5cc896e0c5f6cf4db77a537326e85beb00c37aa9d139c5cb7f6",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 candidate_review",
+      "reviewer": "Codex 獨立審查代理 candidate_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/1e8302d3b605a5cc896e0c5f6cf4db77a537326e85beb00c37aa9d139c5cb7f6.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "ede3fb78fe19e3d741d1e41e32141b6a56dc0530bbdf047d283216b61305f397",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/ede3fb78fe19e3d741d1e41e32141b6a56dc0530bbdf047d283216b61305f397.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "eb06bc958b7a414c555c0b6f51c6980df397d02d893975ced288f1cb81967ca7",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/eb06bc958b7a414c555c0b6f51c6980df397d02d893975ced288f1cb81967ca7.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "8691fce713452e5eec77b788272c81d5089e4061b1a085a9365f8ce8181bf403",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/8691fce713452e5eec77b788272c81d5089e4061b1a085a9365f8ce8181bf403.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "83cdba3751a5a7f5f2cf9bc47540982f69f41984e664c4cd95e46d679d2fc673",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/83cdba3751a5a7f5f2cf9bc47540982f69f41984e664c4cd95e46d679d2fc673.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "58da9e0dfa4cc06bdc4af3ca400c1c138449721c131c6ae8a5b5e56e60b3f008",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/58da9e0dfa4cc06bdc4af3ca400c1c138449721c131c6ae8a5b5e56e60b3f008.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "b17d991d1e31c69ae2cad184a8991f22170e166995f80cec5386daf7dd646aa1",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/b17d991d1e31c69ae2cad184a8991f22170e166995f80cec5386daf7dd646aa1.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "ff8b5eeaac2bd5708579069e65a3e382ef1245fab523e641a11cc2e469121638",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/ff8b5eeaac2bd5708579069e65a3e382ef1245fab523e641a11cc2e469121638.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "e9fe2ffd588b9d01f0ddf32802385e9bef95f95f9d9a3bbb6e5e015f4e78445a",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/e9fe2ffd588b9d01f0ddf32802385e9bef95f95f9d9a3bbb6e5e015f4e78445a.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "1cfeafc2f6afa52be660c83893f8587158f0716e725e2be5990e5438b153c92e",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/1cfeafc2f6afa52be660c83893f8587158f0716e725e2be5990e5438b153c92e.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "872d84085c2f7db54a25ca693487a880ccbbf84a6ce7a32d9a8340e8549a7ebc",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/872d84085c2f7db54a25ca693487a880ccbbf84a6ce7a32d9a8340e8549a7ebc.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "317ae0907d7771c08d91b613ab57e8128e9f999974cba6325a8f7f2c5ebce68e",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/317ae0907d7771c08d91b613ab57e8128e9f999974cba6325a8f7f2c5ebce68e.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "3e89cf8b724ce9cd8bc404de681935733d22db63f5afc6f9c9cbf1c0430c9aed",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/3e89cf8b724ce9cd8bc404de681935733d22db63f5afc6f9c9cbf1c0430c9aed.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "9be420432488c224e88b6d55b94ed916e5b3785660cb7d890868ec7e5783467d",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/9be420432488c224e88b6d55b94ed916e5b3785660cb7d890868ec7e5783467d.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "748043876333cc57208a2e57484905a93d641476fb99acc8e3af122c8d3cc6e9",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/748043876333cc57208a2e57484905a93d641476fb99acc8e3af122c8d3cc6e9.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "af1649d7842834da5a7abf39f76310f99d4aa54c49891eb3a25b99ad05b796ad",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/af1649d7842834da5a7abf39f76310f99d4aa54c49891eb3a25b99ad05b796ad.json"
     },
@@ -2664,84 +2664,84 @@
     {
       "feature": "download.batch",
       "fingerprint": "62cc170c5f639a08b8007f62a7c6cac219dc1754f6cb8410601ecd73c49b24e4",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/62cc170c5f639a08b8007f62a7c6cac219dc1754f6cb8410601ecd73c49b24e4.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "f112b13c10e69339d2f425a136c40c7640f51e2a448d3f1f17bd11d4b48a0107",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/f112b13c10e69339d2f425a136c40c7640f51e2a448d3f1f17bd11d4b48a0107.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "5afbc3f7969d17021678e6d9096e8bf719852f6527ca7b048e03dd438f9e37e4",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/5afbc3f7969d17021678e6d9096e8bf719852f6527ca7b048e03dd438f9e37e4.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "0d88f4f686f88e63d9210d31cfa605b6f13684b964e63b4d3cd61e2408002086",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/0d88f4f686f88e63d9210d31cfa605b6f13684b964e63b4d3cd61e2408002086.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "3ce5d0d88cfffa7d1211699631d9c063cc0000c0fb4eb510dac7c5a51eca7d7c",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/3ce5d0d88cfffa7d1211699631d9c063cc0000c0fb4eb510dac7c5a51eca7d7c.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "79c0c79c86214792c8fce39b9330834e4a1e021e6c56576703a858a751e0bc92",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/79c0c79c86214792c8fce39b9330834e4a1e021e6c56576703a858a751e0bc92.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "f48805b36a48df5048810eac38ea49d73d34ba890f634ee239947018cecce907",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/f48805b36a48df5048810eac38ea49d73d34ba890f634ee239947018cecce907.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "c5de040891b584f73000da9bf5eea41c30ea9e53a16f31e99ab6b0227336dc9e",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/c5de040891b584f73000da9bf5eea41c30ea9e53a16f31e99ab6b0227336dc9e.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "b8c507396f0707d674ffc586186db53a113eac5dd39b837fc9736e0bf40da58c",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/b8c507396f0707d674ffc586186db53a113eac5dd39b837fc9736e0bf40da58c.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "a27aa549b70e127792fa78cd174242828459507747e163567fd4a37f7ad0aea6",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/a27aa549b70e127792fa78cd174242828459507747e163567fd4a37f7ad0aea6.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "543f1df895dcb79a173da2a1cfcbc0d1cf754a63003658d567cc3a5902c0b8d2",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/543f1df895dcb79a173da2a1cfcbc0d1cf754a63003658d567cc3a5902c0b8d2.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "dd340341be8d28109742b2d593ed146d58e3bbba785907d46fcb883c8e9351d1",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 force_merge_flow_review",
+      "reviewer": "Codex 獨立審查代理 force_merge_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/dd340341be8d28109742b2d593ed146d58e3bbba785907d46fcb883c8e9351d1.json"
     },
@@ -3063,42 +3063,42 @@
     {
       "feature": "download.batch",
       "fingerprint": "c5f5af25bc752a82489016b9e13bec3edc3a1197785bfe83c8a3550b6c8c3f9f",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 /root/capacity_flow_review",
+      "reviewer": "Codex 獨立審查代理 /root/capacity_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/c5f5af25bc752a82489016b9e13bec3edc3a1197785bfe83c8a3550b6c8c3f9f.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "731d63f8177ff6c10c934e1839546a6086a34a6a30aad553ad2a5c61a514a9dc",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 /root/capacity_flow_review",
+      "reviewer": "Codex 獨立審查代理 /root/capacity_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/731d63f8177ff6c10c934e1839546a6086a34a6a30aad553ad2a5c61a514a9dc.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "449d50e3ac43796b65d88a23d32179416a1488b341c11b6b77311b626ef86562",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 /root/capacity_flow_review",
+      "reviewer": "Codex 獨立審查代理 /root/capacity_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/449d50e3ac43796b65d88a23d32179416a1488b341c11b6b77311b626ef86562.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "4c4b0314d7be55b1f5e54584f06fda1297d14c2586023d46d3f30aad093c4a8c",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 /root/capacity_flow_review",
+      "reviewer": "Codex 獨立審查代理 /root/capacity_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/4c4b0314d7be55b1f5e54584f06fda1297d14c2586023d46d3f30aad093c4a8c.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "fe6f44597b68f252d8b7cdc884c5efeba4ac2c4f76bc3c524f0fd204f602bf81",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 /root/capacity_flow_review",
+      "reviewer": "Codex 獨立審查代理 /root/capacity_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/fe6f44597b68f252d8b7cdc884c5efeba4ac2c4f76bc3c524f0fd204f602bf81.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "2337c88844c4b1045895959a2f2dde0035d704529c27a0e9334d7957b25faa2b",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 /root/capacity_flow_review",
+      "reviewer": "Codex 獨立審查代理 /root/capacity_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/2337c88844c4b1045895959a2f2dde0035d704529c27a0e9334d7957b25faa2b.json"
     },
@@ -3147,63 +3147,63 @@
     {
       "feature": "download.batch",
       "fingerprint": "68aea750bad57c8c24f54a1ecf222259f747827639ea33a47162a26b35706815",
-      "reviewer": "Codex \u7368\u7acb\u8996\u89ba\u8207\u6d41\u7a0b\u5be9\u67e5\u4ee3\u7406 morning_review",
+      "reviewer": "Codex 獨立視覺與流程審查代理 morning_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/68aea750bad57c8c24f54a1ecf222259f747827639ea33a47162a26b35706815.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "08bb2fd2a29519933046567984c6b67ad4f6904fa9215350ef820489d3b10c94",
-      "reviewer": "Codex \u7368\u7acb\u8996\u89ba\u8207\u6d41\u7a0b\u5be9\u67e5\u4ee3\u7406 morning_review",
+      "reviewer": "Codex 獨立視覺與流程審查代理 morning_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/08bb2fd2a29519933046567984c6b67ad4f6904fa9215350ef820489d3b10c94.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "315c3688cdd28ea846eef208aa80c4870cbdceeae8e49ae9395e9dcfdaba27ca",
-      "reviewer": "Codex \u7368\u7acb\u8996\u89ba\u8207\u6d41\u7a0b\u5be9\u67e5\u4ee3\u7406 ripple_review",
+      "reviewer": "Codex 獨立視覺與流程審查代理 ripple_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/315c3688cdd28ea846eef208aa80c4870cbdceeae8e49ae9395e9dcfdaba27ca.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "9a37b1b162e85041cc4e69a2d2a38bac92ddf0aa66fcbe790fe68b73eaa31ac8",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 retro_review",
+      "reviewer": "Codex 獨立審查代理 retro_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/9a37b1b162e85041cc4e69a2d2a38bac92ddf0aa66fcbe790fe68b73eaa31ac8.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "587dd363fe428835d8762d4c68337e114533fd8daba6469d68f4b0fb3bce8014",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 retro_review",
+      "reviewer": "Codex 獨立審查代理 retro_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/587dd363fe428835d8762d4c68337e114533fd8daba6469d68f4b0fb3bce8014.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "7e23291270f6d86cfc79d2d4a8cf2931e0a6ad6148781b0ba80b3899f7a64e83",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 retro_review",
+      "reviewer": "Codex 獨立審查代理 retro_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/7e23291270f6d86cfc79d2d4a8cf2931e0a6ad6148781b0ba80b3899f7a64e83.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "2449cdf56813e71dc33cff7788454b2c938e149bbfe43b97985df36dff3d3a3a",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 retro_review",
+      "reviewer": "Codex 獨立審查代理 retro_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/2449cdf56813e71dc33cff7788454b2c938e149bbfe43b97985df36dff3d3a3a.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "92384a685669a10427f0e51f2f79202b35f2b4e3a4edde6da4df88bc30d31f31",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 retro_review",
+      "reviewer": "Codex 獨立審查代理 retro_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/92384a685669a10427f0e51f2f79202b35f2b4e3a4edde6da4df88bc30d31f31.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "aebe4099ec4d5e8f90cab14025a29f42e9813923418ac6bd2fb8f7e71380ec12",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 retro_review",
+      "reviewer": "Codex 獨立審查代理 retro_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/aebe4099ec4d5e8f90cab14025a29f42e9813923418ac6bd2fb8f7e71380ec12.json"
     },
@@ -3511,119 +3511,119 @@
     {
       "feature": "download.batch",
       "fingerprint": "8248a92b4a7dd8b148964f40a651bd8f30cd98cb70b0fc86df841597ba2be45e",
-      "reviewer": "Codex retro_review\uff08\u7368\u7acb\u5be9\u67e5\uff09",
+      "reviewer": "Codex retro_review（獨立審查）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/8248a92b4a7dd8b148964f40a651bd8f30cd98cb70b0fc86df841597ba2be45e.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "846e8d95b4a1dfd926fe87d7ac0034f2883a68852cfe196423af7944c024b9c5",
-      "reviewer": "Codex retro_review\uff08\u7368\u7acb\u5be9\u67e5\uff09",
+      "reviewer": "Codex retro_review（獨立審查）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/846e8d95b4a1dfd926fe87d7ac0034f2883a68852cfe196423af7944c024b9c5.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "abf8b39f4f5be192a5be04944a1a88fb7922d6fbc75f1e9ecd9acfefe7818252",
-      "reviewer": "Codex retro_review\uff08\u7368\u7acb\u5be9\u67e5\uff09",
+      "reviewer": "Codex retro_review（獨立審查）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/abf8b39f4f5be192a5be04944a1a88fb7922d6fbc75f1e9ecd9acfefe7818252.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "dab07824c4c7521a6fc101964192d8bd33259dffdaacc3a11b6001b4b8cb5bc8",
-      "reviewer": "Codex retro_review\uff08\u7368\u7acb\u5be9\u67e5\uff09",
+      "reviewer": "Codex retro_review（獨立審查）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/dab07824c4c7521a6fc101964192d8bd33259dffdaacc3a11b6001b4b8cb5bc8.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "5c10e78eeffce9e1476174e05a3ec38728e264c37f73731fb609f5995c94e57b",
-      "reviewer": "Codex retro_review\uff08\u7368\u7acb\u5be9\u67e5\uff09",
+      "reviewer": "Codex retro_review（獨立審查）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/5c10e78eeffce9e1476174e05a3ec38728e264c37f73731fb609f5995c94e57b.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "587cd667db9f815012f8a26379caa35cce4169f6a8ac7712b8ede81ee57674af",
-      "reviewer": "Codex retro_review\uff08\u7368\u7acb\u5be9\u67e5\uff09",
+      "reviewer": "Codex retro_review（獨立審查）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/587cd667db9f815012f8a26379caa35cce4169f6a8ac7712b8ede81ee57674af.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "56605f1f8297f98781355ff93545d62aff2b1ba72066323cadf5a786be1e5855",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5",
+      "reviewer": "Codex 獨立流程審查",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/56605f1f8297f98781355ff93545d62aff2b1ba72066323cadf5a786be1e5855.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "c7b4bb1a4d702430db3733aad01c455de708fa0988e2bc35ab7f8cd7f3d8cc2b",
-      "reviewer": "Codex \u7368\u7acb\u684c\u9762\u6d41\u7a0b\u5be9\u67e5",
+      "reviewer": "Codex 獨立桌面流程審查",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/c7b4bb1a4d702430db3733aad01c455de708fa0988e2bc35ab7f8cd7f3d8cc2b.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "f3d1313e3ac2f44c0e0f2cb754767b74522dd57f2644d0c50afd2bbb2c624934",
-      "reviewer": "Codex \u7368\u7acb\u66f8\u518a\u6d41\u7a0b\u5be9\u67e5",
+      "reviewer": "Codex 獨立書冊流程審查",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/f3d1313e3ac2f44c0e0f2cb754767b74522dd57f2644d0c50afd2bbb2c624934.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "60eeac6411bfc08f8741eec2e4f627c45f64c6318a5564e1ab98b7fe55c161b3",
-      "reviewer": "\u7368\u7acb\u6d41\u7a0b\u8207\u5dee\u7570\u5be9\u67e5\u4ee3\u7406",
+      "reviewer": "獨立流程與差異審查代理",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/60eeac6411bfc08f8741eec2e4f627c45f64c6318a5564e1ab98b7fe55c161b3.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "0420e5940a3c209c91d9a4006d91101dc0afa4b24aab2caddc51d1a1e877cf98",
-      "reviewer": "\u7368\u7acb\u6d41\u7a0b\u8207\u5dee\u7570\u5be9\u67e5\u4ee3\u7406",
+      "reviewer": "獨立流程與差異審查代理",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/0420e5940a3c209c91d9a4006d91101dc0afa4b24aab2caddc51d1a1e877cf98.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "5b829bf0516bcbcfb2513b8d3ed43b07f927ee02ca592ea7eba95437d7fe11d2",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\u4ee3\u7406 /root/page_lift_scope",
+      "reviewer": "Codex 獨立流程審查代理 /root/page_lift_scope",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/5b829bf0516bcbcfb2513b8d3ed43b07f927ee02ca592ea7eba95437d7fe11d2.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "ed1625955c0a2134117d66cae92b6ea72e8889aab77456a3923e47d8e815ebb5",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\u4ee3\u7406 /root/page_lift_scope",
+      "reviewer": "Codex 獨立流程審查代理 /root/page_lift_scope",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/ed1625955c0a2134117d66cae92b6ea72e8889aab77456a3923e47d8e815ebb5.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "44bca4e726b848a563fc205a2072ed05b368e16906e90c0c23102f45b428a88b",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\u4ee3\u7406 /root/page_lift_scope",
+      "reviewer": "Codex 獨立流程審查代理 /root/page_lift_scope",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/44bca4e726b848a563fc205a2072ed05b368e16906e90c0c23102f45b428a88b.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "418d4026aa53b7597595f15c75109feedbe77e208005e6658fa05dfb95b0a46e",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5",
+      "reviewer": "Codex 獨立流程審查",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/418d4026aa53b7597595f15c75109feedbe77e208005e6658fa05dfb95b0a46e.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "9c52b19ead0badac1b36c2eb79f297ea059d2056891233bb2606c4ef2ec32dde",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5",
+      "reviewer": "Codex 獨立流程審查",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/9c52b19ead0badac1b36c2eb79f297ea059d2056891233bb2606c4ef2ec32dde.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "11f81879be983c931bea0398e1f4de367bc4aa0a8547772b7a4c194c4c7ba7bd",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5",
+      "reviewer": "Codex 獨立流程審查",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/11f81879be983c931bea0398e1f4de367bc4aa0a8547772b7a4c194c4c7ba7bd.json"
     },
@@ -3735,84 +3735,84 @@
     {
       "feature": "download.batch",
       "fingerprint": "af0215f23721940f9d6d04e35e3ae29d0485c09b517398e6f65c696d7ea71329",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow",
+      "reviewer": "Codex 獨立審查代理 release_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/af0215f23721940f9d6d04e35e3ae29d0485c09b517398e6f65c696d7ea71329.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "276bace24b8f9a9f3f1604814f2c28d95bb025f5fb5d982e5ec82cd3405100de",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow",
+      "reviewer": "Codex 獨立審查代理 release_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/276bace24b8f9a9f3f1604814f2c28d95bb025f5fb5d982e5ec82cd3405100de.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "69b55928dee1ba57e681052eb654beec4ca01881052120cbaa1e551aaf7ffb9d",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow",
+      "reviewer": "Codex 獨立審查代理 release_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/69b55928dee1ba57e681052eb654beec4ca01881052120cbaa1e551aaf7ffb9d.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "89fc5e4f5d9f9b1e05acba2f5bc807f50762e4aeb2d4f65510ec2c46b5f2097e",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow",
+      "reviewer": "Codex 獨立審查代理 release_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/89fc5e4f5d9f9b1e05acba2f5bc807f50762e4aeb2d4f65510ec2c46b5f2097e.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "a6f0f8456efa14d1af1327975461d0f4deb87df410168aba3646990d5fa575ab",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow",
+      "reviewer": "Codex 獨立審查代理 release_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/a6f0f8456efa14d1af1327975461d0f4deb87df410168aba3646990d5fa575ab.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "8442498497660ace46c545b663d66df936bc930dce00b1e8c2f9e97551065289",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow",
+      "reviewer": "Codex 獨立審查代理 release_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/8442498497660ace46c545b663d66df936bc930dce00b1e8c2f9e97551065289.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "5c469c5aa75ba5377375813d8fa627d40d595bf7b74ce599e9decba7fd9525a9",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 flow_verify\uff08GPT-6.2 Sol medium\uff09",
+      "reviewer": "Codex 獨立審查代理 flow_verify（GPT-6.2 Sol medium）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/5c469c5aa75ba5377375813d8fa627d40d595bf7b74ce599e9decba7fd9525a9.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "8e583bf5b4f4d1bc57d6ac56216736e3029be57537f9241aebe3bb527b72bdb6",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 flow_verify\uff08GPT-6.2 Sol medium\uff09",
+      "reviewer": "Codex 獨立審查代理 flow_verify（GPT-6.2 Sol medium）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/8e583bf5b4f4d1bc57d6ac56216736e3029be57537f9241aebe3bb527b72bdb6.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "05c42243ac0555d86feef95c97ef364b73ffdf4fed03106c3d37278479a8139a",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 flow_verify\uff08GPT-6.2 Sol medium\uff09",
+      "reviewer": "Codex 獨立審查代理 flow_verify（GPT-6.2 Sol medium）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/05c42243ac0555d86feef95c97ef364b73ffdf4fed03106c3d37278479a8139a.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "d36d73de5ca1cea4303c63fbffe9711263f0980c18ffcb67975974dbdc20124e",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 flow_verify\uff08GPT-6.2 Sol medium\uff09",
+      "reviewer": "Codex 獨立審查代理 flow_verify（GPT-6.2 Sol medium）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/d36d73de5ca1cea4303c63fbffe9711263f0980c18ffcb67975974dbdc20124e.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "122e8451a0ea9e3dfdfa57d523e25365532e1a6d29dfb958b8240b20276e6443",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 flow_verify\uff08GPT-6.2 Sol medium\uff09",
+      "reviewer": "Codex 獨立審查代理 flow_verify（GPT-6.2 Sol medium）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/122e8451a0ea9e3dfdfa57d523e25365532e1a6d29dfb958b8240b20276e6443.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "80cf557b393e15c3fe7c8f3919aed267046e64bef512d25ec7738016b945b68c",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 flow_verify\uff08GPT-6.2 Sol medium\uff09",
+      "reviewer": "Codex 獨立審查代理 flow_verify（GPT-6.2 Sol medium）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/80cf557b393e15c3fe7c8f3919aed267046e64bef512d25ec7738016b945b68c.json"
     },
@@ -3980,98 +3980,98 @@
     {
       "feature": "download.batch",
       "fingerprint": "6fc210624c65c7457b63e8a1cb7c212c858bdf0784af5f52bc930da35d7e3326",
-      "reviewer": "\u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow_review",
+      "reviewer": "獨立審查代理 release_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/6fc210624c65c7457b63e8a1cb7c212c858bdf0784af5f52bc930da35d7e3326.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "8f0d2735ae653b518c1a589ad0b11520bc92fada7c48739771f248406f465cf9",
-      "reviewer": "\u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow_review",
+      "reviewer": "獨立審查代理 release_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/8f0d2735ae653b518c1a589ad0b11520bc92fada7c48739771f248406f465cf9.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "8206cce5efa513771d8d79f1bd75bf7a51c41aede914017c99047e29343096eb",
-      "reviewer": "\u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow_review",
+      "reviewer": "獨立審查代理 release_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/8206cce5efa513771d8d79f1bd75bf7a51c41aede914017c99047e29343096eb.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "7d07419158167ad0b047f377efe530832cb6b0ff5c8119e82553c765400c8e0d",
-      "reviewer": "\u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow_review",
+      "reviewer": "獨立審查代理 release_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/7d07419158167ad0b047f377efe530832cb6b0ff5c8119e82553c765400c8e0d.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "d43510bc75688989b026bc85d7e7083d93e21b33092537764f255628c643dde8",
-      "reviewer": "\u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow_review",
+      "reviewer": "獨立審查代理 release_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/d43510bc75688989b026bc85d7e7083d93e21b33092537764f255628c643dde8.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "e2c64fe87fda0d2f3d0ac0bd377bcff25eec101619abdf7b2f762863e5a4a39f",
-      "reviewer": "\u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow_review",
+      "reviewer": "獨立審查代理 release_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/e2c64fe87fda0d2f3d0ac0bd377bcff25eec101619abdf7b2f762863e5a4a39f.json"
     },
     {
       "feature": "video.duplicates",
       "fingerprint": "0b7dd047b73a21ec33477f9c2886e6e4a8b4b50ad1e1c8e94ed946fb03175292",
-      "reviewer": "\u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow_review",
+      "reviewer": "獨立審查代理 release_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/0b7dd047b73a21ec33477f9c2886e6e4a8b4b50ad1e1c8e94ed946fb03175292.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "e2c8900b9b6d21dccc4bf63a41c8263a3d7454dd06c7e7ec973fa863d8348cc5",
-      "reviewer": "\u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow_review",
+      "reviewer": "獨立審查代理 release_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/e2c8900b9b6d21dccc4bf63a41c8263a3d7454dd06c7e7ec973fa863d8348cc5.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "d4bb72eaa5511570eee6b3b82db4d172e5d1bc37e2513707b85034b17e64f2e9",
-      "reviewer": "\u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow_review",
+      "reviewer": "獨立審查代理 release_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/d4bb72eaa5511570eee6b3b82db4d172e5d1bc37e2513707b85034b17e64f2e9.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "4b5e8cfe6bf5edf91a24e42690f24e9b162c05242bbccf7838e15dce16316c18",
-      "reviewer": "\u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow_review",
+      "reviewer": "獨立審查代理 release_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/4b5e8cfe6bf5edf91a24e42690f24e9b162c05242bbccf7838e15dce16316c18.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "5017006af08c3f235946870be55ebf9719aa2858d4e63b43bae37098ad87b6da",
-      "reviewer": "\u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow_review",
+      "reviewer": "獨立審查代理 release_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/5017006af08c3f235946870be55ebf9719aa2858d4e63b43bae37098ad87b6da.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "1b89c8bf58160ca02fb57b1219bd0a407deb1a278e35561513eb92fa4d7936e0",
-      "reviewer": "\u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow_review",
+      "reviewer": "獨立審查代理 release_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/1b89c8bf58160ca02fb57b1219bd0a407deb1a278e35561513eb92fa4d7936e0.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "9974ead05e5f1d983ea710c875d2ebc985731968838733de2bf2d39d9e4783fa",
-      "reviewer": "\u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow_review",
+      "reviewer": "獨立審查代理 release_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/9974ead05e5f1d983ea710c875d2ebc985731968838733de2bf2d39d9e4783fa.json"
     },
     {
       "feature": "video.duplicates",
       "fingerprint": "da988432db835ee2e11411cc81b81acc701de261b2f4f542dd321d95e0c8877b",
-      "reviewer": "\u7368\u7acb\u5be9\u67e5\u4ee3\u7406 release_flow_review",
+      "reviewer": "獨立審查代理 release_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/da988432db835ee2e11411cc81b81acc701de261b2f4f542dd321d95e0c8877b.json"
     },
@@ -4120,294 +4120,294 @@
     {
       "feature": "download.batch",
       "fingerprint": "99b2a9a395b86ed4ef81cfb3ff65ffa22e702a5040e56639afc05afc0e6aeea5",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/99b2a9a395b86ed4ef81cfb3ff65ffa22e702a5040e56639afc05afc0e6aeea5.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "6036b2e45821f4d8c7aac3dae24bdb34cf46cdf6f56c950404fd5fe36892a91a",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/6036b2e45821f4d8c7aac3dae24bdb34cf46cdf6f56c950404fd5fe36892a91a.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "6932c404d89b316f2673ed48579d4e138b1199b5957bc217e98115c4f6a1cf53",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/6932c404d89b316f2673ed48579d4e138b1199b5957bc217e98115c4f6a1cf53.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "f0151b2be818a0d564237c0e0c31bd70d18f46486fdcd6db10295743e9ea57d4",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/f0151b2be818a0d564237c0e0c31bd70d18f46486fdcd6db10295743e9ea57d4.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "6912fc2b20efbb26fd8add7d5981a5bff10be3003412738d0a44419fff436682",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/6912fc2b20efbb26fd8add7d5981a5bff10be3003412738d0a44419fff436682.json"
     },
     {
       "feature": "video.duplicates",
       "fingerprint": "65444c5b7e844f64b3aa041407bc550b89e7d54e332a9daaa496276bfa768962",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/65444c5b7e844f64b3aa041407bc550b89e7d54e332a9daaa496276bfa768962.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "5291a7f3dad6399262d95a70ac37d677b30ac522c5ed4e6238cb7ecb2e91aa79",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/5291a7f3dad6399262d95a70ac37d677b30ac522c5ed4e6238cb7ecb2e91aa79.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "af756102e7485996068c58d880c61407ef72cd3c2ef78d87a79a176086a19973",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/af756102e7485996068c58d880c61407ef72cd3c2ef78d87a79a176086a19973.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "77a8084b1f15466b1bba0ea8500c0e4c7519d3d8b744e0fe9225a83523cbd6fc",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/77a8084b1f15466b1bba0ea8500c0e4c7519d3d8b744e0fe9225a83523cbd6fc.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "6836971971eed3861d0cc5ecc11f0e393e918d09c55b6fc8ee7a7f1b78a46bb1",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/6836971971eed3861d0cc5ecc11f0e393e918d09c55b6fc8ee7a7f1b78a46bb1.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "2627fcf76386e734c68b4a20bc0fdb0b079fe57edfe26e5d080249aca9b1f8d7",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/2627fcf76386e734c68b4a20bc0fdb0b079fe57edfe26e5d080249aca9b1f8d7.json"
     },
     {
       "feature": "video.duplicates",
       "fingerprint": "6aa09c07a28b62390b7a90ab4270f1fdb0cbba9dc3ddb382515c99bbbee744d4",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/6aa09c07a28b62390b7a90ab4270f1fdb0cbba9dc3ddb382515c99bbbee744d4.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "7547037f106f58c1240e0b57a96919e0721c3d07d24c5c4146e4300165dad22e",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/7547037f106f58c1240e0b57a96919e0721c3d07d24c5c4146e4300165dad22e.json"
     },
     {
       "feature": "video.duplicates",
       "fingerprint": "c293b9a4b3f12f969aebaaa0715bfb39ef8a5c3e7d1b836f413f9fcd687be8a6",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/c293b9a4b3f12f969aebaaa0715bfb39ef8a5c3e7d1b836f413f9fcd687be8a6.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "ab69593d215b57297a612c7b91d56c58f749940ac1bff2f792282d29da4d791d",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/ab69593d215b57297a612c7b91d56c58f749940ac1bff2f792282d29da4d791d.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "affe796eb1b3d1667293e60a766ee54ce8e4cce0fc76580b2209adabf9a1e650",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/affe796eb1b3d1667293e60a766ee54ce8e4cce0fc76580b2209adabf9a1e650.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "6dad458ad7300a9a54e0e1f4a812148aba1116f62cf2b25c0f12a888a32f9280",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/6dad458ad7300a9a54e0e1f4a812148aba1116f62cf2b25c0f12a888a32f9280.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "5f2297a07a836e085115f790ce06bb56c8e90ffe04ed84dab3bad75eed5360e4",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/5f2297a07a836e085115f790ce06bb56c8e90ffe04ed84dab3bad75eed5360e4.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "68b7caa8b6574f66f7e79f8ba69d84476f868bf2480076ba42345189745e89f4",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/68b7caa8b6574f66f7e79f8ba69d84476f868bf2480076ba42345189745e89f4.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "c8149783ca430fb4e6cf1ce6d7507dff845ec6ee85f98a650715ace5204cbd9b",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/c8149783ca430fb4e6cf1ce6d7507dff845ec6ee85f98a650715ace5204cbd9b.json"
     },
     {
       "feature": "video.duplicates",
       "fingerprint": "e82658cc60e77e335a47fd4d9ae2dd9dc06a7074cea46d6763e543b27199f802",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/e82658cc60e77e335a47fd4d9ae2dd9dc06a7074cea46d6763e543b27199f802.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "11e39e310a226bd45283ffb22c539bd9c51de148157f3de1a2fa669bd0a8bb67",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/11e39e310a226bd45283ffb22c539bd9c51de148157f3de1a2fa669bd0a8bb67.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "0bb2f2a9e486d36538fb100a5b4aeadc6133d70c1457989984bf8e131b1c3e58",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/0bb2f2a9e486d36538fb100a5b4aeadc6133d70c1457989984bf8e131b1c3e58.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "5ecc373005b42cd11be5b987a94201dadcbb08ad45512d5b80f4e29e8cfc92cd",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/5ecc373005b42cd11be5b987a94201dadcbb08ad45512d5b80f4e29e8cfc92cd.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "4186f0eec1e97a49df79bd33f3e45da1de789fabace763aac5bd9b01e263a469",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/4186f0eec1e97a49df79bd33f3e45da1de789fabace763aac5bd9b01e263a469.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "effe30aad151af4daea4d27a77c220c5f00d4ed0293469b0bb3f72f000c2025d",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/effe30aad151af4daea4d27a77c220c5f00d4ed0293469b0bb3f72f000c2025d.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "3dd3d7b36e289525b27efcd8edcf64d959eeea0e7496c549485282a196e85771",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/3dd3d7b36e289525b27efcd8edcf64d959eeea0e7496c549485282a196e85771.json"
     },
     {
       "feature": "video.duplicates",
       "fingerprint": "fae1b94e09783357602586e180278ec25a7715bcc31738ca2f7cb51ef9d8c4aa",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 queue_redesign_flow",
+      "reviewer": "Codex 獨立審查代理 queue_redesign_flow",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/fae1b94e09783357602586e180278ec25a7715bcc31738ca2f7cb51ef9d8c4aa.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "67761daf119abde47055246b1c3f6ac9bf21a52c4390cb0205995cd343952b8c",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 /root/staging_flow_review",
+      "reviewer": "Codex 獨立流程審查 /root/staging_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/67761daf119abde47055246b1c3f6ac9bf21a52c4390cb0205995cd343952b8c.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "b3c212b0ba7f22b63677b89b28c9e0225c06ea6bd0f9a9be24dfb7dbd3169778",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 /root/staging_flow_review",
+      "reviewer": "Codex 獨立流程審查 /root/staging_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/b3c212b0ba7f22b63677b89b28c9e0225c06ea6bd0f9a9be24dfb7dbd3169778.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "0c2622160ede1a1d231053ead8c20d10962b977310fe438b2f35be747c83a283",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 /root/staging_flow_review",
+      "reviewer": "Codex 獨立流程審查 /root/staging_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/0c2622160ede1a1d231053ead8c20d10962b977310fe438b2f35be747c83a283.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "6f6b23ae891c28f36f8364a1c0febf114c4fab3e25fcb3b2a19d435b4b6a74c1",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 /root/staging_flow_review",
+      "reviewer": "Codex 獨立流程審查 /root/staging_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/6f6b23ae891c28f36f8364a1c0febf114c4fab3e25fcb3b2a19d435b4b6a74c1.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "57ca6cb91c92221c7a50692cb13803b3b8d11a0619e7760e6e3d85d2ea476e75",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 /root/staging_flow_review",
+      "reviewer": "Codex 獨立流程審查 /root/staging_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/57ca6cb91c92221c7a50692cb13803b3b8d11a0619e7760e6e3d85d2ea476e75.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "66cd4190b99033cd1de29db28af21fb0dfdfdd3b2d17cd7daa9b6fa68f0c7140",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 /root/staging_flow_review",
+      "reviewer": "Codex 獨立流程審查 /root/staging_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/66cd4190b99033cd1de29db28af21fb0dfdfdd3b2d17cd7daa9b6fa68f0c7140.json"
     },
     {
       "feature": "video.duplicates",
       "fingerprint": "14d7389ea951b060462d52469ab37b4c4064559965fa9f586337f8c6ab45cd5a",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 /root/staging_flow_review",
+      "reviewer": "Codex 獨立流程審查 /root/staging_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/14d7389ea951b060462d52469ab37b4c4064559965fa9f586337f8c6ab45cd5a.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "a5427433e83cf8a250a9273fe219b21f4d7ad649991a319a4860a04da849c1c0",
-      "reviewer": "Codex \u7368\u7acb\u90e8\u7f72\u5be9\u67e5 /root/deploy_image_review",
+      "reviewer": "Codex 獨立部署審查 /root/deploy_image_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/a5427433e83cf8a250a9273fe219b21f4d7ad649991a319a4860a04da849c1c0.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "065913d8292919c53763c0deb59cd5fa3b74112ace3d6224a6117721fd6684d8",
-      "reviewer": "Codex \u7368\u7acb\u90e8\u7f72\u5be9\u67e5 /root/deploy_image_review",
+      "reviewer": "Codex 獨立部署審查 /root/deploy_image_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/065913d8292919c53763c0deb59cd5fa3b74112ace3d6224a6117721fd6684d8.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "668d10c0ef779de268fbd2208e6470a932f2dc1ee8541fba0d9518a552876830",
-      "reviewer": "Codex \u7368\u7acb\u90e8\u7f72\u5be9\u67e5 /root/deploy_image_review",
+      "reviewer": "Codex 獨立部署審查 /root/deploy_image_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/668d10c0ef779de268fbd2208e6470a932f2dc1ee8541fba0d9518a552876830.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "5524ba45629b6d1831f761874b381186baa1f836d9640b9f12024b3ef76b9362",
-      "reviewer": "Codex \u7368\u7acb\u90e8\u7f72\u5be9\u67e5 /root/deploy_image_review",
+      "reviewer": "Codex 獨立部署審查 /root/deploy_image_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/5524ba45629b6d1831f761874b381186baa1f836d9640b9f12024b3ef76b9362.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "032ab28e575e4f861ecbf63f56c8097e2e160f97b9cbd2be2502b8ae903023ff",
-      "reviewer": "Codex \u7368\u7acb\u90e8\u7f72\u5be9\u67e5 /root/deploy_image_review",
+      "reviewer": "Codex 獨立部署審查 /root/deploy_image_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/032ab28e575e4f861ecbf63f56c8097e2e160f97b9cbd2be2502b8ae903023ff.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "888954ba6fce32229198c0c4584b5a8b6f8a72e965b63ce19ebf37f5624f755a",
-      "reviewer": "Codex \u7368\u7acb\u90e8\u7f72\u5be9\u67e5 /root/deploy_image_review",
+      "reviewer": "Codex 獨立部署審查 /root/deploy_image_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/888954ba6fce32229198c0c4584b5a8b6f8a72e965b63ce19ebf37f5624f755a.json"
     },
     {
       "feature": "video.duplicates",
       "fingerprint": "71e130bcdface47c5a33024a644f77f9317891e88168de77dd0dc691b4a99c3e",
-      "reviewer": "Codex \u7368\u7acb\u90e8\u7f72\u5be9\u67e5 /root/deploy_image_review",
+      "reviewer": "Codex 獨立部署審查 /root/deploy_image_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/71e130bcdface47c5a33024a644f77f9317891e88168de77dd0dc691b4a99c3e.json"
     },
@@ -4470,91 +4470,91 @@
     {
       "feature": "download.batch",
       "fingerprint": "8fe9c5cf904a59acba6faa5e0b47d0633659b2cdd10c2568b800d3e7d50c639e",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 /root/nas_dependency_review",
+      "reviewer": "Codex 獨立審查代理 /root/nas_dependency_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/8fe9c5cf904a59acba6faa5e0b47d0633659b2cdd10c2568b800d3e7d50c639e.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "59af9a8c6ffd43e37bae947adec7f49e0cb7a404be986f6f5d9933198d158c0b",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 /root/nas_dependency_review",
+      "reviewer": "Codex 獨立審查代理 /root/nas_dependency_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/59af9a8c6ffd43e37bae947adec7f49e0cb7a404be986f6f5d9933198d158c0b.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "dc239f8f4637307f464ce4b3aa462b2b19e2f224a8d8109c8a13c9320a356ad7",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 /root/nas_dependency_review",
+      "reviewer": "Codex 獨立審查代理 /root/nas_dependency_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/dc239f8f4637307f464ce4b3aa462b2b19e2f224a8d8109c8a13c9320a356ad7.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "6a67ae3df16630a6208c095dd3d9f90a1ca06d3e0e246519527202a88f13907b",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 /root/nas_dependency_review",
+      "reviewer": "Codex 獨立審查代理 /root/nas_dependency_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/6a67ae3df16630a6208c095dd3d9f90a1ca06d3e0e246519527202a88f13907b.json"
     },
     {
       "feature": "nas.files",
       "fingerprint": "ecc0603e4334157734df4ba541d74c31c302f36e8701f72d6460132ed4a0b3bd",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 /root/nas_flow_review",
+      "reviewer": "Codex 獨立審查代理 /root/nas_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/nas.files/ecc0603e4334157734df4ba541d74c31c302f36e8701f72d6460132ed4a0b3bd.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "ea6f54c43f42ecf906a5a39ea11d80e76dad02d9e8dcb0e32a023c4615e3cebe",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 /root/nas_flow_review",
+      "reviewer": "Codex 獨立審查代理 /root/nas_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/ea6f54c43f42ecf906a5a39ea11d80e76dad02d9e8dcb0e32a023c4615e3cebe.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "19c758b261783e62d54eaaf669c8ff7be82c8857d4c5adaaddaf00a1078d48f7",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 /root/nas_flow_review",
+      "reviewer": "Codex 獨立審查代理 /root/nas_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/19c758b261783e62d54eaaf669c8ff7be82c8857d4c5adaaddaf00a1078d48f7.json"
     },
     {
       "feature": "video.duplicates",
       "fingerprint": "47629a806a1b0e050e1087c35ca494602d6eb9fc4101fda033fd0674b4b0c3a7",
-      "reviewer": "Codex \u7368\u7acb\u5be9\u67e5\u4ee3\u7406 /root/nas_flow_review",
+      "reviewer": "Codex 獨立審查代理 /root/nas_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/47629a806a1b0e050e1087c35ca494602d6eb9fc4101fda033fd0674b4b0c3a7.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "bca105718e023f47992dbe25c393c54b13096deed8fd8994590eeb5475eec3ae",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 /root/flow_batch_review",
+      "reviewer": "Codex 獨立流程審查 /root/flow_batch_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/bca105718e023f47992dbe25c393c54b13096deed8fd8994590eeb5475eec3ae.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "3bb45f385993ae9732752aa78b86b33d90d1ee55b4168d5a3f83b5dd9ec29a52",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 /root/flow_batch_review",
+      "reviewer": "Codex 獨立流程審查 /root/flow_batch_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/3bb45f385993ae9732752aa78b86b33d90d1ee55b4168d5a3f83b5dd9ec29a52.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "06503aa7081b89aec5fe3a5c82d6e08844df71096d73ce100c9d98903e199c12",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 /root/flow_batch_review",
+      "reviewer": "Codex 獨立流程審查 /root/flow_batch_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/06503aa7081b89aec5fe3a5c82d6e08844df71096d73ce100c9d98903e199c12.json"
     },
     {
       "feature": "video.duplicates",
       "fingerprint": "449a4bab1224cc9b3094f216dd12e98e772ddfbb20efba1b478de1081e2e1a84",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 /root/flow_batch_review",
+      "reviewer": "Codex 獨立流程審查 /root/flow_batch_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/449a4bab1224cc9b3094f216dd12e98e772ddfbb20efba1b478de1081e2e1a84.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "1435d28b17983038d4a8c8bc17526fbd08799a6702bddaa888768e0ee87b1d82",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 /root/flow_batch_review",
+      "reviewer": "Codex 獨立流程審查 /root/flow_batch_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/1435d28b17983038d4a8c8bc17526fbd08799a6702bddaa888768e0ee87b1d82.json"
     },
@@ -4582,28 +4582,28 @@
     {
       "feature": "download.batch",
       "fingerprint": "b17dd5ffd0a0451f5967e3c673c52a811e00dee81799364b4b9cdfbb97c76038",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 /root/flow_batch_review",
+      "reviewer": "Codex 獨立流程審查 /root/flow_batch_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/b17dd5ffd0a0451f5967e3c673c52a811e00dee81799364b4b9cdfbb97c76038.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "2a7799f77f0efcfd5f1345e907ff8090a47e8263677b1af767fa7a2520ba75d8",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 /root/flow_batch_review",
+      "reviewer": "Codex 獨立流程審查 /root/flow_batch_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/2a7799f77f0efcfd5f1345e907ff8090a47e8263677b1af767fa7a2520ba75d8.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "2224a02813878423db40b608b61efbbe111c615f92352e3eea9377b5dc1aa7c8",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 /root/flow_batch_review",
+      "reviewer": "Codex 獨立流程審查 /root/flow_batch_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/2224a02813878423db40b608b61efbbe111c615f92352e3eea9377b5dc1aa7c8.json"
     },
     {
       "feature": "video.duplicates",
       "fingerprint": "9eaf9548329e9b344582468e9c6664cdc513c6efde8ebf5a9e9318bd129ea491",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 /root/flow_batch_review",
+      "reviewer": "Codex 獨立流程審查 /root/flow_batch_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/9eaf9548329e9b344582468e9c6664cdc513c6efde8ebf5a9e9318bd129ea491.json"
     },
@@ -4624,254 +4624,261 @@
     {
       "feature": "browse.missav",
       "fingerprint": "c6dfeb83ed76f52c18600911b7bd3b7627210f0c20cb38119823a6a1182a9a7a",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 four_flow_review",
+      "reviewer": "Codex 獨立流程審查 four_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/browse.missav/c6dfeb83ed76f52c18600911b7bd3b7627210f0c20cb38119823a6a1182a9a7a.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "03c865b59ab71e1eed81f1fec3baa62861759f7c71e4a046e1d079e99da5c186",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 four_flow_review",
+      "reviewer": "Codex 獨立流程審查 four_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/03c865b59ab71e1eed81f1fec3baa62861759f7c71e4a046e1d079e99da5c186.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "f3cd5db41bab8f544f88a8959d98d51bc32c5530979ef4bb51a31b2398a8038c",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 four_flow_review",
+      "reviewer": "Codex 獨立流程審查 four_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/f3cd5db41bab8f544f88a8959d98d51bc32c5530979ef4bb51a31b2398a8038c.json"
     },
     {
       "feature": "nas.files",
       "fingerprint": "fc720d9a1847104c9f38b7a43d9c5badc00b1633fe5a0bdea35babf355eda0cc",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 four_flow_review",
+      "reviewer": "Codex 獨立流程審查 four_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/nas.files/fc720d9a1847104c9f38b7a43d9c5badc00b1633fe5a0bdea35babf355eda0cc.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "736481cf8584e7445f940acacb156418231307ee40b77e3670c8fdb70ad771da",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 four_flow_review",
+      "reviewer": "Codex 獨立流程審查 four_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/736481cf8584e7445f940acacb156418231307ee40b77e3670c8fdb70ad771da.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "b1487a92b177af6f97fb8a68cd1487ffac208117b27f669a6ab4947ff31bffce",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 four_flow_review",
+      "reviewer": "Codex 獨立流程審查 four_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/b1487a92b177af6f97fb8a68cd1487ffac208117b27f669a6ab4947ff31bffce.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "6eb3612303196c4ef028de090f6eec81c00373918aa283c2711aeb7384b62722",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 four_flow_review",
+      "reviewer": "Codex 獨立流程審查 four_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/6eb3612303196c4ef028de090f6eec81c00373918aa283c2711aeb7384b62722.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "17892622a00ae5a980fef3b87ec4cc5d8088c7acd167fc18f457c0a5ba88b897",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 four_flow_review",
+      "reviewer": "Codex 獨立流程審查 four_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/17892622a00ae5a980fef3b87ec4cc5d8088c7acd167fc18f457c0a5ba88b897.json"
     },
     {
       "feature": "video.duplicates",
       "fingerprint": "ba2cbbfefe87fee5f0889214ba98621d4f06fa64fa92c31ea7fe7596d59a4146",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5 four_flow_review",
+      "reviewer": "Codex 獨立流程審查 four_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/ba2cbbfefe87fee5f0889214ba98621d4f06fa64fa92c31ea7fe7596d59a4146.json"
     },
     {
       "feature": "browse.missav",
       "fingerprint": "9797c3c465abf01b963693f47b8e73a3a33973521b7c8f27513aa401e46410ca",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\uff08\u5be6\u4f5c\uff1a\u672c\u6a5f OpenCode Qwen4\uff09",
+      "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/browse.missav/9797c3c465abf01b963693f47b8e73a3a33973521b7c8f27513aa401e46410ca.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "917c3986e5b8fe9cced096082fa7049e405b72def8d353a2034672ce24dadc6f",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\uff08\u5be6\u4f5c\uff1a\u672c\u6a5f OpenCode Qwen4\uff09",
+      "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/917c3986e5b8fe9cced096082fa7049e405b72def8d353a2034672ce24dadc6f.json"
     },
     {
       "feature": "nas.files",
       "fingerprint": "d8437df62cb24c737a934cc368f573c5ab3c2bcdf7ce6aa968d193c6bc3197d6",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\uff08\u5be6\u4f5c\uff1a\u672c\u6a5f OpenCode Qwen4\uff09",
+      "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/nas.files/d8437df62cb24c737a934cc368f573c5ab3c2bcdf7ce6aa968d193c6bc3197d6.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "09af23761914897cd4fcdbbec5769b35246c214528e81e218ff761e3be5824f9",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\uff08\u5be6\u4f5c\uff1a\u672c\u6a5f OpenCode Qwen4\uff09",
+      "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/09af23761914897cd4fcdbbec5769b35246c214528e81e218ff761e3be5824f9.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "211c27849de32a173130483ba1282331d1d260ea35c8a1c96190a486a35f178d",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\uff08\u5be6\u4f5c\uff1a\u672c\u6a5f OpenCode Qwen4\uff09",
+      "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/211c27849de32a173130483ba1282331d1d260ea35c8a1c96190a486a35f178d.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "d7a063e24fdda85b64ad2c7989b27d1383cabfa1c087b180b1699f7a3d78dc21",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\uff08\u5be6\u4f5c\uff1a\u672c\u6a5f OpenCode Qwen4\uff09",
+      "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/d7a063e24fdda85b64ad2c7989b27d1383cabfa1c087b180b1699f7a3d78dc21.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "c8b06a627994fd53b3767e1a7699cbe0e329ba3824ea4e9851627ff5acc53aa7",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\uff08\u5be6\u4f5c\uff1a\u672c\u6a5f OpenCode Qwen4\uff09",
+      "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/c8b06a627994fd53b3767e1a7699cbe0e329ba3824ea4e9851627ff5acc53aa7.json"
     },
     {
       "feature": "video.duplicates",
       "fingerprint": "bca4a8ad446ef3dfe935089fd9099488589caf9643857eabf4a62b14ea42804e",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\uff08\u5be6\u4f5c\uff1a\u672c\u6a5f OpenCode Qwen4\uff09",
+      "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/bca4a8ad446ef3dfe935089fd9099488589caf9643857eabf4a62b14ea42804e.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "66fa2f0517e68b848d27673181e1b50f21608a3e3f5c2446b9e53d36b7153302",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\uff08\u5be6\u4f5c\uff1a\u672c\u6a5f OpenCode Qwen4\uff09",
+      "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/66fa2f0517e68b848d27673181e1b50f21608a3e3f5c2446b9e53d36b7153302.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "b34cf8dae5266f687a77b7bcee392dac492a624ecccdfca340c3a656873536b3",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\uff08\u5be6\u4f5c\uff1a\u672c\u6a5f OpenCode Qwen4\uff09",
+      "reviewer": "Codex 獨立流程審查（實作：本機 OpenCode Qwen4）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/b34cf8dae5266f687a77b7bcee392dac492a624ecccdfca340c3a656873536b3.json"
     },
     {
       "feature": "browse.missav",
       "fingerprint": "23275db337b48f498f958a41d8e7c65e4eca94c94dd0e4f3fc0a7e0f35d82ece",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\u54e1",
+      "reviewer": "Codex 獨立流程審查員",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/browse.missav/23275db337b48f498f958a41d8e7c65e4eca94c94dd0e4f3fc0a7e0f35d82ece.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "b94cff962707900c464c406aca1a4413b9350c804df5248777a47f6ecb1d304d",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\u54e1",
+      "reviewer": "Codex 獨立流程審查員",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/b94cff962707900c464c406aca1a4413b9350c804df5248777a47f6ecb1d304d.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "6c8e4b56e433e7ddb7916bdf4899c48cc8620ae14501bcb3ebe455b2710e4110",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\u54e1",
+      "reviewer": "Codex 獨立流程審查員",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/6c8e4b56e433e7ddb7916bdf4899c48cc8620ae14501bcb3ebe455b2710e4110.json"
     },
     {
       "feature": "nas.files",
       "fingerprint": "893d58ae4021398aa766a2ebc9c28a0e987a1210a856fdc52f83f9f17016e3d3",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\u54e1",
+      "reviewer": "Codex 獨立流程審查員",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/nas.files/893d58ae4021398aa766a2ebc9c28a0e987a1210a856fdc52f83f9f17016e3d3.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "1839883b00c53aacbd4635b41aacd60e7e2e346d3b5826cf9389933d4c8c09e7",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\u54e1",
+      "reviewer": "Codex 獨立流程審查員",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/1839883b00c53aacbd4635b41aacd60e7e2e346d3b5826cf9389933d4c8c09e7.json"
     },
     {
       "feature": "queue.presentation",
       "fingerprint": "db3e73bd2134aa310f92647d35b5d59710c4a22971e73034a111c654f816ef39",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\u54e1",
+      "reviewer": "Codex 獨立流程審查員",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/db3e73bd2134aa310f92647d35b5d59710c4a22971e73034a111c654f816ef39.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "eda8a9a4346df7df596cbdbeb8b69b7c3bb9c39d742c28cc45b8c261afe0c6b4",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\u54e1",
+      "reviewer": "Codex 獨立流程審查員",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/eda8a9a4346df7df596cbdbeb8b69b7c3bb9c39d742c28cc45b8c261afe0c6b4.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "d9ae2cc72a212da94d9c9393f78112a7e10d152d3ca64c236ac3ed9c9bfbcb62",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\u54e1",
+      "reviewer": "Codex 獨立流程審查員",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/d9ae2cc72a212da94d9c9393f78112a7e10d152d3ca64c236ac3ed9c9bfbcb62.json"
     },
     {
       "feature": "video.duplicates",
       "fingerprint": "e7a08f9da84690dd26f47ded4fa2c40bb7eed4f02a21a2c9ac4e2c5053a9244f",
-      "reviewer": "Codex \u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\u54e1",
+      "reviewer": "Codex 獨立流程審查員",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/e7a08f9da84690dd26f47ded4fa2c40bb7eed4f02a21a2c9ac4e2c5053a9244f.json"
     },
     {
       "feature": "browse.missav",
       "fingerprint": "84242491cdfbdf5406a0ffc5b9216e1adcb0782e80541e9c6eb4441bd5283121",
-      "reviewer": "Claude Code Opus\uff08\u672a\u53c3\u8207\u5be6\u4f5c\uff09",
+      "reviewer": "Claude Code Opus（未參與實作）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/browse.missav/84242491cdfbdf5406a0ffc5b9216e1adcb0782e80541e9c6eb4441bd5283121.json"
     },
     {
       "feature": "download.batch",
       "fingerprint": "fb55f8bd740b9187e033fe26978a4fa65342a4c02e0e4f3dec691413ff4c9572",
-      "reviewer": "Claude Code Opus\uff08\u672a\u53c3\u8207\u5be6\u4f5c\uff09",
+      "reviewer": "Claude Code Opus（未參與實作）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.batch/fb55f8bd740b9187e033fe26978a4fa65342a4c02e0e4f3dec691413ff4c9572.json"
     },
     {
       "feature": "download.execute",
       "fingerprint": "d39da294b7a738d8d56f013e935ebddb61cc260ce1af968ba6c6c7db922f788a",
-      "reviewer": "Claude Code Opus\uff08\u672a\u53c3\u8207\u5be6\u4f5c\uff09",
+      "reviewer": "Claude Code Opus（未參與實作）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/download.execute/d39da294b7a738d8d56f013e935ebddb61cc260ce1af968ba6c6c7db922f788a.json"
     },
     {
       "feature": "nas.files",
       "fingerprint": "a8bdc0113c47310f317b64b0930dd1295763293a4bc3c317721f20c68737adbf",
-      "reviewer": "Claude Code Opus\uff08\u672a\u53c3\u8207\u5be6\u4f5c\uff09",
+      "reviewer": "Claude Code Opus（未參與實作）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/nas.files/a8bdc0113c47310f317b64b0930dd1295763293a4bc3c317721f20c68737adbf.json"
     },
     {
       "feature": "queue.enqueue",
       "fingerprint": "973a70db28fcdd411bfaec5cd9b9a472196b8eda2e40d1fa857381a2d8dcd4c4",
-      "reviewer": "Claude Code Opus\uff08\u672a\u53c3\u8207\u5be6\u4f5c\uff09",
+      "reviewer": "Claude Code Opus（未參與實作）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.enqueue/973a70db28fcdd411bfaec5cd9b9a472196b8eda2e40d1fa857381a2d8dcd4c4.json"
     },
     {
       "feature": "storage.destination",
       "fingerprint": "177d0fa00d752b830e7223c4f5908e8534428526ca3ce42ad6997d7bb0723e8c",
-      "reviewer": "Claude Code Opus\uff08\u672a\u53c3\u8207\u5be6\u4f5c\uff09",
+      "reviewer": "Claude Code Opus（未參與實作）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/storage.destination/177d0fa00d752b830e7223c4f5908e8534428526ca3ce42ad6997d7bb0723e8c.json"
     },
     {
       "feature": "subtitle.library",
       "fingerprint": "b7768da5af4df7f0c9d74b5c2adf88e208733be5f2625d4338c398fd8da9b752",
-      "reviewer": "Claude Code Opus\uff08\u672a\u53c3\u8207\u5be6\u4f5c\uff09",
+      "reviewer": "Claude Code Opus（未參與實作）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/subtitle.library/b7768da5af4df7f0c9d74b5c2adf88e208733be5f2625d4338c398fd8da9b752.json"
     },
     {
       "feature": "video.duplicates",
       "fingerprint": "909d1a4d60c8e98adf1980cfc91d78a833756a88905c5ade4b2c146fdbd222e3",
-      "reviewer": "Claude Code Opus\uff08\u672a\u53c3\u8207\u5be6\u4f5c\uff09",
+      "reviewer": "Claude Code Opus（未參與實作）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/909d1a4d60c8e98adf1980cfc91d78a833756a88905c5ade4b2c146fdbd222e3.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "2721f0d3a26d5a696e4e8ab82c13cdb551572409f2df35b338db32dbd1763406",
+      "reviewer": "Claude Code Opus（獨立流程審查，未參與實作）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/2721f0d3a26d5a696e4e8ab82c13cdb551572409f2df35b338db32dbd1763406.json"
     }
   ],
   "policy_inputs": [
