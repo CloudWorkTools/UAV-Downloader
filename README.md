@@ -51,9 +51,9 @@ Web 與 NAS 操作、字幕設定及限制見[使用說明](docs/web-ui.md)。�
 
 ![取消查詢後保留已顯示結果，並確認後端工作已移除](docs/assets/web-search-cancelled.png)
 
-下載佇列提供容量資訊、任務工作流程及批次管理。本機暫存不足時會保留片段，空間恢復後自動續傳。也可用「強制清除」一次清掉可安全移除的暫存。[暫存容量與清理方式](docs/web-ui.md#暫存空間不足)
+下載佇列提供容量資訊、任務工作流程及批次管理。本機暫存空間充足時，佇列會依設定的名額並行下載。空間不足時會保留片段，空間恢復後自動續傳。也可用「強制清除」一次清掉可安全移除的暫存。[暫存容量與清理方式](docs/web-ui.md#暫存空間不足)
 
-![兩筆測試影片依序完成，下載佇列顯示各自的工作流程與暫存容量](docs/assets/web-download-workflow-desktop.png)
+![暫存空間足夠時，下載佇列同時處理五筆測試任務](docs/assets/web-staging-parallel-desktop.png)
 
 ![來源分頁異常時保留 14 筆交集結果，顯示警告並繼續比對其他來源](docs/assets/web-search-warning.png)
 

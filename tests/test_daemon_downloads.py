@@ -1941,6 +1941,29 @@ def test_staging_wait_persists_and_same_disk_shares_slots(manager, monkeypatch, 
     assert restored.get_task(first.task_id).status == 'failed'
 
 
+def test_dispatch_starts_five_staged_jobs_when_space_is_available(manager, monkeypatch, tmp_path):
+    import threading
+    import time
+
+    monkeypatch.setattr(tm.shutil, 'disk_usage',
+                        lambda path: SimpleNamespace(total=100_000_000_000, free=100_000_000_000))
+    manager.max_concurrent = 5
+    tasks = [manager.add_task(f'https://missav.ai/mimk-{900 + i}', staging_dir=str(tmp_path))
+             for i in range(6)]
+    monkeypatch.setattr(manager, '_run_task_with_retries', lambda task: None)
+    dispatcher = threading.Thread(target=manager._dispatch_loop, daemon=True)
+    dispatcher.start()
+    try:
+        deadline = time.monotonic() + 3
+        while len(manager._active) < 5 and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert len(manager._active) == 5
+        assert tasks[5].task_id in manager._queue
+    finally:
+        manager._running = False
+        dispatcher.join(2)
+
+
 def test_staging_slots_follow_free_space_on_same_device(manager, monkeypatch, tmp_path):
     first = manager.add_task('https://missav.ai/mimk-810', staging_dir=str(tmp_path / 'one'))
     second = manager.add_task('https://missav.ai/mimk-811', staging_dir=str(tmp_path / 'two'))

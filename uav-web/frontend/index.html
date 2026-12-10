@@ -583,7 +583,7 @@
             <summary>暫存規則與清理說明</summary>
             <p id="staging-path" class="break-all"></p>
             <p class="mt-2">一般分段下載會保留原片段，直到 MP4 封裝成功並寫入暫存工作目錄，方便封裝失敗或暫停後重試。影片存妥後清理剩餘暫存。強制合併會保留原片段。</p>
-            <p class="mt-2">同一顆暫存磁碟同時只執行一筆任務。新任務需要至少 5 GB 可用空間。可用空間暫時不足時會保留片段，等空間足夠再自動續傳。</p>
+            <p class="mt-2">同一顆暫存磁碟會依可用空間決定並行任務數。新任務需要至少 5 GB 可用空間。可用空間暫時不足時會保留片段，等空間足夠再自動續傳。</p>
             <table class="staging-example">
               <caption class="text-left text-white font-medium">3 GB 影片的暫存用量</caption>
               <thead><tr><th scope="col">階段</th><th scope="col">同時保留的檔案</th><th scope="col">約需</th></tr></thead>

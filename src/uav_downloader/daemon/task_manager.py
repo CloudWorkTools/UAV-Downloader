@@ -934,7 +934,7 @@ class TaskManager:
                         active += os.stat(self._staging_existing_path(other.staging_dir)).st_dev == device
                     except OSError:
                         continue
-            if available >= needed and active == 0:
+            if available >= needed + active * 3 * _STAGING_BYTES_PER_SLOT:
                 task._staging_needed = 0
                 task.error = None
                 return True
