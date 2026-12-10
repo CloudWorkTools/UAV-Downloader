@@ -165,7 +165,7 @@ def foam_grain(field, depth, seed):
     return grain
 
 
-def render_ocean(field, time, foam, wave_height, seed=42):
+def render_ocean(field, time, foam, wave_height, seed=42, wind_angle=25):
     visible, depth, height, slope_x, slope_z = field.visible_surface(time)
     rx, ry, rz, cosine = field.reflection(slope_x, slope_z)
     sun = np.clip(-0.39 * rx + 0.29 * ry + 0.874 * rz, 0, 1)
@@ -176,12 +176,15 @@ def render_ocean(field, time, foam, wave_height, seed=42):
     water = body + fresnel[..., None] * (sky - body)
     water += np.array([140, 114, 65], np.float32) * (sun**110)[..., None]
     if foam:
-        crest = np.clip((height / wave_height - 0.31) * 3.8, 0, 1)
-        steepness = np.clip((np.hypot(slope_x, slope_z) - 0.09) * 5.5, 0, 1)
+        wind = math.radians(wind_angle % 360)
+        front_slope = math.sin(wind) * slope_x - math.cos(wind) * slope_z
+        crest = np.clip((height / wave_height - 0.16) * 3.9, 0, 1)
+        # A narrow band on the forward face breaks into streaks instead of filling the whole wave top.
+        crest_edge = np.exp(-((front_slope + 0.052) / 0.052) ** 2)
         grain = foam_grain(field, depth, seed)
-        coverage = np.maximum(crest * steepness * grain - 0.13, 0) / (1 + (depth / 48) ** 2)
-        broken_crest = 0.63 * (1 - np.exp(-2.8 * coverage))
-        water += (np.array([207, 224, 220], np.float32) - water) * broken_crest[..., None]
+        coverage = np.maximum(crest * crest_edge * grain - 0.14, 0) / (1 + (depth / 48) ** 2)
+        broken_crest = 0.70 * (1 - np.exp(-4.1 * coverage))
+        water += (np.array([221, 232, 226], np.float32) - water) * broken_crest[..., None]
     haze = 1 - np.exp(-depth / 105)
     water += (np.array([172, 199, 209], np.float32) - water) * haze[..., None]
     sky = sky_color(-field.ray_y) + np.array([58, 40, 17], np.float32) * (
@@ -343,7 +346,7 @@ def main():
         if args.image:
             frames = (render_photo(field, time, photo, mask, opacity, args.photo_motion) for time in times)
         else:
-            frames = (render_ocean(field, time, foam, args.wave_height, args.seed) for time in times)
+            frames = (render_ocean(field, time, foam, args.wave_height, args.seed, args.wind_angle) for time in times)
         metadata = {
             "mode": "photo" if args.image else "ocean",
             "seed": args.seed, "fps": args.fps, "frames": frame_count, "seconds": frame_count / args.fps,
