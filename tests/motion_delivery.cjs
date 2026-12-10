@@ -2,13 +2,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-// appearance-scene.mjs needs a PixiJS build the repo does not vendor, so this
+// appearance-scene.mjs needs a Clarity bundle the repo does not vendor, so this
 // harness swaps the two module boundaries for a recording fake scene.
 (async () => {
   const {daylightAt, seasonAt} = await import('../uav-web/frontend/appearance-daylight.mjs');
   const source = fs.readFileSync('uav-web/frontend/appearance-motion.mjs', 'utf8')
     .replace("import { daylightAt, seasonAt } from './appearance-daylight.mjs';\n", '')
-    .replace("await import('./appearance-scene.mjs')", 'await globalThis.__loadScene()');
+    .replace("await import('./vendor/storm-scene.mjs')", 'await globalThis.__loadScene()');
 
   const calls = [];
   const scene = {

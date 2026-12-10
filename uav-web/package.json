@@ -4,8 +4,19 @@
   "version": "1.0.0",
   "description": "Pinned browser graphics assets for the Web queue",
   "license": "MIT",
+  "scripts": {
+    "build": "esbuild workbench-scene.jsx --bundle --minify --format=esm --platform=browser --jsx=automatic --target=es2020 --legal-comments=inline --outfile=frontend/vendor/workbench-scene.mjs && esbuild frontend/appearance-scene.mjs --bundle --format=esm --platform=browser --minify --target=es2020 --legal-comments=inline --outfile=frontend/vendor/storm-scene.mjs"
+  },
   "dependencies": {
+    "@clarity-js/gl": "1.8.0",
+    "@ozsarman/clarityjs": "1.18.1",
+    "@react-three/fiber": "9.8.2",
     "pixi.js": "8.23.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }

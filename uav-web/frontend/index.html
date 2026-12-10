@@ -221,9 +221,12 @@
   <script src="/appearance.js"></script>
   <script type="module" src="/appearance-motion.mjs"></script>
   <link rel="stylesheet" href="/queue-summary.css">
+  <link rel="stylesheet" href="/workbench.css">
+  <script type="module" src="/workbench.js"></script>
   <script src="/mobile-actions.js" defer></script>
 </head>
 <body data-current-tab="browse" class="bg-[#121217] text-gray-100 min-h-screen flex flex-col font-sans selection:bg-brand-500 selection:text-white">
+  <div id="workbench-scene" aria-hidden="true"></div>
 
   <!-- Header -->
   <header class="app-header border-b border-[#2e2e3a] sticky top-0 z-40">
@@ -270,7 +273,11 @@
         <fieldset class="appearance-selector" aria-label="介面外觀">
           <label><input type="radio" name="appearance" value="classic" checked>經典介面</label>
           <label><input type="radio" name="appearance" value="new">新版介面</label>
+          <label><input type="radio" name="appearance" value="workbench">3D 介面</label>
         </fieldset>
+        <button id="workbench-motion" type="button" hidden>暫停粒子</button>
+        <button id="workbench-drop" type="button" hidden>投放光球</button>
+        <span id="workbench-status" role="status" class="sr-only"></span>
         <button id="uav-motion-toggle" type="button" hidden>暫停動畫</button>
 
         <button type="button" onclick="openQuickDownloadModal()" class="app-quick-download hidden md:flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[#282832] hover:bg-[#343442] border border-[#3e3e4e] rounded-lg text-gray-200 transition">

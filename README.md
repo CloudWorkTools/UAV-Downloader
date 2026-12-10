@@ -28,7 +28,11 @@ Web 與 NAS 操作、字幕設定及限制見[使用說明](docs/web-ui.md)。�
 
 ![新版桌面頁首與等寬的兩欄設定](docs/assets/web-settings-layout-desktop.webp)
 
-頁首可切換經典與新版介面。新版採用 2.5D 卡片與可暫停的山水背景。溪流有順流消散的礫石尾波，下載片段時精靈沿河岸搬運，影片存到指定位置後，佇列卡片會顯示「已送達」。瀏覽器會記住你的選擇。 [切換與摘要操作](docs/web-ui.md#切換介面)
+頁首可在同一列切換「經典介面」、「新版介面」與「3D 介面」，瀏覽器會記住選擇。新版有可暫停的風雨海浪背景和 2.5D 卡片。3D 介面可暫停粒子與投放光球。影片存到指定位置後，佇列卡片會顯示「已送達」。[介面切換與操作](docs/web-ui.md#切換介面)
+
+![新版桌面介面的海浪背景及三個水平切換選項](docs/assets/web-clarity-desktop.webp)
+
+[手機新版介面](docs/assets/web-clarity-mobile.webp) · [手機 3D 介面](docs/assets/web-3d-workbench-mobile.webp)
 
 ![新版 2.5D 下載佇列，顯示本機暫存、NAS 容量和單列任務摘要](docs/assets/web-2p5d-queue-desktop.png)
 

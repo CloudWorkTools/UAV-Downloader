@@ -1,14 +1,15 @@
 (() => {
   const key = 'uav-interface-appearance';
   const root = document.documentElement;
+  const normalize = value => (value === 'new' || value === 'workbench') ? value : 'classic';
   let initial = 'classic';
   try {
-    if (localStorage.getItem(key) === 'new') initial = 'new';
+    initial = normalize(localStorage.getItem(key));
   } catch {}
   root.dataset.ui = initial;
 
   function choose(value, persist) {
-    const next = value === 'new' ? 'new' : 'classic';
+    const next = normalize(value);
     const changed = root.dataset.ui !== next;
     root.dataset.ui = next;
     document.querySelectorAll('input[name="appearance"]').forEach(input => {
