@@ -55,31 +55,41 @@ function animateOcean(material, sky, atlas, time, aspect) {
   const largeNormal = varying(bitangent.cross(tangent).normalize()).normalize();
   const compression = varying(float(1).sub(tangent.x.mul(bitangent.z).sub(tangent.z.mul(bitangent.x))));
   const parcel = varying(water);
-  const patch = parcel.div(11.2);
+  const patch = parcel.div(11.2).add(vec2(mx_noise_float(parcel.mul(0.13)),
+    mx_noise_float(parcel.mul(0.11).add(vec2(7, 17)))).mul(0.07));
   const wind = windWaves(atlas, patch, time);
   const shortUV = vec2(patch.y.negate(), patch.x).mul(3.7).add(vec2(0.37, 0.16));
   const short = windWaves(atlas, shortUV, time.mul(Math.sqrt(3.7)));
   const footprint = fwidth(patch).length();
   const resolved = footprint.smoothstep(0.018, 0.1).oneMinus();
   const fine = footprint.smoothstep(0.005, 0.03).oneMinus();
-  const slopes = wind.xy.mul(resolved.mul(0.115))
-    .add(vec2(short.y, short.x.negate()).mul(fine.mul(0.055)));
+  const slopes = wind.xy.mul(resolved.mul(0.086))
+    .add(vec2(short.y, short.x.negate()).mul(fine.mul(0.034)));
   const normal = largeNormal.sub(vec3(slopes.x, 0, slopes.y)).normalize();
   const eye = cameraPosition.sub(positionWorld).normalize();
   const ray = eye.negate().reflect(normal);
   const fresnel = normal.dot(eye).clamp(0, 1).oneMinus().pow(5).mul(0.98).add(0.02);
   const scattering = varying(surface.y).smoothstep(-0.8, 1.35);
   const body = mix(vec3(0.003, 0.016, 0.034), vec3(0.012, 0.09, 0.113), scattering);
-  const shine = ray.dot(sun).max(0).pow(250).mul(1.65);
-  const color = mix(body, skyColor(sky, ray), fresnel)
+  // 一個像素涵蓋多個微小斜面，遠方的倒影和日光必須一起變寬，避免鏡面細線。
+  const roughness = footprint.smoothstep(0.002, 0.04);
+  const skyUV = vec2(ray.x.mul(0.62).add(0.49), ray.y.max(0.025).mul(1.3));
+  const reflection = texture(sky, skyUV).level(roughness.mul(2).add(4.5)).rgb;
+  const shine = ray.dot(sun).max(0).pow(mix(90, 32, roughness))
+    .mul(mix(0.88, 0.27, roughness));
+  const color = mix(body, reflection, fresnel)
     .add(vec3(1, 0.67, 0.34).mul(shine));
   // 白沫沿著被壓縮的水團生成，退浪後短暫留下碎沫；紋理跟著水團運動。
-  const bubbles = mx_noise_float(parcel.mul(3.2)).mul(0.55)
-    .add(mx_noise_float(parcel.mul(0.85)));
-  const breaking = compression.add(wind.z.mul(resolved).mul(0.035)).smoothstep(0.135, 0.33);
-  const residual = varying(wake).smoothstep(0.17, 0.38).mul(0.56);
-  const foam = breaking.max(residual).mul(bubbles.add(wind.z.mul(0.28)).add(breaking.mul(0.48)).smoothstep(0.15, 0.77));
-  const waterColor = mix(color, vec3(0.75, 0.82, 0.78), foam);
+  const foamScale = parcel.mul(vec2(1.9, 3.2));
+  const cells = mx_noise_float(foamScale.add(wind.xy.mul(0.09)));
+  const lace = cells.abs().smoothstep(0.035, 0.22).oneMinus();
+  const breaking = compression.add(wind.z.mul(resolved).mul(0.016)).smoothstep(0.15, 0.35);
+  const residual = varying(wake).smoothstep(0.16, 0.38).mul(0.42);
+  const flecks = mx_noise_float(parcel.mul(0.72)).smoothstep(-0.3, 0.45);
+  const filaments = lace.mul(0.68).add(0.12).mul(flecks);
+  const froth = breaking.mul(breaking).mul(0.38).add(breaking.max(residual).mul(filaments));
+  const foam = mix(breaking.mul(0.18), froth, resolved).mul(varying(distance).smoothstep(30, 115).oneMinus());
+  const waterColor = mix(color, vec3(0.73, 0.79, 0.78), foam);
   material.colorNode = mix(waterColor, skyColor(sky, vec3(eye.x.negate(), 0, eye.z.negate())),
     varying(distance).smoothstep(55, 350));
 }
