@@ -29,7 +29,7 @@ const vm = require('node:vm');
   const handlers = {window: {}, document: {}, reduced: {}, toggle: {}};
   const reduced = {matches: false, addEventListener(type, fn) { handlers.reduced[type] = fn; }};
   const root = {
-    dataset: {ui: 'new'},
+    dataset: {ui: 'new', appearance: 'new'},
     style: {setProperty() {}, removeProperty() {}},
     setAttribute() {}, removeAttribute() {},
   };
@@ -113,6 +113,7 @@ const vm = require('node:vm');
   assert.deepEqual(loaded, ['landscape']);
   reset();
 
+  root.dataset.appearance = 'workbench';
   root.dataset.ui = 'workbench';
   await handlers.document['uav:appearance']();
   assert.deepEqual(loaded, ['landscape', 'storm']);

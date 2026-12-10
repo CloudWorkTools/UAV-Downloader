@@ -28,11 +28,11 @@ Web 與 NAS 操作、字幕設定及限制見[使用說明](docs/web-ui.md)。�
 
 ![新版桌面頁首與等寬的兩欄設定](docs/assets/web-settings-layout-desktop.webp)
 
-頁首可切換經典、新版與 3D 介面。新版顯示山谷溪流，3D 介面顯示風雨海浪。瀏覽器會記住選擇。兩種場景都可暫停，佇列卡片會在影片存到指定位置後顯示「已送達」。[介面切換與操作](docs/web-ui.md#切換介面)
+頁首可切換經典、新版、3D 與 3D-2 介面。新版顯示山谷溪流，3D 介面顯示風雨海浪，3D-2 呈現富士山前的晨光海面，可看到交叉的湧浪、浪沫與反光。瀏覽器會記住選擇。動態背景可暫停，佇列卡片會在影片存到指定位置後顯示「已送達」。[介面切換與操作](docs/web-ui.md#切換介面)
 
 ![新版介面的山谷溪流與書冊](docs/assets/web-appearance-valley-desktop.webp)
 
-[桌面 3D 海浪](docs/assets/web-appearance-storm-desktop.webp) · [手機新版](docs/assets/web-appearance-valley-mobile.webp) · [手機 3D](docs/assets/web-appearance-storm-mobile.webp)
+[桌面 3D 海浪](docs/assets/web-appearance-storm-desktop.webp) · [手機新版](docs/assets/web-appearance-valley-mobile.webp) · [手機 3D](docs/assets/web-appearance-storm-mobile.webp) · [桌面 3D-2](docs/assets/web-appearance-wave-desktop.webp) · [手機 3D-2](docs/assets/web-appearance-wave-mobile.webp)
 
 ![新版 2.5D 下載佇列，顯示本機暫存、NAS 容量和單列任務摘要](docs/assets/web-2p5d-queue-desktop.png)
 

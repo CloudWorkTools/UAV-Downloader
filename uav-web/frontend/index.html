@@ -220,10 +220,14 @@
   <link rel="stylesheet" href="/search-book.css">
   <script src="/appearance.js"></script>
   <script type="module" src="/appearance-motion.mjs"></script>
+  <script type="module" src="/appearance-wave.mjs"></script>
   <link rel="stylesheet" href="/queue-summary.css">
   <script src="/mobile-actions.js" defer></script>
 </head>
 <body data-current-tab="browse" class="bg-[#121217] text-gray-100 min-h-screen flex flex-col font-sans selection:bg-brand-500 selection:text-white">
+  <div id="great-wave-frame" aria-hidden="true">
+    <img src="/great-wave.webp" width="1672" height="941" loading="lazy" alt="">
+  </div>
   <!-- Header -->
   <header class="app-header border-b border-[#2e2e3a] sticky top-0 z-40">
     <div class="app-header-inner max-w-7xl mx-auto px-4 min-h-16 py-3 flex flex-wrap lg:flex-nowrap gap-3 items-center justify-between">
@@ -270,8 +274,10 @@
           <label><input type="radio" name="appearance" value="classic" checked>經典介面</label>
           <label><input type="radio" name="appearance" value="new">新版介面</label>
           <label><input type="radio" name="appearance" value="workbench">3D 介面</label>
+          <label><input type="radio" name="appearance" value="wave">3D-2 介面</label>
         </fieldset>
         <button id="uav-motion-toggle" type="button" hidden>暫停動畫</button>
+        <button id="great-wave-toggle" type="button" hidden>暫停背景</button>
 
         <button type="button" onclick="openQuickDownloadModal()" class="app-quick-download hidden md:flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[#282832] hover:bg-[#343442] border border-[#3e3e4e] rounded-lg text-gray-200 transition">
           貼上網址
@@ -282,7 +288,6 @@
 
   <div class="workspace-scroll flex-1 flex min-w-0 flex-col">
   <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6">
-
 
     <!-- TAB 1: BROWSE -->
     <section id="tab-browse" class="tab-content space-y-6">

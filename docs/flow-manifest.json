@@ -185,7 +185,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "f5686252d0d52019a20f830e02fadfa2"
+      "md5": "ad7a87d81c81db7edb943353ae3ca9ab"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -318,14 +318,14 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "2772ce6553bb0e58f875c539711b23a4"
+      "md5": "74893adea9f4262b600a9accff9775e9"
     },
     {
       "path": "uav-web/frontend/appearance.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "a072edbd92e38928ffdbe7d38d54a195",
-      "semantic_hash": "846591e6936d2bbf5f2c3f6b4eb8e870db2aa40b006edfdf341b1ee92dd168ad"
+      "md5": "4354546f6349197d9c7e4a548bfbab86",
+      "semantic_hash": "21c9caf69ba88f4e9aea911a2c5fff72c4319fc26f74aa826daaf41da2d9db06"
     },
     {
       "path": "uav-web/frontend/queue-chart-pixi.mjs",
@@ -364,8 +364,8 @@
       "path": "uav-web/frontend/appearance-motion.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "cc576a0fa60ad25231dae66931622712",
-      "semantic_hash": "945c55472cbbc7df3d06cdb15c804aa8216b1c819b33fc0dfd344cd99b6717de"
+      "md5": "aa7ab86f02dc4e6e7c5bac8979389d77",
+      "semantic_hash": "6b0fb97ac97ee78203291ac39f20d39dcd37f6a2bc43d84d6cefae0f71ec67b1"
     },
     {
       "path": "uav-web/frontend/appearance-daylight.mjs",
@@ -538,6 +538,35 @@
       "language": "javascript",
       "md5": "cc008c16a529ff37c6d3bfd722915d34",
       "semantic_hash": "cbbc89ba996213c99c468fadce3c4e2d0a6307613c71ecfcc33825b770f1ed53"
+    },
+    {
+      "path": "uav-web/frontend/appearance-wave.mjs",
+      "kind": "tree-sitter-module",
+      "language": "javascript",
+      "md5": "31d346ef700a4862373d68065e799ee8",
+      "semantic_hash": "0f07c4881f7e19397afe7c3256a49728d7435ac0f05d8a961a285e7f548e9855"
+    },
+    {
+      "path": "uav-web/frontend/wave-parallax.mjs",
+      "kind": "tree-sitter-module",
+      "language": "javascript",
+      "md5": "889df5bb55d896382acaecb0df0e1202",
+      "semantic_hash": "fcbe7cfe58166bebe32bdf4d812aa21e899b0f8a5ef526647a4ee35661cdde37"
+    },
+    {
+      "path": "uav-web/frontend/great-wave.webp",
+      "kind": "file",
+      "md5": "d1c1fbaab5de33807a0827080d198275"
+    },
+    {
+      "path": "uav-web/frontend/wave-sky.webp",
+      "kind": "file",
+      "md5": "98e6735a79deb9a3ea96c8ea4f1c5233"
+    },
+    {
+      "path": "uav-web/frontend/wave-spectrum.webp",
+      "kind": "file",
+      "md5": "7982f61d62fe27da15260033d9782dec"
     }
   ],
   "features": [
@@ -1697,6 +1726,26 @@
         {
           "node": "PIX",
           "path": "uav-web/frontend/queue-summary.js"
+        },
+        {
+          "node": "SCENE",
+          "path": "uav-web/frontend/appearance-wave.mjs"
+        },
+        {
+          "node": "SCENE",
+          "path": "uav-web/frontend/wave-parallax.mjs"
+        },
+        {
+          "node": "SCENE",
+          "path": "uav-web/frontend/great-wave.webp"
+        },
+        {
+          "node": "SCENE",
+          "path": "uav-web/frontend/wave-sky.webp"
+        },
+        {
+          "node": "SCENE",
+          "path": "uav-web/frontend/wave-spectrum.webp"
         }
       ],
       "policy_inputs": [
@@ -5111,6 +5160,69 @@
       "reviewer": "Codex 獨立流程審查代理 /root/pr91_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/a0f27515c1203466f2f9bdccd60e341ef868af091578e4be55c3c6353e66eac2.json"
+    },
+    {
+      "feature": "browse.missav",
+      "fingerprint": "543d836c765fd4bc93366f5c18a0fb55ff8fd1fc58272981662542b0f22c01ae",
+      "reviewer": "Codex /root/flow94",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/browse.missav/543d836c765fd4bc93366f5c18a0fb55ff8fd1fc58272981662542b0f22c01ae.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "59168bb898bc07c1e6b6ff654912de3a8f81f8581742d8338d9bccb444c37b03",
+      "reviewer": "Codex /root/flow94",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/59168bb898bc07c1e6b6ff654912de3a8f81f8581742d8338d9bccb444c37b03.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "702dcbbde4d74cc6876a87f20e2add354eedd577eaae1631d621590eba530695",
+      "reviewer": "Codex /root/flow94",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/702dcbbde4d74cc6876a87f20e2add354eedd577eaae1631d621590eba530695.json"
+    },
+    {
+      "feature": "nas.files",
+      "fingerprint": "6fd8291e9a9f24e86222b3da34bdded74661840ee9526859cab45040263e5e32",
+      "reviewer": "Codex /root/flow94",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/nas.files/6fd8291e9a9f24e86222b3da34bdded74661840ee9526859cab45040263e5e32.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "399927feacac0c0312b2881dc28743ee728cd29f04fc6b58e49e4d811e1bf504",
+      "reviewer": "Codex /root/flow94",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/399927feacac0c0312b2881dc28743ee728cd29f04fc6b58e49e4d811e1bf504.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "4be02fc701b533f9a63d7f3ca307d0b0bf4dd4197896883964e756dda56d85c0",
+      "reviewer": "Codex /root/flow94",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/4be02fc701b533f9a63d7f3ca307d0b0bf4dd4197896883964e756dda56d85c0.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "c6c08378d93875426b9f6bc06e6448a18323f25ce9298f9b4740dad02619faac",
+      "reviewer": "Codex /root/flow94",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/c6c08378d93875426b9f6bc06e6448a18323f25ce9298f9b4740dad02619faac.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "18b09b679a6872cb0c4844838d6a311b8ad4cdd7a688b4f5c78e4233b0d0f469",
+      "reviewer": "Codex /root/flow94",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/18b09b679a6872cb0c4844838d6a311b8ad4cdd7a688b4f5c78e4233b0d0f469.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "fc71d9bf88e8207fa3af864d6816c44a63772458f9716a072d152e57392e6d83",
+      "reviewer": "Codex /root/flow94",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/fc71d9bf88e8207fa3af864d6816c44a63772458f9716a072d152e57392e6d83.json"
     }
   ],
   "policy_inputs": [

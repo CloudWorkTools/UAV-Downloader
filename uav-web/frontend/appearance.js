@@ -1,17 +1,21 @@
 (() => {
   const key = 'uav-interface-appearance';
   const root = document.documentElement;
-  const normalize = value => (value === 'new' || value === 'workbench') ? value : 'classic';
+  const normalize = value => ['new', 'workbench', 'wave'].includes(value) ? value : 'classic';
   let initial = 'classic';
   try {
     initial = normalize(localStorage.getItem(key));
   } catch {}
-  root.dataset.ui = initial;
+  function applyAppearance(value) {
+    root.dataset.appearance = value;
+    root.dataset.ui = value === 'wave' ? 'new' : value;
+  }
+  applyAppearance(initial);
 
   function choose(value, persist) {
     const next = normalize(value);
-    const changed = root.dataset.ui !== next;
-    root.dataset.ui = next;
+    const changed = root.dataset.appearance !== next;
+    applyAppearance(next);
     document.querySelectorAll('input[name="appearance"]').forEach(input => {
       input.checked = input.value === next;
     });
@@ -72,7 +76,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    choose(root.dataset.ui, false);
+    choose(root.dataset.appearance, false);
     bindBookTurnSound();
     document.querySelectorAll('input[name="appearance"]').forEach(input => {
       input.addEventListener('change', () => {

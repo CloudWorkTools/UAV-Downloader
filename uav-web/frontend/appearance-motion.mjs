@@ -38,7 +38,7 @@ function isSceneMode(mode) {
 function syncClock() {
   clearInterval(clock);
   clock = null;
-  if (!isSceneMode(root.dataset.ui)) {
+  if (!isSceneMode(root.dataset.appearance)) {
     root.style.removeProperty('--uav-sky-background');
     return;
   }
@@ -79,7 +79,7 @@ window.addEventListener('uav:video-transfer', event => {
     scene?.setDownloading(downloading);
     return;
   }
-  const canAnimate = !paused && !reduced.matches && !document.hidden && isSceneMode(root.dataset.ui);
+  const canAnimate = !paused && !reduced.matches && !document.hidden && isSceneMode(root.dataset.appearance);
   scene?.setDownloading(downloading && canAnimate);
   // One-shot drop: only while the scene can perform now; never queue or replay.
   if (delivered.length && scene && canAnimate) {
@@ -98,7 +98,7 @@ function removeScene() {
 }
 
 async function syncAppearance() {
-  const mode = root.dataset.ui;
+  const mode = root.dataset.appearance;
   const token = ++generation;
   removeScene();
   if (!isSceneMode(mode)) return;

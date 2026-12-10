@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "esbuild wave-parallax.mjs --bundle --format=esm --platform=browser --minify --target=es2020 --legal-comments=inline --outfile=../wave-parallax.mjs"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.187.0"
+  }
+}

@@ -7,7 +7,7 @@
 
 .appearance-selector {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, max-content);
   flex: none;
   align-items: center;
   gap: 2px;
@@ -49,10 +49,35 @@
 .appearance-selector label:has(input:focus-visible) { outline: 2px solid #fb7185; outline-offset: 2px; }
 .app-header-tools { display: contents; }
 
-/* Classic 模式於 1024–1199px 換行，避免主導覽與並排選擇器碰撞。 */
+/* 這段寬度的傳統導覽需要獨立一列，避免外觀選擇器擠出頁面。 */
 @media (min-width: 1024px) and (max-width: 1199px) {
   html[data-ui="classic"] .app-header-inner { flex-wrap: wrap; }
   html[data-ui="classic"] .app-navigation { order: 1; width: 100%; }
+}
+html[data-appearance="wave"] { --uav-sky-background: #101721; }
+html[data-appearance="wave"] #browse-options .scene-season { display: none; }
+#great-wave-frame {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+html[data-appearance="wave"] #great-wave-frame { display: block; }
+#great-wave-frame :is(img, canvas),
+#great-wave-frame::after {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#great-wave-frame img { object-fit: cover; }
+#great-wave-frame::after {
+  content: "";
+  z-index: 1;
+  background: linear-gradient(180deg, #08162329, transparent 38%, #08162340);
 }
 
 html:is([data-ui="new"],[data-ui="workbench"]) {
@@ -585,14 +610,39 @@ html[data-ui="workbench"] body:not(:has(#uav-scene))::before {
   box-shadow: 0 1px 2px #0d191766;
 }
 @media (max-width: 639px) { #uav-courier-overlay { translate: 10px 34px; } }
-#uav-motion-toggle { display: none; }
-html:is([data-ui="new"],[data-ui="workbench"]) #uav-motion-toggle:not([hidden]) {
+:is(#uav-motion-toggle, #great-wave-toggle) { display: none; }
+html:is([data-ui="new"],[data-ui="workbench"]) :is(#uav-motion-toggle, #great-wave-toggle):not([hidden]) {
   display: inline-flex; align-items: center; justify-content: center; min-height: var(--ui-control-height); min-width: 5.25rem; padding: 0 8px;
   border: 1px solid var(--uav-line); border-radius: 8px; color: var(--uav-text); background: var(--uav-raised);
   font-size: 12px; white-space: nowrap;
 }
 html:is([data-ui="new"],[data-ui="workbench"])[data-motion="paused"] #uav-motion-toggle:not(:disabled) { border-color: var(--uav-focus); }
-html:is([data-ui="new"],[data-ui="workbench"]) #uav-motion-toggle:focus-visible { outline: 2px solid #fb7185; outline-offset: 3px; }
+html:is([data-ui="new"],[data-ui="workbench"]) :is(#uav-motion-toggle, #great-wave-toggle):focus-visible { outline: 2px solid #fb7185; outline-offset: 3px; }
+@media (min-width: 1300px) {
+  html[data-appearance="wave"] .app-navigation .tab-btn { width: auto; }
+}
+@media (max-width: 639px) {
+  html[data-appearance="wave"] .app-header-inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand pause" "tools tools" "nav nav";
+  }
+  html[data-appearance="wave"] .app-header-tools { display: contents; }
+  html[data-appearance="wave"] .appearance-selector { grid-area: tools; justify-self: start; }
+  html[data-appearance="wave"] #great-wave-toggle { grid-area: pause; }
+}
+@media (max-width: 639px) {
+  html[data-ui="new"][data-appearance="wave"] body:has(:is(#tab-browse, #tab-queue):not(.hidden))::after {
+    background: linear-gradient(180deg, #07182914, #07182959);
+  }
+}
+@media (min-width: 1280px) and (min-height: 800px) {
+  html[data-appearance="wave"] .workspace-scroll > main { max-width: min(84vw, 81rem); }
+}
+@media (max-width: 359px) {
+  html[data-appearance="wave"] #tab-browse.browse-compact #search-book {
+    min-height: calc(56.25vw + 116px);
+  }
+}
 html:is([data-ui="new"],[data-ui="workbench"]) .task-workflow [aria-current="step"] { display: inline-flex; align-items: center; gap: 4px; }
 .task-workflow-icon {
   --sprite-width: 16px;

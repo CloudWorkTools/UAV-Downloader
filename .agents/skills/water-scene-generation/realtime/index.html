@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D-2 即時海面</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: dark;
+    font: 100% system-ui, sans-serif;
+    background: #142836;
+    color: #fff;
+  }
+
+  body { margin: 0; }
+
+  .scene { position: fixed; inset: 0; }
+
+  .scene :is(img, canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .scene img { object-fit: cover; }
+
+  .controls {
+    position: absolute;
+    top: max(1rem, env(safe-area-inset-top));
+    right: max(1rem, env(safe-area-inset-right));
+    display: flex;
+    align-items: start;
+    gap: 0.5rem;
+  }
+
+  .controls details { display: none; }
+  .scene:has(canvas) ~ .controls details { display: block; }
+
+  .instructions {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    width: min(23rem, calc(100vw - 2rem));
+    box-sizing: border-box;
+    padding: 0.65rem 0.85rem;
+    border-radius: 0.35rem;
+    background: #142836;
+    line-height: 1.5;
+    pointer-events: none;
+  }
+
+  .instructions p { margin: 0; }
+  .instructions p + p { margin-top: 0.25rem; font-size: 0.875rem; }
+
+  .scene canvas:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+
+  button, summary {
+    color: inherit;
+    background: #142836;
+    border: 1px solid #91a9b6;
+    border-radius: 0.35rem;
+    padding: 0.65rem 1rem;
+    font: inherit;
+    line-height: 1.5;
+    cursor: pointer;
+  }
+
+  :is(button, summary):focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+</style>
+<main aria-label="動態海面">
+  <div id="sea" class="scene">
+    <img src="./ocean-poster.webp" alt="低空日光映照起伏的海面">
+  </div>
+  <p id="instructions" hidden>按方向鍵移船，按 Enter 產生漣漪。</p>
+  <div class="controls">
+    <details>
+      <summary>操作說明</summary>
+      <div class="instructions">
+        <p>點水面產生漣漪。拖曳載著武士的木舟，會在水面留下尾流。</p>
+        <p>聚焦海面後，按方向鍵移船，按 Enter 產生漣漪。</p>
+      </div>
+    </details>
+    <button id="pause" type="button" hidden>暫停背景</button>
+  </div>
+</main>
+<script type="module">
+  const sea = document.getElementById('sea');
+  const pause = document.getElementById('pause');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let session;
+
+  function syncMotion() {
+    if (reducedMotion.matches || document.hidden) {
+      session?.abort();
+      session = undefined;
+      return;
+    }
+
+    if (session) return;
+    session = new AbortController();
+    const { signal } = session;
+
+    import('./wave-parallax.mjs')
+      .then(({ mountWave }) => {
+        if (!signal.aborted) return mountWave(sea, pause, signal);
+      })
+      .catch(() => {});
+  }
+
+  reducedMotion.addEventListener('change', syncMotion);
+  document.addEventListener('visibilitychange', syncMotion);
+  syncMotion();
+</script>
