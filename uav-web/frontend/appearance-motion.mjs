@@ -6,7 +6,7 @@ const seasonKey = 'uav-scene-season';
 const toggle = document.getElementById('uav-motion-toggle');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let scene;
-let loading = false;
+let generation = 0;
 let paused = false;
 let downloading = false;
 let clock;
@@ -31,10 +31,14 @@ function updateDaylight() {
   scene?.setDaylight(daylight);
 }
 
+function isSceneMode(mode) {
+  return mode === 'new' || mode === 'workbench';
+}
+
 function syncClock() {
   clearInterval(clock);
   clock = null;
-  if (root.dataset.ui !== 'new') {
+  if (!isSceneMode(root.dataset.ui)) {
     root.style.removeProperty('--uav-sky-background');
     return;
   }
@@ -75,7 +79,7 @@ window.addEventListener('uav:video-transfer', event => {
     scene?.setDownloading(downloading);
     return;
   }
-  const canAnimate = !paused && !reduced.matches && !document.hidden && root.dataset.ui === 'new';
+  const canAnimate = !paused && !reduced.matches && !document.hidden && isSceneMode(root.dataset.ui);
   scene?.setDownloading(downloading && canAnimate);
   // One-shot drop: only while the scene can perform now; never queue or replay.
   if (delivered.length && scene && canAnimate) {
@@ -94,19 +98,21 @@ function removeScene() {
 }
 
 async function syncAppearance() {
-  if (root.dataset.ui !== 'new') {
-    removeScene();
-    return;
-  }
-  if (loading || scene) return;
+  const mode = root.dataset.ui;
+  const token = ++generation;
+  removeScene();
+  if (!isSceneMode(mode)) return;
 
-  loading = true;
   try {
-    syncClock();
-    const {createScene} = await import('./vendor/storm-scene.mjs');
-    if (root.dataset.ui !== 'new') return;
-    const next = await createScene(removeScene);
-    if (root.dataset.ui !== 'new') {
+    const {createScene} = mode === 'new'
+      ? await import('./appearance-landscape.mjs')
+      : await import('./vendor/storm-scene.mjs');
+    if (token !== generation) return;
+    let next;
+    next = await createScene(() => {
+      if (next && scene === next && token === generation) removeScene();
+    });
+    if (token !== generation) {
       next.destroy();
       return;
     }
@@ -122,11 +128,9 @@ async function syncAppearance() {
     }
     syncMotion();
   } catch (error) {
+    if (token !== generation) return;
     console.warn('背景動畫無法載入', error);
-    // scene 已賦值（mount/resize 失敗）時完整清理，避免殘留 GPU 資源與監聽。
     if (scene) removeScene();
-  } finally {
-    loading = false;
   }
 }
 document.addEventListener('uav:appearance', syncAppearance);

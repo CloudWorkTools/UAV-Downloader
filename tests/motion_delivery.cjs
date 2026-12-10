@@ -2,15 +2,16 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-// appearance-scene.mjs needs a Clarity bundle the repo does not vendor, so this
-// harness swaps the two module boundaries for a recording fake scene.
+// Replace both renderer imports with recording scenes.
 (async () => {
   const {daylightAt, seasonAt} = await import('../uav-web/frontend/appearance-daylight.mjs');
   const source = fs.readFileSync('uav-web/frontend/appearance-motion.mjs', 'utf8')
     .replace("import { daylightAt, seasonAt } from './appearance-daylight.mjs';\n", '')
-    .replace("await import('./vendor/storm-scene.mjs')", 'await globalThis.__loadScene()');
+    .replace("await import('./appearance-landscape.mjs')", "await globalThis.__loadScene('landscape')")
+    .replace("await import('./vendor/storm-scene.mjs')", "await globalThis.__loadScene('storm')");
 
   const calls = [];
+  const loaded = [];
   const scene = {
     icon: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',
     carrier: null,
@@ -48,7 +49,10 @@ const vm = require('node:vm');
     setInterval: () => 1, clearInterval() {},
     console,
     daylightAt, seasonAt,
-    __loadScene: async () => ({createScene: async () => scene}),
+    __loadScene: async name => {
+      loaded.push(name);
+      return {createScene: async () => scene};
+    },
   });
   context.globalThis = context;
   vm.runInContext(source, context);
@@ -106,5 +110,18 @@ const vm = require('node:vm');
   // An offline packet while everything is already stopped stays silent but still cancels.
   send({live: false, active: false, delivered: []});
   assert.deepEqual(calls, ['stopDelivery', 'setDownloading:false']);
+  assert.deepEqual(loaded, ['landscape']);
+  reset();
+
+  root.dataset.ui = 'workbench';
+  await handlers.document['uav:appearance']();
+  assert.deepEqual(loaded, ['landscape', 'storm']);
+  assert.equal(calls[0], 'destroy');
+  reduced.matches = false;
+  handlers.reduced.change();
+  reset();
+  send({live: true, active: true, delivered: ['e']});
+  assert.deepEqual(calls, ['setDownloading:true', 'deliver']);
+
   console.log('Motion delivery: PASS');
 })().catch(error => { console.error(error); process.exit(1); });
