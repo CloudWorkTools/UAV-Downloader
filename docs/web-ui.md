@@ -12,7 +12,7 @@
 
 3D-2 以接近水面的視角望向富士山。不同方向的長浪交會時，浪頂會擠出白沫；較細的風浪帶動天空倒影和日光反射。移動游標可改變觀看角度，按頁首「暫停背景」可停住畫面。系統設定為減少動態，或瀏覽器無法繪製時，背景會顯示同一幅靜態海景。季節選單適用於新版與 3D 介面。
 
-[桌面 3D-2](assets/web-appearance-wave-desktop.webp) · [手機 3D-2](assets/web-appearance-wave-mobile.webp)
+[海面動態短片](assets/web-appearance-wave-ocean.mp4) · [桌面 3D-2](assets/web-appearance-wave-desktop.webp) · [手機 3D-2](assets/web-appearance-wave-mobile.webp)
 
 季節選單位於首頁的左欄或查詢列的「選項」內，預設依北半球月份換季，手動選擇保存在這個瀏覽器。按頁首「暫停動畫」可停住背景並收起精靈。開啟系統減少動態效果時，場景維持靜止，仍可手動換季。繪圖失敗時，新版保留日夜底色，3D 介面顯示靜態海浪圖。
 
