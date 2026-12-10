@@ -1,0 +1,55 @@
+{
+  "candidate": "11f16814bddbe955a746434538d7ea766320e245",
+  "base": "33a7315be3b0bf7d8dfebbb1b839eeada20c648f",
+  "reviewer": "Claude Code Opus\uff08\u7368\u7acb\u6d41\u7a0b\u5be9\u67e5\uff09",
+  "token_usage": "unavailable",
+  "newly_read_paths": [
+    "/tmp/uav-appearance-switch-evidence/production-flow-review/impact.json",
+    "/tmp/uav-appearance-switch-evidence/production-flow-review/candidate.txt",
+    "/tmp/uav-appearance-switch-evidence/production-flow-review/behavior.diff",
+    "/tmp/uav-appearance-switch-evidence/production-flow-review/style-and-mapping.diff",
+    "/tmp/uav-appearance-switch-evidence/production-flow-review/renderer-comparison.txt",
+    "/tmp/uav-appearance-switch-evidence/production-flow-review/targeted-tests.log",
+    "docs/agents/review-efficiency.md",
+    "docs/flows/queue.presentation.mmd",
+    "uav-web/frontend/appearance-motion.mjs",
+    "uav-web/frontend/appearance.js",
+    "uav-web/frontend/appearance-landscape.mjs",
+    "uav-web/frontend/appearance-river.mjs\uff08\u524d 30 \u884c\uff09",
+    "uav-web/frontend/index.html\uff08205-279 \u884c\uff09",
+    "uav-web/frontend/mobile-actions.js\uff08150-222 \u884c\uff09",
+    "uav-web/frontend/mobile-actions.css",
+    "uav-web/frontend/queue-summary.js\uff08100-169 \u884c\uff09",
+    "uav-web/frontend/queue-chart-pixi.mjs\uff08\u524d 5 \u884c\uff09",
+    "uav-web/frontend/workbench.js\uff08\u524d 20 \u884c\uff09",
+    "uav-web/workbench-scene.jsx\uff08\u524d 5 \u884c\uff09",
+    "uav-web/package.json",
+    "uav-web/src/main.rs\uff08\u524d 60 \u884c\uff09",
+    "Dockerfile",
+    "Dockerfile.web",
+    ".gitignore"
+  ],
+  "reused_evidence": [
+    "targeted-tests.log\uff1aappearance\u3001browse options\u3001Motion delivery\u3001Mobile request boundary\u3001Search pagination\u3001Video/task selection \u8207 NAS password UI\u3001wave_physics \u5168\u90e8 PASS\uff08\u7531\u6d3e\u5de5\u65b9\u57f7\u884c\uff0c\u672c\u5be9\u67e5\u672a\u91cd\u8dd1\uff09",
+    "renderer-comparison.txt\uff1a\u6d3e\u5de5\u65b9\u8072\u660e\u6b77\u53f2\u5c71\u8c37\u5834\u666f\u672a\u6539\uff0c\u6b63\u5f0f\u7248\u6d77\u6d6a\u8207\u6eaa\u6d41\u4f9d\u8cf4\u672a\u8b8a"
+  ],
+  "additional_reads": [
+    "appearance-landscape.mjs\uff0fappearance-river.mjs\uff1a\u6838\u5c0d createScene(onLost) \u56de\u50b3\u7684 icon\u3001carrier\u3001mount\u3001start\u3001stop\u3001setSeason\u3001setDaylight\u3001setDownloading\u3001deliver\u3001stopDelivery\u3001destroy \u662f\u5426\u7b26\u5408 appearance-motion.mjs \u7684\u547c\u53eb\u5951\u7d04\uff0c\u7d50\u679c\u76f8\u7b26",
+    "vendor/pixi.min.mjs\u3001vendor/storm-scene.mjs \u5728\u5de5\u4f5c\u5340\u4e0d\u5b58\u5728\uff0c\u56e0\u6b64\u518d\u8b80 .gitignore\u3001package.json\u3001Dockerfile.web\u3002\u78ba\u8a8d vendor/ \u4e0d\u9032\u7248\u63a7\uff0c\u6620\u50cf\u5efa\u7f6e\u6642\u5f9e pixi.js 8.23.0 \u8907\u88fd\uff0c\u6216\u4ee5 npm run build \u7522\u751f storm-scene.mjs\uff1bqueue-chart-pixi.mjs \u539f\u672c\u5c31\u7528\u540c\u4e00\u8def\u5f91",
+    "workbench.js\u3001workbench-scene.jsx\uff1a\u78ba\u8a8d\u6a94\u6848\u4ecd\u5728\uff0c\u4f46 index.html \u5df2\u4e0d\u8f09\u5165\uff1bworkbench.js \u4ee5 #workbench-scene \u662f\u5426\u5b58\u5728\u4f5c\u70ba\u57f7\u884c\u689d\u4ef6\uff0c\u8a72\u7bc0\u9ede\u5df2\u79fb\u9664",
+    "mobile-actions.css\uff0fmobile-actions.js\uff1a\u78ba\u8a8d\u661f\u5370\u7684 data-magic \u7531 JS \u5224\u5b9a\uff0c3D \u4ecb\u9762\u96b1\u85cf #selection-bar \u5f8c\uff0c\u661f\u5370\u4ecd\u53ef\u63d0\u4f9b\u4e0b\u8f09\u5df2\u9078",
+    "main.rs\uff1a\u78ba\u8a8d\u524d\u7aef\u7531 static_dir \u63d0\u4f9b\uff0c\u65b0\u589e\u7684 .mjs \u4e0d\u9700\u8981\u53e6\u5916\u767b\u8a18\u8def\u7531"
+  ],
+  "feature": "subtitle.library",
+  "fingerprint": "0c13dc0e6a131ab822bfcfa72dca9ff6256ce624ad94f9e404bcd45df1e88131",
+  "verdict": "pass",
+  "findings": [],
+  "evidence": [
+    "subtitle_http.py\u3001subtitle_tasks.py\u3001asr_library.py \u90fd\u4e0d\u5728 changed_source_content",
+    "appearance.css \u53ea\u628a #tab-subtitles \u7684\u9593\u8ddd\u3001\u908a\u6846\uff0c\u4ee5\u53ca\u624b\u6a5f\u7248 subtitle-mobile-jump \u7684\u986f\u793a\u64f4\u5927\u5230 workbench\uff0c\u5c6c\u7d14\u5916\u89c0\uff1b\u6c92\u6709\u6539\u5b57\u5e55\u8acb\u6c42\u3001\u8fa8\u8b58\u3001\u7ffb\u8b6f\u6216\u767c\u5e03",
+    "docs/flows/README.md \u7684 subtitle.library \u90a3\u4e00\u5217\u6c92\u6709\u8b8a\u52d5"
+  ],
+  "limitations": [
+    "\u6c92\u6709\u91cd\u8dd1\u5b57\u5e55\u76f8\u95dc\u6e2c\u8a66"
+  ]
+}
