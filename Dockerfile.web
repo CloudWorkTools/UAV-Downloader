@@ -12,8 +12,9 @@ RUN npm ci --ignore-scripts && \
 COPY uav-web/workbench-scene.jsx ./
 COPY uav-web/workbench-world.jsx ./
 COPY uav-web/frontend/appearance-scene.mjs uav-web/frontend/wave-shaders.mjs uav-web/frontend/wave-physics.mjs uav-web/frontend/storm-geometry.mjs uav-web/frontend/storm-fluid.mjs uav-web/frontend/storm-courier.mjs ./frontend/
+COPY uav-web/frontend/wave-parallax.mjs ./frontend/
 RUN npm run build && \
-    cp frontend/vendor/workbench-scene.mjs frontend/vendor/storm-scene.mjs vendor/
+    cp frontend/vendor/workbench-scene.mjs frontend/vendor/storm-scene.mjs frontend/vendor/wave-parallax.mjs vendor/
 
 # Stage 1: Build the Rust Web server with embedded UI
 FROM rust:1.99-slim AS rust-builder

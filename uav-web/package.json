@@ -5,7 +5,7 @@
   "description": "Pinned browser graphics assets for the Web queue",
   "license": "MIT",
   "scripts": {
-    "build": "esbuild workbench-scene.jsx --bundle --minify --format=esm --platform=browser --jsx=automatic --target=es2020 --legal-comments=inline --outfile=frontend/vendor/workbench-scene.mjs && esbuild frontend/appearance-scene.mjs --bundle --format=esm --platform=browser --minify --target=es2020 --legal-comments=inline --outfile=frontend/vendor/storm-scene.mjs"
+    "build": "esbuild workbench-scene.jsx --bundle --minify --format=esm --platform=browser --jsx=automatic --target=es2020 --legal-comments=inline --outfile=frontend/vendor/workbench-scene.mjs && esbuild frontend/appearance-scene.mjs --bundle --format=esm --platform=browser --minify --target=es2020 --legal-comments=inline --outfile=frontend/vendor/storm-scene.mjs && esbuild frontend/wave-parallax.mjs --bundle --format=esm --platform=browser --minify --target=es2020 --legal-comments=inline --outfile=frontend/vendor/wave-parallax.mjs"
   },
   "dependencies": {
     "@clarity-js/gl": "1.8.0",
