@@ -107,7 +107,7 @@ python3 scripts/preview_web.py --verify --demo --evidence-dir /tmp/uav-preview-e
 
 1. 依[流程文件審查指引](docs/agents/review-efficiency.md)執行 `flow_checker.py impact`，用輸出決定交給審查者的範圍。
 2. 在派工環境用 `gh auth status` 唯讀確認 GitHub 登入。如果 OpenCode 使用隔離的 `XDG_CONFIG_HOME`，將 `GH_CONFIG_DIR` 指向原有的 GitHub CLI 設定目錄。
-3. 推送後由主控透過 `gh run watch <run-id> --exit-status` 追蹤 CI。保存候選提交、驗證命令和輸出，讓下一階段可直接接手。
+3. 推送後由主控執行 `python3 scripts/watch_web_ci.py <run-id> --head <candidate-sha>` 追蹤 `CloudWorkTools/UAV-Downloader` 的 Web CI。腳本核對完整候選提交，讀取暫時失敗時重查同一執行，取得最終結果後只在 CI 成功時回傳 `0`。保存執行 ID、候選提交、驗證命令與結果。
 
 ## 推送前的說明與截圖
 

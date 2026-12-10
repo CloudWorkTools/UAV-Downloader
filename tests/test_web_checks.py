@@ -140,3 +140,103 @@ done
     assert 'http://127.0.0.1:12345/' in browser[0]
     assert result.returncode == browser_status, result.stderr
     assert ['rm', '-fv', 'ephemeral-app'] in calls
+
+
+def test_ci_watcher_tracks_one_run_and_only_prints_changes(monkeypatch, capsys):
+    import importlib.util
+    import json
+    import sys
+    from types import SimpleNamespace
+
+    path = Path(__file__).resolve().parents[1] / 'scripts/watch_web_ci.py'
+    spec = importlib.util.spec_from_file_location('watch_web_ci', path)
+    watcher = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(watcher)
+    sha = 'a' * 40
+    monkeypatch.setattr(sys, 'argv', ['watch_web_ci.py', '123', '--head', sha])
+    calls, sleeps = [], []
+    responses = iter([
+        subprocess.CalledProcessError(1, 'gh'),
+        ('queued', ''), ('queued', ''), ('in_progress', ''), ('completed', 'success'),
+    ])
+    def run(args, **kwargs):
+        calls.append(args)
+        item = next(responses)
+        if isinstance(item, Exception):
+            raise item
+        status, conclusion = item
+        return SimpleNamespace(stdout=json.dumps(dict(headSha=sha, status=status,
+                                                       conclusion=conclusion, url='https://example.test/run')))
+    monkeypatch.setattr(watcher.subprocess, 'run', run)
+    monkeypatch.setattr(watcher.time, 'sleep', sleeps.append)
+    assert watcher.main() == 0
+    assert all(call == ['gh', 'run', 'view', '123', '--repo', 'CloudWorkTools/UAV-Downloader',
+                        '--json', 'headSha,status,conclusion,url'] for call in calls)
+    assert sleeps == [1, 15, 15, 15]
+    output = capsys.readouterr().out
+    assert output.count('queued') == 1
+    assert 'in_progress' in output and 'completed success' in output
+
+
+@pytest.mark.parametrize('status,conclusion,head,expected', [
+    ('completed', 'failure', 'a' * 40, 1),
+    ('completed', 'cancelled', 'a' * 40, 1),
+    ('completed', 'success', 'b' * 40, 1),
+])
+def test_ci_watcher_rejects_failure_and_wrong_head(monkeypatch, status, conclusion, head, expected):
+    import importlib.util
+    import json
+    import sys
+    from types import SimpleNamespace
+
+    spec = importlib.util.spec_from_file_location('watch_web_ci', Path(__file__).resolve().parents[1] / 'scripts/watch_web_ci.py')
+    watcher = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(watcher)
+    monkeypatch.setattr(sys, 'argv', ['watch_web_ci.py', '123', '--head', 'a' * 40, '--repo', 'owner/repo'])
+    monkeypatch.setattr(watcher.subprocess, 'run', lambda *a, **kw: SimpleNamespace(stdout=json.dumps(
+        dict(headSha=head, status=status, conclusion=conclusion, url='url'))))
+    assert watcher.main() == expected
+
+
+def test_ci_watcher_stops_after_read_failures(monkeypatch):
+    import importlib.util
+    import sys
+
+    spec = importlib.util.spec_from_file_location('watch_web_ci', Path(__file__).resolve().parents[1] / 'scripts/watch_web_ci.py')
+    watcher = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(watcher)
+    monkeypatch.setattr(sys, 'argv', ['watch_web_ci.py', '123', '--head', 'a' * 40])
+    calls, sleeps = [], []
+    def fail(*args, **kwargs):
+        calls.append(args)
+        raise subprocess.TimeoutExpired('gh', 30)
+    monkeypatch.setattr(watcher.subprocess, 'run', fail)
+    monkeypatch.setattr(watcher.time, 'sleep', sleeps.append)
+    assert watcher.main() == 1
+    assert len(calls) == 4 and sleeps == [1, 2, 4]
+
+
+@pytest.mark.parametrize('response', [
+    'null', '[]',
+    '{"headSha": null, "status": "completed", "conclusion": "success", "url": "url"}',
+    '{"headSha": "' + 'a' * 40 + '", "status": "unknown", "conclusion": null, "url": "url"}',
+])
+def test_ci_watcher_retries_malformed_response_and_rejects_invalid_run_id(monkeypatch, response):
+    import importlib.util
+    import sys
+    from types import SimpleNamespace
+
+    spec = importlib.util.spec_from_file_location('watch_web_ci', Path(__file__).resolve().parents[1] / 'scripts/watch_web_ci.py')
+    watcher = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(watcher)
+    monkeypatch.setattr(sys, 'argv', ['watch_web_ci.py', 'latest', '--head', 'a' * 40])
+    with pytest.raises(SystemExit) as error:
+        watcher.main()
+    assert error.value.code != 0
+    monkeypatch.setattr(sys, 'argv', ['watch_web_ci.py', '123', '--head', 'a' * 40])
+    monkeypatch.setattr(watcher.subprocess, 'run', lambda *a, **kw: SimpleNamespace(
+        stdout=response))
+    sleeps = []
+    monkeypatch.setattr(watcher.time, 'sleep', sleeps.append)
+    assert watcher.main() == 1
+    assert sleeps == [1, 2, 4]
