@@ -1941,6 +1941,111 @@ def test_staging_wait_persists_and_same_disk_shares_slots(manager, monkeypatch, 
     assert restored.get_task(first.task_id).status == 'failed'
 
 
+def test_dispatch_starts_five_staged_jobs_when_space_is_available(manager, monkeypatch, tmp_path):
+    import threading
+    import time
+
+    free = [12_570_000_000]
+    monkeypatch.setattr(tm.shutil, 'disk_usage',
+                        lambda path: SimpleNamespace(total=100_000_000_000, free=free[0]))
+    manager.max_concurrent = 5
+    manager._state_path = tmp_path / 'tasks.json'
+    tasks = [manager.add_task(f'https://missav.ai/mimk-{900 + i}', staging_dir=str(tmp_path))
+             for i in range(6)]
+    monkeypatch.setattr(manager, '_run_task_with_retries', lambda task: None)
+    dispatcher = threading.Thread(target=manager._dispatch_loop, daemon=True)
+    dispatcher.start()
+    try:
+        deadline = time.monotonic() + 3
+        while manager.staging_status(capacity_only=True)['waiting_count'] < 5 and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert len(manager._active) == 1
+        assert manager.staging_status(capacity_only=True)['waiting_count'] == 5
+        with manager._lock:
+            tasks[5].error = '暫存可用空間不足'
+        free[0] = 99_590_000_000
+        deadline = time.monotonic() + 3
+        while len(manager._active) < 5 and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert len(manager._active) == 5
+        assert tasks[5].task_id in manager._queue
+        deadline = time.monotonic() + 3
+        while tasks[5].phase != '等待下載名額' and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert tasks[5].status == 'pending'
+        assert tasks[5].phase == '等待下載名額'
+        assert tasks[5].error is None
+        assert manager.update_tasks([tasks[5].task_id], subtitle_mode='none')['updated'] == [tasks[5].task_id]
+        assert tasks[5].phase == '等待下載名額'
+        manager._save_tasks()
+        restored = tm.TaskManager(state_path=manager._state_path)
+        assert restored.get_task(tasks[5].task_id).status == 'pending'
+        assert tasks[5].task_id in restored._queue
+        assert manager.staging_status(capacity_only=True)['waiting_count'] == 0
+    finally:
+        manager._running = False
+        dispatcher.join(2)
+
+
+
+def test_saturated_dispatch_preserves_merging_and_refreshes_slot_wait(manager, monkeypatch, tmp_path):
+    import threading
+    import time
+
+    manager.max_concurrent = 1
+    active = manager.add_task('https://missav.ai/mimk-910', staging_dir=str(tmp_path))
+    waiting = manager.add_task('https://missav.ai/mimk-911', staging_dir=str(tmp_path))
+    merging = manager.add_task('https://missav.ai/mimk-912', staging_dir=str(tmp_path))
+    manager._queue.remove(active.task_id)
+    manager._active[active.task_id] = active
+    waiting.set_phase('等待下載名額')
+    merging.status = 'merging'
+    merging.set_phase('等待暫存空間')
+    monkeypatch.setattr(manager, '_staging_admit', lambda task, probe=False: task is merging)
+    dispatcher = threading.Thread(target=manager._dispatch_loop, daemon=True)
+    dispatcher.start()
+    try:
+        deadline = time.monotonic() + 3
+        while waiting.phase != '等待暫存空間' and time.monotonic() < deadline:
+            time.sleep(.01)
+        assert waiting.phase == '等待暫存空間'
+        assert merging.phase == '等待暫存空間'
+    finally:
+        manager._running = False
+        dispatcher.join(2)
+
+
+def test_start_now_clears_slot_wait_before_start_and_restores_it_on_failure(manager, monkeypatch, tmp_path):
+    task = manager.add_task('https://missav.ai/mimk-913', staging_dir=str(tmp_path))
+    task.set_phase('等待下載名額')
+    monkeypatch.setattr(manager, '_staging_admit', lambda task: True)
+    monkeypatch.setattr(manager, '_staging_preferred_waiting', lambda task: False)
+    def fail_start(thread):
+        assert task.phase == '等待下載'
+        raise RuntimeError('thread failed')
+    monkeypatch.setattr(tm.threading.Thread, 'start', fail_start)
+    with pytest.raises(RuntimeError, match='thread failed'):
+        manager.start_now(task.task_id)
+    assert task.phase == '等待下載名額'
+    assert task.task_id in manager._queue
+    assert task.task_id not in manager._active
+
+
+def test_staging_probe_keeps_waiting_and_has_no_side_effects(manager, monkeypatch, tmp_path):
+    task = manager.add_task('https://missav.ai/mimk-999', staging_dir=str(tmp_path))
+    task.set_phase('等待暫存空間')
+    task.error = '保留錯誤'
+    task._staging_needed = 6_000_000_000
+    task._transfer_needed = ('unchanged', True)
+    monkeypatch.setattr(tm.shutil, 'disk_usage',
+                        lambda path: SimpleNamespace(total=5_000_000_000, free=4_000_000_000))
+    monkeypatch.setattr(manager, '_can_transfer_staging', lambda task: pytest.fail('probe attempted transfer'))
+    assert not manager._staging_admit(task, probe=True)
+    assert (task.status, task.phase, task.error) == ('pending', '等待暫存空間', '保留錯誤')
+    assert task._staging_needed == 6_000_000_000
+    assert task._transfer_needed == ('unchanged', True)
+
+
 def test_staging_slots_follow_free_space_on_same_device(manager, monkeypatch, tmp_path):
     first = manager.add_task('https://missav.ai/mimk-810', staging_dir=str(tmp_path / 'one'))
     second = manager.add_task('https://missav.ai/mimk-811', staging_dir=str(tmp_path / 'two'))

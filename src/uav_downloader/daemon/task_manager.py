@@ -35,6 +35,7 @@ _DOWNLOAD_RETRY_DELAY = 2.0
 _STAGING_MERGE_MARGIN = 256 * 1024 ** 2
 _STAGING_BYTES_PER_SLOT = 5_000_000_000
 _STAGING_WAIT = "等待暫存空間"
+_SLOT_WAIT = "等待下載名額"
 _STAGING_TRANSFER = "轉移暫存檔至最終儲存位置"
 
 
@@ -251,7 +252,7 @@ class TaskManager:
                     task.set_phase('服務重啟中斷強制合併，已保留原片段')
                 if task.status == 'pausing':
                     task.status = 'paused'
-                if task.status == "pending" and task.phase == _STAGING_WAIT:
+                if task.status == "pending" and task.phase in (_STAGING_WAIT, _SLOT_WAIT):
                     self._queue.append(task.task_id)
                 elif task.status not in ("completed", "skipped", "cancelled", "failed", "paused"):
                     task.status = "failed"
@@ -532,7 +533,7 @@ class TaskManager:
                     task.subtitle_mode = subtitle_mode
                     task.enable_subtitles = subtitle_mode != 'none'
                 task.error = None
-                if task.status != 'pending' or task.phase != _STAGING_WAIT:
+                if task.status != 'pending' or task.phase not in (_STAGING_WAIT, _SLOT_WAIT):
                     task.set_phase('設定已修改；等待下載' if task.status == 'pending' else '設定已修改；請按繼續或重試')
                 updated.append(tid)
             self._save_tasks()
@@ -896,8 +897,9 @@ class TaskManager:
             return False
         return False
 
-    def _staging_admit(self, task):
-        task._transfer_needed = None
+    def _staging_admit(self, task, *, probe=False):
+        if not probe:
+            task._transfer_needed = None
         if not task.staging_dir or task.subtitles_only:
             return True
         try:
@@ -934,7 +936,10 @@ class TaskManager:
                         active += os.stat(self._staging_existing_path(other.staging_dir)).st_dev == device
                     except OSError:
                         continue
-            if available >= needed and active == 0:
+            enough = available >= needed + active * 3 * _STAGING_BYTES_PER_SLOT
+            if probe:
+                return enough
+            if enough:
                 task._staging_needed = 0
                 task.error = None
                 return True
@@ -959,6 +964,8 @@ class TaskManager:
                     return False
         except (OSError, ValueError):
             pass
+        if probe:
+            return False
         if task.phase != _STAGING_WAIT:
             task.set_phase(_STAGING_WAIT)
         return False
@@ -1110,6 +1117,9 @@ class TaskManager:
             position = self._queue.index(task_id) if task_id in self._queue else len(self._queue)
             if task_id in self._queue:
                 self._queue.remove(task_id)
+            previous_phase = task.phase
+            if task.phase == _SLOT_WAIT:
+                task.set_phase("等待下載")
             # Reserve under the dispatcher lock so concurrent requests cannot start it twice.
             self._active[task_id] = task
             try:
@@ -1119,6 +1129,8 @@ class TaskManager:
             except Exception:
                 self._active.pop(task_id, None)
                 self._queue.insert(position, task_id)
+                if previous_phase == _SLOT_WAIT:
+                    task.set_phase(previous_phase)
                 raise
             return True
 
@@ -1405,6 +1417,15 @@ class TaskManager:
                 self._queue.sort(key=lambda tid: not (self._tasks.get(tid) and self._staging_complete(self._tasks[tid])))
                 for _ in range(len(self._queue)):
                     if len(self._active) >= self.max_concurrent:
+                        for tid in self._queue:
+                            task = self._tasks.get(tid)
+                            if task and task.status == "pending" and task.phase in (_STAGING_WAIT, _SLOT_WAIT):
+                                if self._staging_admit(task, probe=True):
+                                    task.error = None
+                                    if task.phase != _SLOT_WAIT:
+                                        task.set_phase(_SLOT_WAIT)
+                                elif task.phase == _SLOT_WAIT:
+                                    task.set_phase(_STAGING_WAIT)
                         break
                     tid = self._queue.pop(0)
                     task = self._tasks.get(tid)
@@ -1413,7 +1434,7 @@ class TaskManager:
                             if task.status != 'failed':
                                 self._queue.append(tid)
                             continue
-                        if task.phase == _STAGING_WAIT:
+                        if task.phase in (_STAGING_WAIT, _SLOT_WAIT):
                             task.set_phase("等待下載")
                         self._active[tid] = task
                         task_to_run = task
