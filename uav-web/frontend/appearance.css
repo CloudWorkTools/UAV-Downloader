@@ -73,11 +73,11 @@ html[data-appearance="wave"] #great-wave-frame { display: block; }
   width: 100%;
   height: 100%;
 }
-#great-wave-frame img { object-fit: cover; object-position: 46% center; }
+#great-wave-frame img { object-fit: cover; object-position: 21% center; }
 #great-wave-frame::after {
   content: "";
   z-index: 1;
-  background: linear-gradient(170deg, #0d1823ba, #111c2a99 52%, #09111dcb);
+  background: linear-gradient(180deg, #08162329, transparent 38%, #08162340);
 }
 
 html:is([data-ui="new"],[data-ui="workbench"]) {
