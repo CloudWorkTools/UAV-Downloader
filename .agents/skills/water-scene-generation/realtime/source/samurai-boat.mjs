@@ -1,18 +1,24 @@
 import {
   BoxGeometry, BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry,
-  DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, SphereGeometry,
-  TubeGeometry, Vector3,
+  DoubleSide, Float32BufferAttribute, Group, Matrix4, Mesh, MeshStandardMaterial, MeshStandardNodeMaterial,
+  SphereGeometry, TubeGeometry, Vector2, Vector3,
 } from 'three/webgpu';
+import { Fn, If, int, mix, mx_noise_float, positionWorld, uniform, uniformArray, vec2, vec3, vec4 } from 'three/tsl';
 
 export const BOAT_LENGTH = 3.6;
 export const BOAT_WIDTH = 1.14;
+export const BOAT_DRAFT = 0.145;
+const HULL_RIM = 0.26;
+const HULL_SHEER = 0.43;
+const HULL_DEPTH = 0.56;
+const HULL_TAPER = 0.7;
 
 function hullPoint(u, angle) {
-  const taper = Math.pow(Math.max(0.001, 1 - u * u), 0.7);
-  const rim = 0.26 + 0.43 * Math.pow(Math.abs(u), 3);
+  const taper = Math.pow(Math.max(0.001, 1 - u * u), HULL_TAPER);
+  const rim = HULL_RIM + HULL_SHEER * Math.pow(Math.abs(u), 3);
   return new Vector3(
     u * BOAT_LENGTH * 0.5,
-    rim - Math.sin(angle) * 0.56 * taper,
+    rim - Math.sin(angle) * HULL_DEPTH * taper,
     Math.cos(angle) * BOAT_WIDTH * 0.5 * taper,
   );
 }
@@ -49,10 +55,43 @@ function hullGeometry() {
   return geometry;
 }
 
-export function createSamuraiBoat() {
+export function createSamuraiBoat(waterHeight, heightAt, time) {
   const boat = new Group();
   const materials = new Set();
   const geometries = new Set();
+  const worldToHull = uniform(new Matrix4());
+  const hullPosition = uniform(new Vector2());
+  const acrossHull = uniform(new Vector2());
+  const wetSamples = Array.from({ length: 13 }, () => new Vector2());
+  const samplePositions = wetSamples.map((_, i) => {
+    const length = 2 * i / (wetSamples.length - 1) - 1;
+    return [hullPoint(length, Math.PI * 0.78), hullPoint(length, Math.PI * 0.22)];
+  });
+  const hullWetness = uniformArray(wetSamples);
+  const wetPoint = new Vector3();
+  let lastWetTime;
+
+  const contactShader = Fn(([point]) => {
+    const contact = vec3(0).toVar();
+    If(point.xz.sub(hullPosition).length().lessThan(2.12), () => {
+      const local = worldToHull.mul(vec4(point, 1)).xyz;
+      const length = local.x.abs().div(BOAT_LENGTH / 2);
+      If(length.lessThan(0.985).and(local.z.abs().lessThan(BOAT_WIDTH / 2 + 0.23)), () => {
+        const taper = length.mul(length).oneMinus().max(0.001).pow(HULL_TAPER);
+        const depth = length.pow(3).mul(HULL_SHEER).add(HULL_RIM).sub(local.y);
+        const radius = vec2(local.z.div(BOAT_WIDTH / 2), depth.div(HULL_DEPTH)).length().div(taper);
+        const distance = radius.sub(1).mul(taper).mul(0.48);
+        const reach = distance.smoothstep(-0.02, 0.025).mul(distance.smoothstep(0.035, 0.18).oneMinus())
+          .mul(depth.smoothstep(-0.03, 0.08)).mul(length.smoothstep(0.80, 0.98).oneMinus());
+        const patches = mx_noise_float(local.xz.mul(vec2(8.7, 12.4)).add(vec2(time.mul(0.85), time.mul(-0.41))));
+        const disturbance = distance.mul(38).add(patches.mul(0.9)).sin().mul(reach).mul(0.16);
+        const slope = acrossHull.mul(local.z.sign()).mul(disturbance);
+        const foam = reach.mul(patches.smoothstep(0.03, 0.51)).mul(0.17);
+        contact.assign(vec3(slope.x, slope.y, foam));
+      });
+    });
+    return contact;
+  });
 
   function material(color, extra) {
     const result = new MeshStandardMaterial({ color, roughness: 0.8, ...extra });
@@ -78,7 +117,21 @@ export function createSamuraiBoat() {
   const box = new BoxGeometry();
   const ball = new SphereGeometry(1, 12, 8);
 
-  mesh(boat, hullGeometry(), material('#ffffff', { side: DoubleSide, vertexColors: true }));
+  const hullMaterial = new MeshStandardNodeMaterial({ side: DoubleSide, vertexColors: true });
+  const local = worldToHull.mul(vec4(positionWorld, 1)).xyz;
+  const sampleIndex = local.x.div(BOAT_LENGTH).add(0.5).clamp(0, 1).mul(wetSamples.length - 1);
+  const first = int(sampleIndex.floor());
+  const second = first.add(1).min(wetSamples.length - 1);
+  const wetSides = mix(hullWetness.element(first), hullWetness.element(second), sampleIndex.fract());
+  const retained = mix(wetSides.x, wetSides.y, local.z.smoothstep(-0.09, 0.09));
+  const grain = mx_noise_float(local.xz.mul(vec2(15, 34))).mul(0.028);
+  const fresh = positionWorld.y.sub(waterHeight(positionWorld.xz));
+  const clearance = fresh.min(local.y.sub(retained)).add(grain);
+  const wet = clearance.smoothstep(0.035, 0.205).oneMinus();
+  hullMaterial.colorNode = mix(vec3(1.16, 1.08, 1), vec3(0.095, 0.105, 0.115), wet);
+  hullMaterial.roughnessNode = mix(0.81, 0.52, wet);
+  materials.add(hullMaterial);
+  mesh(boat, hullGeometry(), hullMaterial);
   for (const angle of [0, Math.PI]) {
     const rail = Array.from({ length: 17 }, (_, i) => hullPoint(i / 8 - 1, angle));
     mesh(boat, new TubeGeometry(new CatmullRomCurve3(rail), 32, 0.027, 5), rim);
@@ -154,6 +207,29 @@ export function createSamuraiBoat() {
   return {
     boat,
     rider,
+    contactShader,
+    syncContact() {
+      boat.updateMatrixWorld();
+      worldToHull.value.copy(boat.matrixWorld).invert();
+      const relocated = Math.hypot(hullPosition.value.x - boat.position.x, hullPosition.value.y - boat.position.z) > 2;
+      hullPosition.value.set(boat.position.x, boat.position.z);
+      acrossHull.value.set(boat.matrixWorld.elements[8], boat.matrixWorld.elements[10]).normalize();
+      const seconds = time.value;
+      if (seconds === lastWetTime && !relocated) return;
+      const drying = (seconds - (lastWetTime ?? seconds)) * 0.19;
+      for (let i = 0; i < wetSamples.length; i++) {
+        for (let side = 0; side < 2; side++) {
+          wetPoint.copy(samplePositions[i][side]);
+          wetPoint.applyMatrix4(boat.matrixWorld);
+          wetPoint.y = heightAt(wetPoint.x, wetPoint.z, seconds);
+          const level = wetPoint.applyMatrix4(worldToHull.value).y;
+          const previous = wetSamples[i].getComponent(side);
+          wetSamples[i].setComponent(side, lastWetTime === undefined || relocated
+            ? level : Math.max(level, previous - drying));
+        }
+      }
+      lastWetTime = seconds;
+    },
     dispose() {
       for (const geometry of geometries) geometry.dispose();
       for (const paint of materials) paint.dispose();

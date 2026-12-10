@@ -1,5 +1,5 @@
 import { Box3, MathUtils, Matrix4, Plane, Ray, Raycaster, Sphere, Vector2, Vector3 } from 'three/webgpu';
-import { BOAT_LENGTH, BOAT_WIDTH } from './samurai-boat.mjs';
+import { BOAT_DRAFT, BOAT_LENGTH, BOAT_WIDTH } from './samurai-boat.mjs';
 import { OCEAN_WIND } from './water-interactions.mjs';
 import { createBoatBuoyancy, updateBoatBuoyancy } from './wave-physics.mjs';
 
@@ -55,7 +55,7 @@ export function createBoatControls(canvas, camera, { boat, rider }, water, paral
   placeBoat();
 
   function placeBoat() {
-    boat.position.set(state.x, state.y - 0.105, state.z);
+    boat.position.set(state.x, state.y - BOAT_DRAFT, state.z);
     boat.rotation.set(-state.roll, -state.heading, state.pitch);
     rider.rotation.y = state.heading + Math.atan2(camera.position.x - state.x, camera.position.z - state.z);
   }

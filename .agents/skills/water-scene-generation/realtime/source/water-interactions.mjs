@@ -1,12 +1,11 @@
 import { MathUtils, Vector4 } from 'three/webgpu';
-import { Fn, If, Loop, mix, mx_noise_float, uniform, uniformArray, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, Loop, mix, mx_noise_float, uniform, uniformArray, vec2, vec3 } from 'three/tsl';
 import { oceanHeightAt } from './wave-physics.mjs';
+import {
+  RIPPLE_BANDS, RIPPLE_DAMPING, RIPPLE_DURATION, RIPPLE_SPREAD, rippleHeightAt,
+} from './ripple-physics.mjs';
 
 export const OCEAN_WIND = { speed: 5.6, gust: 0.4 };
-const RIPPLE_DURATION = 2.65;
-const RIPPLE_SPEED = 3.1;
-const RIPPLE_FREQUENCY = 4.3;
-const RIPPLE_HEIGHT = 0.17;
 const WAKE_DURATION = 2.7;
 const WAKE_SAMPLE_SPACING = 0.36;
 
@@ -20,21 +19,30 @@ export function createWaterInteractions(time) {
   let rippleIndex = 0;
 
   const rippleShader = Fn(([point]) => {
-    const effect = vec4(0).toVar();
+    const effect = vec3(0).toVar();
     Loop(ripples.length, ({ i }) => {
       const ripple = rippleUniforms.element(i);
       const age = time.sub(ripple.z);
-      If(age.lessThan(RIPPLE_DURATION), () => {
+      If(age.greaterThan(0).and(age.lessThan(RIPPLE_DURATION)), () => {
         const delta = point.sub(ripple.xy);
         const radius = delta.length().max(0.001);
-        const offset = radius.sub(age.mul(RIPPLE_SPEED));
-        const envelope = offset.abs().div(age.mul(0.16).add(0.85)).oneMinus().max(0).pow(2);
-        const fade = age.div(RIPPLE_DURATION).oneMinus().pow(1.4).mul(age.smoothstep(0, 0.12));
-        const profile = offset.mul(RIPPLE_FREQUENCY);
-        const scale = fade.mul(envelope);
-        const lift = profile.sin().mul(scale).mul(RIPPLE_HEIGHT);
-        const slope = delta.div(radius).mul(profile.cos().mul(scale).mul(RIPPLE_HEIGHT * RIPPLE_FREQUENCY));
-        effect.addAssign(vec4(lift, slope.x, slope.y, profile.cos().max(0).mul(scale).mul(0.28)));
+        const spread = radius.mul(RIPPLE_SPREAD).add(1);
+        const damping = age.div(RIPPLE_DURATION).oneMinus().pow(RIPPLE_DAMPING)
+          .mul(age.smoothstep(0, 0.13)).div(spread.sqrt());
+        for (const { k, omega, groupSpeed, amplitude, phase, reach } of RIPPLE_BANDS) {
+          const span = age.mul(0.32).add(reach);
+          const offset = radius.sub(age.mul(groupSpeed)).div(span);
+          const kernel = offset.mul(offset).oneMinus().max(0);
+          const frequency = radius.mul(k).sub(age.mul(omega)).add(phase);
+          const wave = frequency.sin().mul(amplitude).mul(damping);
+          const lift = wave.mul(kernel.pow(2));
+          const falloff = kernel.mul(offset).div(span).mul(-4)
+            .sub(kernel.pow(2).mul(RIPPLE_SPREAD / 2).div(spread));
+          const slope = wave.mul(falloff)
+            .add(frequency.cos().mul(amplitude * k).mul(damping).mul(kernel.pow(2)));
+          const gradient = delta.div(radius).mul(slope);
+          effect.addAssign(vec3(lift, gradient.x, gradient.y));
+        }
       });
     });
     return effect;
@@ -87,11 +95,12 @@ export function createWaterInteractions(time) {
         const crest = side.abs().sub(width);
         const crestWidth = aft.max(0).mul(0.028).add(0.08).add(driftNoise.mul(0.037));
         const edge = crest.abs().smoothstep(crestWidth.mul(0.24), crestWidth.add(0.12)).oneMinus();
-        const turbulence = side.abs().div(width.max(0.1)).smoothstep(0.05, 0.96).oneMinus();
+        const turbulence = side.abs().div(width.max(0.1)).smoothstep(0.20, 0.95).oneMinus();
+        const brokenCenter = mx_noise_float(vec2(aft.mul(2.4), side.mul(6.8)).add(texturePoint.mul(0.55)));
         const spread = aft.smoothstep(-0.22, 0.27).mul(aft.smoothstep(1.4, 4.65).oneMinus());
         const strength = wakeStrength.mul(age.smoothstep(0.10, 1.35).oneMinus()).mul(spread);
         const foam = edge.mul(brokenFoam.smoothstep(-0.35, 0.28).mul(0.34).add(0.29))
-          .add(turbulence.mul(brokenFoam.add(driftNoise.mul(0.66)).smoothstep(-0.1, 0.42)).mul(0.27))
+          .add(turbulence.mul(brokenCenter.smoothstep(-0.22, 0.17)).mul(0.54))
           .mul(strength);
         const slope = across.mul(side.sign()).sub(direction.mul(0.39))
           .mul(crest.mul(-11).sin().mul(edge).mul(strength).mul(0.34));
@@ -104,12 +113,7 @@ export function createWaterInteractions(time) {
   function heightAt(x, z, seconds = time.value) {
     let height = oceanHeightAt(x, z, seconds, OCEAN_WIND);
     for (const { x: cx, y: cz, z: started } of ripples) {
-      const age = seconds - started;
-      if (age >= RIPPLE_DURATION) continue;
-      const offset = Math.max(0.001, Math.hypot(x - cx, z - cz)) - age * RIPPLE_SPEED;
-      const envelope = Math.max(0, 1 - Math.abs(offset) / (0.85 + 0.16 * age)) ** 2;
-      const fade = (1 - age / RIPPLE_DURATION) ** 1.4 * MathUtils.smoothstep(age, 0, 0.12);
-      height += Math.sin(offset * RIPPLE_FREQUENCY) * RIPPLE_HEIGHT * envelope * fade;
+      height += rippleHeightAt(Math.max(0.001, Math.hypot(x - cx, z - cz)), seconds - started);
     }
     return height;
   }
