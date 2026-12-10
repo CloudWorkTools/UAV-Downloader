@@ -5160,6 +5160,69 @@
       "reviewer": "Codex 獨立流程審查代理 /root/pr91_flow_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/a0f27515c1203466f2f9bdccd60e341ef868af091578e4be55c3c6353e66eac2.json"
+    },
+    {
+      "feature": "browse.missav",
+      "fingerprint": "543d836c765fd4bc93366f5c18a0fb55ff8fd1fc58272981662542b0f22c01ae",
+      "reviewer": "Codex /root/flow94",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/browse.missav/543d836c765fd4bc93366f5c18a0fb55ff8fd1fc58272981662542b0f22c01ae.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "59168bb898bc07c1e6b6ff654912de3a8f81f8581742d8338d9bccb444c37b03",
+      "reviewer": "Codex /root/flow94",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/59168bb898bc07c1e6b6ff654912de3a8f81f8581742d8338d9bccb444c37b03.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "702dcbbde4d74cc6876a87f20e2add354eedd577eaae1631d621590eba530695",
+      "reviewer": "Codex /root/flow94",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/702dcbbde4d74cc6876a87f20e2add354eedd577eaae1631d621590eba530695.json"
+    },
+    {
+      "feature": "nas.files",
+      "fingerprint": "6fd8291e9a9f24e86222b3da34bdded74661840ee9526859cab45040263e5e32",
+      "reviewer": "Codex /root/flow94",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/nas.files/6fd8291e9a9f24e86222b3da34bdded74661840ee9526859cab45040263e5e32.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "399927feacac0c0312b2881dc28743ee728cd29f04fc6b58e49e4d811e1bf504",
+      "reviewer": "Codex /root/flow94",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/399927feacac0c0312b2881dc28743ee728cd29f04fc6b58e49e4d811e1bf504.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "4be02fc701b533f9a63d7f3ca307d0b0bf4dd4197896883964e756dda56d85c0",
+      "reviewer": "Codex /root/flow94",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/4be02fc701b533f9a63d7f3ca307d0b0bf4dd4197896883964e756dda56d85c0.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "c6c08378d93875426b9f6bc06e6448a18323f25ce9298f9b4740dad02619faac",
+      "reviewer": "Codex /root/flow94",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/c6c08378d93875426b9f6bc06e6448a18323f25ce9298f9b4740dad02619faac.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "18b09b679a6872cb0c4844838d6a311b8ad4cdd7a688b4f5c78e4233b0d0f469",
+      "reviewer": "Codex /root/flow94",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/18b09b679a6872cb0c4844838d6a311b8ad4cdd7a688b4f5c78e4233b0d0f469.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "fc71d9bf88e8207fa3af864d6816c44a63772458f9716a072d152e57392e6d83",
+      "reviewer": "Codex /root/flow94",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/fc71d9bf88e8207fa3af864d6816c44a63772458f9716a072d152e57392e6d83.json"
     }
   ],
   "policy_inputs": [

@@ -1,0 +1,33 @@
+{
+  "candidate": "642839194c23488a228529c73508402967b92709",
+  "base": "22f34527c928b22ed9959b57075666eedc284546",
+  "reviewer": "Codex /root/flow94",
+  "feature": "subtitle.library",
+  "fingerprint": "18b09b679a6872cb0c4844838d6a311b8ad4cdd7a688b4f5c78e4233b0d0f469",
+  "verdict": "pass",
+  "findings": [],
+  "newly_read_paths": [
+    "Dockerfile.web",
+    "uav-web/package.json",
+    "tests/appearance.cjs",
+    "tests/motion_delivery.cjs",
+    "uav-web/frontend/index.html",
+    "uav-web/frontend/appearance.js",
+    "uav-web/frontend/appearance.css",
+    "uav-web/frontend/appearance-motion.mjs",
+    "docs/flow-manifest.json",
+    "docs/flows/README.md",
+    "docs/flows/contracts.md",
+    "docs/agents/review-efficiency.md",
+    "docs/flows/subtitle.library.mmd"
+  ],
+  "reused_evidence": [],
+  "additional_reads": [],
+  "evidence": [
+    "\u6838\u5c0d\u65b0\u7248\u7248\u9762\u4e5f\u6db5\u84cb 3D-2\u3002\u5019\u9078\u672a\u8b8a\u66f4\u5f71\u7247\u5eab\u67e5\u8a62\u3001\u5b57\u5e55\u6b04\u4f4d\u3001\u767c\u5e03\u3001\u91cd\u8a66\u6216\u53d6\u6d88\u5951\u7d04\u3002"
+  ],
+  "limitations": [
+    "\u4ee5 Git \u57fa\u6e96\u3001\u5be6\u969b\u7a0b\u5f0f\u5dee\u7570\u8207\u9694\u96e2\u6e2c\u8a66\u5be9\u67e5\u6d41\u7a0b\u6587\u4ef6\u3002\u756b\u9762\u8207\u751f\u7522\u9a57\u6536\u7531\u5404\u81ea\u7684\u6aa2\u67e5\u7d00\u9304\u63d0\u4f9b\u3002"
+  ],
+  "token_usage": "unavailable"
+}
