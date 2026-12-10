@@ -4879,6 +4879,69 @@
       "reviewer": "Claude Code Opus（獨立流程審查，未參與實作）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/2721f0d3a26d5a696e4e8ab82c13cdb551572409f2df35b338db32dbd1763406.json"
+    },
+    {
+      "feature": "browse.missav",
+      "fingerprint": "35404b1107b20104d47ee54542accaae97c33784974fcd17a5d4f1346de3539a",
+      "reviewer": "Codex 獨立流程審查代理 /root/pr91_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/browse.missav/35404b1107b20104d47ee54542accaae97c33784974fcd17a5d4f1346de3539a.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "fc4f20f71d7433cb308e2c8fb17767e74982f8ddefd7a13b5f61819cb0026a5f",
+      "reviewer": "Codex 獨立流程審查代理 /root/pr91_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/fc4f20f71d7433cb308e2c8fb17767e74982f8ddefd7a13b5f61819cb0026a5f.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "2892212724df854a9ebc233d56f2b1b95be1ef4eb14b4b04fdd57a6427d77c00",
+      "reviewer": "Codex 獨立流程審查代理 /root/pr91_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/2892212724df854a9ebc233d56f2b1b95be1ef4eb14b4b04fdd57a6427d77c00.json"
+    },
+    {
+      "feature": "nas.files",
+      "fingerprint": "7c91dfca26c2eb373e82428438e0ea4792f749dce9f7a6e6d1add474b3873616",
+      "reviewer": "Codex 獨立流程審查代理 /root/pr91_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/nas.files/7c91dfca26c2eb373e82428438e0ea4792f749dce9f7a6e6d1add474b3873616.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "56754be9d9a1ca49299c3336e9db28ea40ee0afbf8c67c931a84e81dccd4b679",
+      "reviewer": "Codex 獨立流程審查代理 /root/pr91_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/56754be9d9a1ca49299c3336e9db28ea40ee0afbf8c67c931a84e81dccd4b679.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "0da4a274d71e1f0a5e6957c1705bcabc754068bb6813a01fd0a801e7d5b5e124",
+      "reviewer": "Codex 獨立流程審查代理 /root/pr91_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/0da4a274d71e1f0a5e6957c1705bcabc754068bb6813a01fd0a801e7d5b5e124.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "4a80fea5be5827cccef151c606819ebd662ac2ddd8c982ce59f6efbaa0dbe4f5",
+      "reviewer": "Codex 獨立流程審查代理 /root/pr91_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/4a80fea5be5827cccef151c606819ebd662ac2ddd8c982ce59f6efbaa0dbe4f5.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "5a0ada26d6a0ac08edc86fa76a501694665ba257c8f08365ce0d7c5863a01651",
+      "reviewer": "Codex 獨立流程審查代理 /root/pr91_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/5a0ada26d6a0ac08edc86fa76a501694665ba257c8f08365ce0d7c5863a01651.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "17cec291099fdd776109b47e83eb846e070dd0509c6e565d48b2f32090ffcff0",
+      "reviewer": "Codex 獨立流程審查代理 /root/pr91_flow_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/17cec291099fdd776109b47e83eb846e070dd0509c6e565d48b2f32090ffcff0.json"
     }
   ],
   "policy_inputs": [
