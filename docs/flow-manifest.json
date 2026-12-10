@@ -185,7 +185,7 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "f5686252d0d52019a20f830e02fadfa2"
+      "md5": "ad7a87d81c81db7edb943353ae3ca9ab"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
@@ -318,14 +318,14 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "2772ce6553bb0e58f875c539711b23a4"
+      "md5": "74893adea9f4262b600a9accff9775e9"
     },
     {
       "path": "uav-web/frontend/appearance.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "a072edbd92e38928ffdbe7d38d54a195",
-      "semantic_hash": "846591e6936d2bbf5f2c3f6b4eb8e870db2aa40b006edfdf341b1ee92dd168ad"
+      "md5": "4354546f6349197d9c7e4a548bfbab86",
+      "semantic_hash": "21c9caf69ba88f4e9aea911a2c5fff72c4319fc26f74aa826daaf41da2d9db06"
     },
     {
       "path": "uav-web/frontend/queue-chart-pixi.mjs",
@@ -364,8 +364,8 @@
       "path": "uav-web/frontend/appearance-motion.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "cc576a0fa60ad25231dae66931622712",
-      "semantic_hash": "945c55472cbbc7df3d06cdb15c804aa8216b1c819b33fc0dfd344cd99b6717de"
+      "md5": "aa7ab86f02dc4e6e7c5bac8979389d77",
+      "semantic_hash": "6b0fb97ac97ee78203291ac39f20d39dcd37f6a2bc43d84d6cefae0f71ec67b1"
     },
     {
       "path": "uav-web/frontend/appearance-daylight.mjs",
