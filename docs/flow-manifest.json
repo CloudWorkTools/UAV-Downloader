@@ -367,8 +367,8 @@
       "path": "uav-web/frontend/appearance-motion.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "57cb1f777e96712415f8cad802498f1a",
-      "semantic_hash": "65791056f23998c71a238c513e43f3252a95a921d9d82d517dc9e0fea4673c1a"
+      "md5": "f15fb6be66bf2c83ce32c8aadda8f230",
+      "semantic_hash": "4dc57ad1f64f540c1375d2ff54040833ab7a748d74c10051ec63f7a22bd9e1b4"
     },
     {
       "path": "uav-web/frontend/appearance-daylight.mjs",
@@ -381,8 +381,8 @@
       "path": "uav-web/frontend/appearance-scene.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "834b5bec5ae20d8eb8230364cad87b69",
-      "semantic_hash": "0bbb0359fffe8f41968d77d6cc500bf3cb11aed6e80eba899e444412c83f9997"
+      "md5": "19a0ed5ffd394dac4e52f57298b4d720",
+      "semantic_hash": "e4bb7d796e16c25f9109db3c9d8c6d94469c4778c91a16f3d256dd3c95c48ef1"
     },
     {
       "path": "uav-web/frontend/elf-courier.webp",

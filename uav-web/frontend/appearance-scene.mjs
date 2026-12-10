@@ -68,8 +68,27 @@ export async function createScene(onLost) {
   };
   sizeCanvas();
   const renderer = createRenderer(canvas, { antialias: true });
-  const wake = createStormFluid(renderer, desktop);
 
+  // 初始化失敗（含建場景）時釋放 fluid 與 GPU context，避免洩漏。
+  let wake;
+  try {
+    wake = createStormFluid(renderer, desktop);
+    return buildStormScene({
+      canvas, host, desktop, onLost, renderer, wake, sizeCanvas, waveUSeg, waveVSeg,
+    });
+  } catch (err) {
+    try {
+      wake?.dispose();
+    } finally {
+      renderer.dispose();
+    }
+    throw err;
+  }
+}
+
+function buildStormScene({
+  canvas, host, desktop, onLost, renderer, wake, sizeCanvas, waveUSeg, waveVSeg,
+}) {
   const scene = new Node();
   const camera = new Camera().perspective(40, innerWidth / innerHeight, 0.1, 300);
 
@@ -435,8 +454,6 @@ export async function createScene(onLost) {
     disposeRenderer();
     if (onLost) onLost();
   };
-  window.addEventListener('resize', resize);
-  canvas.addEventListener('webglcontextlost', onContextLost);
 
   function destroy() {
     stop();
@@ -460,8 +477,13 @@ export async function createScene(onLost) {
   update(0.016);
   resize();
 
+  // 首格 update/resize 與 buildIcon 全部成功後才掛監聽，初始化失敗不留視窗監聽。
+  const icon = buildIcon();
+  window.addEventListener('resize', resize);
+  canvas.addEventListener('webglcontextlost', onContextLost);
+
   return {
-    icon: buildIcon(),
+    icon,
     carrier: '/elf-courier.webp',
     mount,
     start,

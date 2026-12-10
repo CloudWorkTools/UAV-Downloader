@@ -123,6 +123,8 @@ async function syncAppearance() {
     syncMotion();
   } catch (error) {
     console.warn('背景動畫無法載入', error);
+    // scene 已賦值（mount/resize 失敗）時完整清理，避免殘留 GPU 資源與監聽。
+    if (scene) removeScene();
   } finally {
     loading = false;
   }
