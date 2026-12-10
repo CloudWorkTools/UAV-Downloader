@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>動態海面</title>
+<title>3D-2 即時海面</title>
 <link rel="icon" href="data:,">
 <style>
   :root {
@@ -29,25 +29,57 @@
     position: absolute;
     top: max(1rem, env(safe-area-inset-top));
     right: max(1rem, env(safe-area-inset-right));
+    display: flex;
+    align-items: start;
+    gap: 0.5rem;
   }
 
-  button {
+  .controls details { display: none; }
+  .scene:has(canvas) ~ .controls details { display: block; }
+
+  .instructions {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    width: min(23rem, calc(100vw - 2rem));
+    box-sizing: border-box;
+    padding: 0.65rem 0.85rem;
+    border-radius: 0.35rem;
+    background: #142836;
+    line-height: 1.5;
+    pointer-events: none;
+  }
+
+  .instructions p { margin: 0; }
+  .instructions p + p { margin-top: 0.25rem; font-size: 0.875rem; }
+
+  .scene canvas:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+
+  button, summary {
     color: inherit;
     background: #142836;
     border: 1px solid #91a9b6;
     border-radius: 0.35rem;
     padding: 0.65rem 1rem;
     font: inherit;
+    line-height: 1.5;
     cursor: pointer;
   }
 
-  button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  :is(button, summary):focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 </style>
 <main aria-label="動態海面">
   <div id="sea" class="scene">
     <img src="./ocean-poster.webp" alt="低空日光映照起伏的海面">
   </div>
   <div class="controls">
+    <details>
+      <summary>操作說明</summary>
+      <div id="instructions" class="instructions">
+        <p>點水面產生漣漪。拖曳載著武士的木舟，會在水面留下尾流。</p>
+        <p>聚焦海面後，按方向鍵移船，按 Enter 產生漣漪。</p>
+      </div>
+    </details>
     <button id="pause" type="button" hidden>暫停背景</button>
   </div>
 </main>

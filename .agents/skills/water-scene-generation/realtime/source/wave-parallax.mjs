@@ -1,12 +1,15 @@
 import {
-  LinearFilter, MathUtils, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, PlaneGeometry,
-  Scene, SRGBColorSpace, TextureLoader, Vector2, WebGPURenderer,
+  AmbientLight, DirectionalLight, LinearFilter, Mesh, MeshBasicNodeMaterial,
+  PerspectiveCamera, PlaneGeometry, Scene, SRGBColorSpace, TextureLoader, Vector2, WebGPURenderer,
 } from 'three/webgpu';
 import {
   cameraPosition, float, fwidth, mix, mx_noise_float, positionWorld,
   positionWorldDirection, texture, uniform, uv, varying, vec2, vec3,
 } from 'three/tsl';
-import { WAVE_COMPONENTS } from './wave-physics.mjs';
+import { createBoatControls } from './boat-controls.mjs';
+import { createSamuraiBoat } from './samurai-boat.mjs';
+import { createWaterInteractions, OCEAN_WIND } from './water-interactions.mjs';
+import { oceanAmplitude, WAVE_COMPONENTS } from './wave-physics.mjs';
 
 let paused = false;
 const sun = vec3(-0.57, 0.16, -0.81).normalize();
@@ -29,7 +32,7 @@ function windWaves(atlas, parcel, seconds) {
   return mix(sample(frame.floor()), sample(frame.floor().add(1).mod(64)), frame.fract()).sub(0.5).mul(6);
 }
 
-function animateOcean(material, sky, atlas, time, aspect) {
+function animateOcean(material, sky, atlas, time, aspect, interactions) {
   // 用公尺計算波長，網格靠近鏡頭時加密，讓同一個波峰可以從遠處一路進入前景。
   const distance = uv().y.mul(6.55).exp().sub(1);
   const water = vec2(uv().x.sub(0.5).mul(distance.add(6)).mul(aspect.max(1)).mul(1.8),
@@ -38,7 +41,8 @@ function animateOcean(material, sky, atlas, time, aspect) {
   let tangent = vec3(1, 0, 0);
   let bitangent = vec3(0, 0, 1);
   let wake = float(0);
-  for (const { dirX, dirZ, k, omega, phase, amplitude, steepness } of WAVE_COMPONENTS) {
+  for (const { dirX, dirZ, k, omega, phase, amplitude: base, steepness } of WAVE_COMPONENTS) {
+    const amplitude = base * oceanAmplitude(OCEAN_WIND);
     const heading = vec2(dirX, dirZ);
     const angle = water.dot(heading).mul(k).sub(time.mul(omega)).add(phase);
     const lift = angle.sin().mul(amplitude);
@@ -51,8 +55,10 @@ function animateOcean(material, sky, atlas, time, aspect) {
     bitangent = bitangent.add(derivative.mul(dirZ));
     wake = wake.add(angle.add(omega * 0.85).sin().mul(amplitude * k * steepness));
   }
-  material.positionNode = surface;
-  const largeNormal = varying(bitangent.cross(tangent).normalize()).normalize();
+  const disturbance = interactions.shader(surface.xz);
+  material.positionNode = surface.add(vec3(0, disturbance.x, 0));
+  const largeNormal = varying(bitangent.cross(tangent).normalize()
+    .sub(vec3(disturbance.y, 0, disturbance.z))).normalize();
   const compression = varying(float(1).sub(tangent.x.mul(bitangent.z).sub(tangent.z.mul(bitangent.x))));
   const parcel = varying(water);
   const patch = parcel.div(11.2).add(vec2(mx_noise_float(parcel.mul(0.13)),
@@ -89,7 +95,8 @@ function animateOcean(material, sky, atlas, time, aspect) {
   const filaments = lace.mul(0.68).add(0.12).mul(flecks);
   const froth = breaking.mul(breaking).mul(0.38).add(breaking.max(residual).mul(filaments));
   const foam = mix(breaking.mul(0.18), froth, resolved).mul(varying(distance).smoothstep(30, 115).oneMinus());
-  const waterColor = mix(color, vec3(0.73, 0.79, 0.78), foam);
+  const localFoam = varying(disturbance.w).clamp(0, 0.82);
+  const waterColor = mix(color, vec3(0.73, 0.79, 0.78), foam.max(localFoam));
   material.colorNode = mix(waterColor, skyColor(sky, vec3(eye.x.negate(), 0, eye.z.negate())),
     varying(distance).smoothstep(55, 350));
 }
@@ -104,7 +111,10 @@ export async function mountWave(frame, toggle, signal) {
 async function drawWave(frame, toggle, signal, forceWebGL) {
   const renderer = new WebGPURenderer({ forceWebGL });
   const canvas = renderer.domElement;
-  canvas.setAttribute('aria-hidden', 'true');
+  canvas.tabIndex = 0;
+  canvas.setAttribute('role', 'group');
+  canvas.setAttribute('aria-label', '小舟與海面');
+  canvas.setAttribute('aria-describedby', 'instructions');
   const scene = new Scene();
   const camera = new PerspectiveCamera(57, 1, 0.15, 760);
   camera.position.set(0, 3.2, 0);
@@ -116,8 +126,14 @@ async function drawWave(frame, toggle, signal, forceWebGL) {
   scene.add(ocean);
   const time = uniform(0);
   const aspect = uniform(1);
+  const interactions = createWaterInteractions(time);
+  const boatModel = createSamuraiBoat();
+  const sunlight = new DirectionalLight('#ffe1bd', 2.4);
+  sunlight.position.set(-4, 6, 3);
+  scene.add(boatModel.boat, sunlight, new AmbientLight('#c3d8ef', 1.35));
   const offset = new Vector2();
   const events = new AbortController();
+  const controls = createBoatControls(canvas, camera, boatModel, interactions, offset, events.signal);
   let sky, atlas;
   let animation, lastFrame;
   const resize = new ResizeObserver(render);
@@ -132,6 +148,7 @@ async function drawWave(frame, toggle, signal, forceWebGL) {
     canvas.remove();
     geometry.dispose();
     material.dispose();
+    boatModel.dispose();
     sky?.dispose();
     atlas?.dispose();
     void renderer.dispose().catch(() => {});
@@ -154,11 +171,14 @@ async function drawWave(frame, toggle, signal, forceWebGL) {
     camera.position.x = offset.x;
     camera.lookAt(offset.x * 2, offset.y, -14);
     camera.updateProjectionMatrix();
+    controls.resize();
     try { renderer.render(scene, camera); } catch { recover(); }
   }
 
   function animate(now) {
-    if (lastFrame !== undefined) time.value += (now - lastFrame) / 1000;
+    const dt = lastFrame === undefined ? 0 : Math.min(0.05, (now - lastFrame) / 1000);
+    time.value += dt;
+    controls.update(time.value, dt);
     lastFrame = now;
     render();
     if (!events.signal.aborted) animation = requestAnimationFrame(animate);
@@ -166,6 +186,7 @@ async function drawWave(frame, toggle, signal, forceWebGL) {
 
   function toggleMotion() {
     paused = !paused;
+    controls.pause(paused);
     toggle.textContent = paused ? '恢復背景' : '暫停背景';
     if (paused) {
       cancelAnimationFrame(animation);
@@ -173,21 +194,6 @@ async function drawWave(frame, toggle, signal, forceWebGL) {
       lastFrame = undefined;
       animation = requestAnimationFrame(animate);
     }
-  }
-
-  function move(event) {
-    if (paused || !event.isPrimary) return;
-    const rect = frame.getBoundingClientRect();
-    const x = MathUtils.clamp((event.clientX - rect.left) / rect.width, 0, 1);
-    const y = MathUtils.clamp((event.clientY - rect.top) / rect.height, 0, 1);
-    offset.set(
-      (x - 0.5) * 1.2,
-      (0.5 - y) * 0.45,
-    );
-  }
-
-  function reset() {
-    if (!paused) offset.set(0, 0);
   }
 
   try {
@@ -202,17 +208,14 @@ async function drawWave(frame, toggle, signal, forceWebGL) {
     atlas.minFilter = LinearFilter;
     sky.colorSpace = SRGBColorSpace;
     scene.backgroundNode = skyColor(sky, positionWorldDirection);
-    animateOcean(material, sky, atlas, time, aspect);
+    animateOcean(material, sky, atlas, time, aspect, interactions);
     renderer.onDeviceLost = recover;
+    controls.pause(paused);
     render();
     if (events.signal.aborted) return;
     frame.append(canvas);
     signal.addEventListener('abort', dispose, { once: true });
     const options = { signal: events.signal, passive: true };
-    window.addEventListener('pointermove', move, options);
-    document.documentElement.addEventListener('pointerleave', reset, options);
-    window.addEventListener('pointercancel', reset, options);
-    window.addEventListener('pointerup', event => { if (event.pointerType !== 'mouse') reset(); }, options);
     toggle.addEventListener('click', toggleMotion, options);
     toggle.textContent = paused ? '恢復背景' : '暫停背景';
     toggle.hidden = false;

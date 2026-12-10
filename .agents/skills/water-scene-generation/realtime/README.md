@@ -1,13 +1,30 @@
-# 即時海面預覽
+# 3D-2 即時海面
 
-把整個 `realtime/` 複製到任一目錄。用 Python 3 開啟本機預覽。
+從技能根目錄執行下列指令，產生可以獨立部署的網頁。生成需要 Python 3.11 以上。
 
-```sh
-cd realtime
-python3 -m http.server 8765 --bind 127.0.0.1
+```bash
+python3 scripts/generate_realtime.py --output ocean-site
+python3 -m http.server 8765 --bind 127.0.0.1 --directory ocean-site
 ```
 
-開啟 [http://127.0.0.1:8765/](http://127.0.0.1:8765/)。右上角可暫停和恢復，滑鼠移動會微調視角。減少動態、繪圖裝置停用或即時繪圖失敗時會顯示靜態海面。瀏覽器會從本機伺服器讀取模組與貼圖。
+點一下水面產生漣漪。拖曳載著武士的木舟會在水面留下尾流。使用鍵盤時，按 Tab 聚焦海面，再按方向鍵移船或按 Enter 產生漣漪。右上角可以展開操作說明、暫停或恢復海面。啟用減少動態、繪圖裝置停用或即時繪圖失敗時會顯示靜態海面。[開啟本機預覽](http://127.0.0.1:8765/)
+
+部署時將 `ocean-site/` 的內容一起放到靜態網站。瀏覽器透過 HTTP 讀取同一個目錄內的 JS 模組、貼圖與靜態圖。只預覽內建版本時也可以把上面伺服器指令的 `--directory` 改為 `realtime`。
+
+## 使用自己的照片
+
+安裝 Pillow 後，以 JPEG、PNG 或 WebP 照片替換遠景。`--horizon` 以畫面頂端為 0，底端為 1。省略時使用整張照片。產生器會套用照片方向資訊，裁切水平線上方，再轉為網頁使用的 WebP。海浪採用照片的色彩作為倒影來源，靜態備用畫面仍使用內建海景。
+
+```bash
+python3 -m pip install Pillow
+python3 scripts/generate_realtime.py --output photo-site --image photo.jpg --horizon 0.42
+```
+
+## 修改角色與場景
+
+- 木舟、武士和船槳的模型在同一個群組。拖曳、鍵盤操作及船的移動由控制模組處理。 [模型](source/samurai-boat.mjs) · [操作](source/boat-controls.mjs)
+- 在渲染器用 `scene.add(...)` 新增場景物件。`+Y` 向上，`X/Z` 是水平面，相機朝 `-Z` 看。海面與物件在同一個 Three.js 透視場景中依深度遮擋。 [渲染器](source/wave-parallax.mjs)
+- 互動模組處理漣漪及尾流。浮力用與渲染相同的時間，取船首、船尾和兩側的波高來算升降與傾斜。 [水面互動](source/water-interactions.mjs) · [共用波浪與浮力計算](source/wave-physics.mjs)
 
 ## 重建渲染模組
 
@@ -19,7 +36,7 @@ npm run build --prefix source
 node --check wave-parallax.mjs
 ```
 
-重建會覆寫 `wave-parallax.mjs`。回復時可取回散布包內的原模組。
+重建會覆寫範本的 `wave-parallax.mjs`。重跑產生器並指定新目錄，即可預覽更新後的模組。
 
 ## 來源與授權
 

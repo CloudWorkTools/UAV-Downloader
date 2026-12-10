@@ -251,17 +251,17 @@ export function oceanHeightAt(x, z, time, wind) {
 const BUOY_DT_MAX = 0.05;
 
 // 四點采样 + 阻尼彈簧積分更新升沉/俯仰/橫滾（半隱式 Euler，dt 上限 0.05）。
-export function updateBoatBuoyancy(state, time, windState, dt = 0.016) {
+export function updateBoatBuoyancy(state, time, windState, dt = 0.016, heightAt = oceanHeightAt) {
   const h = clamp(dt, 1e-4, BUOY_DT_MAX);
   const hx = Math.cos(state.heading) * state.length * 0.5;
   const hz = Math.sin(state.heading) * state.length * 0.5;
   const sx = -Math.sin(state.heading) * state.width * 0.5;
   const sz = Math.cos(state.heading) * state.width * 0.5;
 
-  const bow = oceanHeightAt(state.x + hx, state.z + hz, time, windState);
-  const stern = oceanHeightAt(state.x - hx, state.z - hz, time, windState);
-  const port = oceanHeightAt(state.x - sx, state.z - sz, time, windState);
-  const starboard = oceanHeightAt(state.x + sx, state.z + sz, time, windState);
+  const bow = heightAt(state.x + hx, state.z + hz, time, windState);
+  const stern = heightAt(state.x - hx, state.z - hz, time, windState);
+  const port = heightAt(state.x - sx, state.z - sz, time, windState);
+  const starboard = heightAt(state.x + sx, state.z + sz, time, windState);
 
   const targetY = (bow + stern + port + starboard) / 4;
   const pitchTarget = Math.atan2(bow - stern, state.length);
