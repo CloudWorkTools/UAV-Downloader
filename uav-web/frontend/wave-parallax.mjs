@@ -2,26 +2,38 @@ import {
   MathUtils, Mesh, MeshBasicNodeMaterial, OrthographicCamera, PlaneGeometry,
   Scene, SRGBColorSpace, TextureLoader, Vector2, WebGPURenderer,
 } from 'three/webgpu';
-import { texture, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { positionLocal, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
 
 let paused = false;
 
-function oceanColor(art, time, offset) {
+function animateOcean(material, art, time, offset) {
   const point = uv();
   const sea = point.y.oneMinus().smoothstep(0.64, 0.97);
   // 遮罩沿著左側捲浪收窄，遠山與地平線保留原本輪廓。
   const crest = point.sub(vec2(0.17, 0.65)).div(vec2(0.33, 0.48))
     .length().smoothstep(0.65, 1).oneMinus();
-  const shore = sea.max(crest);
-  const swell = point.x.mul(19).add(point.y.mul(12)).sub(time.mul(0.85)).sin();
-  const crossWave = point.y.mul(31).sub(point.x.mul(7)).add(time.mul(1.15)).sin();
-  const ripple = point.y.mul(154).add(swell.mul(3)).add(point.x.mul(25)).sub(time.mul(2.3)).sin();
-  const drift = vec2(crossWave.mul(0.0035), swell.mul(0.007).add(ripple.mul(0.001)));
+  // 水平面透視投影：越接近地平線，等距的浪峰在畫面上越密。
+  const distance = point.y.mul(-1).add(0.43).max(0.045).reciprocal();
+  const across = point.x.sub(0.5).mul(distance);
+  const longWave = distance.mul(3.7).add(across.mul(4.2)).add(time.mul(1.8));
+  const crossWave = distance.mul(6.1).sub(across.mul(2.2)).add(time.mul(2.45));
+  const slope = longWave.cos().mul(0.68).add(crossWave.cos().mul(0.32));
+  const height = longWave.sin().mul(0.7).add(crossWave.sin().mul(0.3));
+  const curl = point.x.mul(17).add(point.y.mul(9)).sub(time.mul(1.25));
   const edge = point.min(point.oneMinus());
-  const weight = shore.mul(edge.x.min(edge.y).smoothstep(0, 0.025));
-  const color = texture(art, point.add(drift.add(offset).mul(weight))).rgb;
-  const reflection = color.r.smoothstep(0.19, 0.82).mul(sea).mul(ripple).mul(0.16);
-  return color.add(vec3(1, 0.76, 0.42).mul(reflection));
+  const border = edge.x.min(edge.y).smoothstep(0, 0.045);
+  const lift = height.mul(sea).mul(0.063).add(curl.sin().mul(crest).mul(0.034));
+  const surge = slope.mul(sea).mul(0.023).add(curl.cos().mul(crest).mul(0.027));
+  material.positionNode = positionLocal.add(vec3(surge, lift, 0).mul(border));
+
+  const chop = crossWave.mul(3).add(longWave.sin()).add(time).sin();
+  const drift = offset.mul(sea.max(crest)).add(vec2(chop, slope).mul(sea).mul(0.002));
+  const color = texture(art, point.add(drift.mul(border))).rgb;
+  const glint = slope.add(chop.mul(0.15)).smoothstep(0.35, 1.1).mul(sea);
+  const reflected = vec3(0.22, 0.46, 0.56).mul(glint.mul(0.44));
+  const sunlight = color.r.smoothstep(0.14, 0.72).mul(glint);
+  material.colorNode = color.mul(height.mul(sea).mul(0.17).add(1))
+    .add(reflected).add(vec3(0.75, 0.5, 0.26).mul(sunlight));
 }
 
 export async function mountWave(frame, toggle, signal) {
@@ -35,7 +47,7 @@ export async function mountWave(frame, toggle, signal) {
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 4);
   camera.position.z = 1;
   const material = new MeshBasicNodeMaterial({ toneMapped: false, depthTest: false, depthWrite: false });
-  const geometry = new PlaneGeometry(2, 2);
+  const geometry = new PlaneGeometry(2, 2, 144, 96);
   scene.add(new Mesh(geometry, material));
   const time = uniform(0);
   const offset = uniform(new Vector2());
@@ -119,7 +131,7 @@ export async function mountWave(frame, toggle, signal) {
     artAspect = art.image.width / art.image.height;
     signal.throwIfAborted();
     art.colorSpace = SRGBColorSpace;
-    material.colorNode = oceanColor(art, time, offset);
+    animateOcean(material, art, time, offset);
     renderer.onDeviceLost = dispose;
     render();
     if (events.signal.aborted) return;

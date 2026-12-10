@@ -630,6 +630,14 @@ html:is([data-ui="new"],[data-ui="workbench"]) :is(#uav-motion-toggle, #great-wa
   html[data-appearance="wave"] .appearance-selector { grid-area: tools; justify-self: start; }
   html[data-appearance="wave"] #great-wave-toggle { grid-area: pause; }
 }
+@media (max-width: 639px) {
+  html[data-ui="new"][data-appearance="wave"] body:has(:is(#tab-browse, #tab-queue):not(.hidden))::after {
+    background: linear-gradient(180deg, #07182914, #07182959);
+  }
+}
+@media (min-width: 1280px) and (min-height: 800px) {
+  html[data-appearance="wave"] .workspace-scroll > main { max-width: min(84vw, 81rem); }
+}
 @media (max-width: 359px) {
   html[data-appearance="wave"] #tab-browse.browse-compact #search-book {
     min-height: calc(56.25vw + 116px);
