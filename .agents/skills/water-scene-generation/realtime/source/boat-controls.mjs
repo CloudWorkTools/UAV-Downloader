@@ -1,5 +1,5 @@
 import { Box3, MathUtils, Matrix4, Plane, Ray, Raycaster, Sphere, Vector2, Vector3 } from 'three/webgpu';
-import { BOAT_DRAFT, BOAT_LENGTH, BOAT_WIDTH } from './samurai-boat.mjs';
+import { BOAT_DECK, BOAT_DRAFT, BOAT_LENGTH, BOAT_WIDTH } from './samurai-boat.mjs';
 import { OCEAN_WIND } from './water-interactions.mjs';
 import { createBoatBuoyancy, updateBoatBuoyancy } from './wave-physics.mjs';
 
@@ -45,6 +45,7 @@ export function createBoatControls(canvas, camera, { boat, rider }, water, paral
   const shipRay = new Ray();
   const worldToBoat = new Matrix4();
   const point = new Vector3();
+  const deckSample = new Vector3();
   const dragOffset = new Vector2();
   let activePointer = null;
   let paused = false;
@@ -57,6 +58,14 @@ export function createBoatControls(canvas, camera, { boat, rider }, water, paral
   function placeBoat() {
     boat.position.set(state.x, state.y - BOAT_DRAFT, state.z);
     boat.rotation.set(-state.roll, -state.heading, state.pitch);
+    let clearance = 0;
+    for (const x of [-0.95, 0, 0.95]) {
+      for (const z of [-0.31, 0.31]) {
+        deckSample.set(x, BOAT_DECK, z).applyEuler(boat.rotation).add(boat.position);
+        clearance = Math.max(clearance, water.heightAt(deckSample.x, deckSample.z) - deckSample.y + 0.024);
+      }
+    }
+    boat.position.y += Math.min(clearance, 0.16);
     rider.rotation.y = state.heading + Math.atan2(camera.position.x - state.x, camera.position.z - state.z);
   }
 

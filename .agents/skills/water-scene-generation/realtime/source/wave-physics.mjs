@@ -267,13 +267,13 @@ export function updateBoatBuoyancy(state, time, windState, dt = 0.016, heightAt 
   const pitchTarget = Math.atan2(bow - stern, state.length);
   const rollTarget = Math.atan2(starboard - port, state.width);
 
-  state.vy += ((targetY - state.y) * 26 - state.vy * 7.5) * h;
+  state.vy += ((targetY - state.y) * 62 - state.vy * 12.5) * h;
   state.y += state.vy * h;
 
-  state.vPitch += ((pitchTarget - state.pitch) * 34 - state.vPitch * 9.5) * h;
+  state.vPitch += ((pitchTarget - state.pitch) * 66 - state.vPitch * 13.5) * h;
   state.pitch += state.vPitch * h;
 
-  state.vRoll += ((rollTarget - state.roll) * 30 - state.vRoll * 8.5) * h;
+  state.vRoll += ((rollTarget - state.roll) * 58 - state.vRoll * 12.5) * h;
   state.roll += state.vRoll * h;
 
   return state;

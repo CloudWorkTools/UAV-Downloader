@@ -3,11 +3,12 @@ import {
   DoubleSide, Float32BufferAttribute, Group, Matrix4, Mesh, MeshStandardMaterial, MeshStandardNodeMaterial,
   SphereGeometry, TubeGeometry, Vector2, Vector3,
 } from 'three/webgpu';
-import { Fn, If, int, mix, mx_noise_float, positionWorld, uniform, uniformArray, vec2, vec3, vec4 } from 'three/tsl';
+import { bool, Fn, If, int, mix, mx_noise_float, positionWorld, uniform, uniformArray, vec2, vec3, vec4 } from 'three/tsl';
 
 export const BOAT_LENGTH = 3.6;
 export const BOAT_WIDTH = 1.14;
-export const BOAT_DRAFT = 0.145;
+export const BOAT_DRAFT = 0.12;
+export const BOAT_DECK = 0.20;
 const HULL_RIM = 0.26;
 const HULL_SHEER = 0.43;
 const HULL_DEPTH = 0.56;
@@ -71,14 +72,35 @@ export function createSamuraiBoat(waterHeight, heightAt, time) {
   const wetPoint = new Vector3();
   let lastWetTime;
 
+  function hullSection(local, length) {
+    const taper = length.mul(length).oneMinus().max(0.001).pow(HULL_TAPER);
+    const depth = length.pow(3).mul(HULL_SHEER).add(HULL_RIM).sub(local.y);
+    return { taper, depth };
+  }
+
+  const visibleWater = Fn(([point]) => {
+    const visible = bool(true).toVar();
+    If(point.xz.sub(hullPosition).length().lessThan(2.12), () => {
+      const local = worldToHull.mul(vec4(point, 1)).xyz;
+      const length = local.x.abs().div(BOAT_LENGTH / 2);
+      If(length.lessThan(0.99), () => {
+        // 艙內只裁掉穿過船殼截面的水，船外和龍骨以下的水照常寫入深度。
+        const { taper, depth } = hullSection(local, length);
+        const fromRim = depth.max(0).div(HULL_DEPTH);
+        const halfWidth = taper.mul(taper).sub(fromRim.mul(fromRim)).max(0).sqrt().mul(BOAT_WIDTH / 2);
+        visible.assign(local.z.abs().greaterThanEqual(halfWidth.sub(0.004)));
+      });
+    });
+    return visible;
+  });
+
   const contactShader = Fn(([point]) => {
     const contact = vec3(0).toVar();
     If(point.xz.sub(hullPosition).length().lessThan(2.12), () => {
       const local = worldToHull.mul(vec4(point, 1)).xyz;
       const length = local.x.abs().div(BOAT_LENGTH / 2);
       If(length.lessThan(0.985).and(local.z.abs().lessThan(BOAT_WIDTH / 2 + 0.23)), () => {
-        const taper = length.mul(length).oneMinus().max(0.001).pow(HULL_TAPER);
-        const depth = length.pow(3).mul(HULL_SHEER).add(HULL_RIM).sub(local.y);
+        const { taper, depth } = hullSection(local, length);
         const radius = vec2(local.z.div(BOAT_WIDTH / 2), depth.div(HULL_DEPTH)).length().div(taper);
         const distance = radius.sub(1).mul(taper).mul(0.48);
         const reach = distance.smoothstep(-0.02, 0.025).mul(distance.smoothstep(0.035, 0.18).oneMinus())
@@ -137,7 +159,7 @@ export function createSamuraiBoat(waterHeight, heightAt, time) {
     mesh(boat, new TubeGeometry(new CatmullRomCurve3(rail), 32, 0.027, 5), rim);
   }
   for (let i = -4; i <= 4; i++) {
-    mesh(boat, box, i % 2 === 0 ? wood : rim, i * 0.29, 0.2, 0)
+    mesh(boat, box, i % 2 === 0 ? wood : rim, i * 0.29, BOAT_DECK, 0)
       .scale.set(0.275, 0.06, 0.88 - i * i * 0.029);
   }
 
@@ -207,6 +229,7 @@ export function createSamuraiBoat(waterHeight, heightAt, time) {
   return {
     boat,
     rider,
+    visibleWater,
     contactShader,
     syncContact() {
       boat.updateMatrixWorld();

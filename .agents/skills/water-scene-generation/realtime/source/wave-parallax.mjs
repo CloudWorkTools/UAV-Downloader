@@ -66,7 +66,7 @@ function oceanHeightNode(time, ripples) {
   });
 }
 
-function animateOcean(material, sky, atlas, time, aspect, interactions, contactShader) {
+function animateOcean(material, sky, atlas, time, aspect, interactions, { contactShader, visibleWater }) {
   // 用公尺計算波長，網格靠近鏡頭時加密，讓同一個波峰可以從遠處一路進入前景。
   const distance = uv().y.mul(6.55).exp().sub(1);
   const water = vec2(uv().x.sub(0.5).mul(distance.add(6)).mul(aspect.max(1)).mul(1.8),
@@ -74,6 +74,7 @@ function animateOcean(material, sky, atlas, time, aspect, interactions, contactS
   const { surface, tangent, bitangent, wake } = oceanNodes(water, time);
   const ripple = interactions.rippleShader(surface.xz);
   material.positionNode = surface.add(vec3(0, ripple.x, 0));
+  material.maskNode = visibleWater(positionWorld);
   const surfaceRipple = interactions.rippleShader(positionWorld.xz);
   const wakeMarks = interactions.wakeShader(positionWorld.xz);
   const contact = contactShader(positionWorld);
@@ -231,7 +232,7 @@ async function drawWave(frame, toggle, signal, forceWebGL) {
     atlas.minFilter = LinearFilter;
     sky.colorSpace = SRGBColorSpace;
     scene.backgroundNode = skyColor(sky, positionWorldDirection);
-    animateOcean(material, sky, atlas, time, aspect, interactions, boatModel.contactShader);
+    animateOcean(material, sky, atlas, time, aspect, interactions, boatModel);
     renderer.onDeviceLost = recover;
     controls.pause(paused);
     render();
