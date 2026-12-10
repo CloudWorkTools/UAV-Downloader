@@ -538,6 +538,35 @@
       "language": "javascript",
       "md5": "cc008c16a529ff37c6d3bfd722915d34",
       "semantic_hash": "cbbc89ba996213c99c468fadce3c4e2d0a6307613c71ecfcc33825b770f1ed53"
+    },
+    {
+      "path": "uav-web/frontend/appearance-wave.mjs",
+      "kind": "tree-sitter-module",
+      "language": "javascript",
+      "md5": "31d346ef700a4862373d68065e799ee8",
+      "semantic_hash": "0f07c4881f7e19397afe7c3256a49728d7435ac0f05d8a961a285e7f548e9855"
+    },
+    {
+      "path": "uav-web/frontend/wave-parallax.mjs",
+      "kind": "tree-sitter-module",
+      "language": "javascript",
+      "md5": "889df5bb55d896382acaecb0df0e1202",
+      "semantic_hash": "fcbe7cfe58166bebe32bdf4d812aa21e899b0f8a5ef526647a4ee35661cdde37"
+    },
+    {
+      "path": "uav-web/frontend/great-wave.webp",
+      "kind": "file",
+      "md5": "d1c1fbaab5de33807a0827080d198275"
+    },
+    {
+      "path": "uav-web/frontend/wave-sky.webp",
+      "kind": "file",
+      "md5": "98e6735a79deb9a3ea96c8ea4f1c5233"
+    },
+    {
+      "path": "uav-web/frontend/wave-spectrum.webp",
+      "kind": "file",
+      "md5": "7982f61d62fe27da15260033d9782dec"
     }
   ],
   "features": [
@@ -1697,6 +1726,26 @@
         {
           "node": "PIX",
           "path": "uav-web/frontend/queue-summary.js"
+        },
+        {
+          "node": "SCENE",
+          "path": "uav-web/frontend/appearance-wave.mjs"
+        },
+        {
+          "node": "SCENE",
+          "path": "uav-web/frontend/wave-parallax.mjs"
+        },
+        {
+          "node": "SCENE",
+          "path": "uav-web/frontend/great-wave.webp"
+        },
+        {
+          "node": "SCENE",
+          "path": "uav-web/frontend/wave-sky.webp"
+        },
+        {
+          "node": "SCENE",
+          "path": "uav-web/frontend/wave-spectrum.webp"
         }
       ],
       "policy_inputs": [

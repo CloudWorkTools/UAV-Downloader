@@ -2,6 +2,8 @@
 
 本文件記錄現行 Web 批次提交的可觀察邊界。來源為 [download_batch.py](../../src/uav_downloader/daemon/download_batch.py)、[server.py](../../src/uav_downloader/daemon/server.py)、[task_manager.py](../../src/uav_downloader/daemon/task_manager.py) 與 [download-batch.js](../../uav-web/frontend/download-batch.js)。模組與安全要求以 [CONTRIBUTING.md](../../CONTRIBUTING.md) 為準；本文件不替代它。
 
+本索引與流程圖所稱新版版面也涵蓋 3D-2；海面、季節及下載演出的差異見 [queue.presentation](queue.presentation.mmd)。
+
 ## HTTP 邊界
 
 | 方法與路徑 | 輸入與作用 | 成功輸出 | 失敗 |
