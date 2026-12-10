@@ -1,6 +1,6 @@
 .search-book-motion, .video-details-trigger, .video-details-title, .video-action-icon { display: none; }
-html[data-ui="new"] .browse-content:has(#search-book) .browse-results-title { scroll-margin-top: 12px; }
-html[data-ui="new"] #search-book {
+html:is([data-ui="new"],[data-ui="workbench"]) .browse-content:has(#search-book) .browse-results-title { scroll-margin-top: 12px; }
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book {
   --book-paper-grain: url("/book-paper.webp");
   --book-paper-shade: linear-gradient(90deg, #70472b42, #f5e3bd38 22%, #96673930 48%, #f5dfb326 79%, #6f492e42);
   position: relative;
@@ -33,7 +33,7 @@ html[data-ui="new"] #search-book {
     0 18px 0 2px #775a3e,
     0 25px 30px #05090dbb;
 }
-html[data-ui="new"] #search-book::before {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book::before {
   content: "";
   position: absolute;
   inset: 9px;
@@ -47,7 +47,7 @@ html[data-ui="new"] #search-book::before {
     linear-gradient(48deg, #6a442d65, transparent 70%) bottom left / 42px 33px no-repeat;
   pointer-events: none;
 }
-html[data-ui="new"] #search-book::after {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book::after {
   content: "";
   position: absolute;
   inset: 14px auto 18px -11px;
@@ -55,7 +55,7 @@ html[data-ui="new"] #search-book::after {
   background: repeating-linear-gradient(176deg, transparent 0 38px, #c99b6c 38px 40px, #87574b 40px 42px, #352531 42px 43px, transparent 43px 68px);
   pointer-events: none;
 }
-html[data-ui="new"] #search-book :is(#video-grid, .search-book-snapshot-grid) {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book :is(#video-grid, .search-book-snapshot-grid) {
   position: relative;
   isolation: isolate;
   flex: 1;
@@ -66,7 +66,7 @@ html[data-ui="new"] #search-book :is(#video-grid, .search-book-snapshot-grid) {
   padding: 4px;
   gap: 16px;
 }
-html[data-ui="new"] #search-book .search-book-snapshot-grid {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book .search-book-snapshot-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   overflow-x: hidden;
@@ -77,15 +77,15 @@ html[data-ui="new"] #search-book .search-book-snapshot-grid {
   width: var(--turn-grid-w, 100%);
   height: var(--turn-grid-h, 100%);
 }
-html[data-ui="new"] #search-book .search-book-snapshot-grid > article { border-radius: 10px; }
-html[data-ui="new"] #search-book .search-book-snapshot-grid .video-card { min-width: 0; overflow: visible; }
-html[data-ui="new"] #search-book .search-book-snapshot-grid .video-card > :first-child {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book .search-book-snapshot-grid > article { border-radius: 10px; }
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book .search-book-snapshot-grid .video-card { min-width: 0; overflow: visible; }
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book .search-book-snapshot-grid .video-card > :first-child {
   border-radius: 6px;
   background: #131925;
 }
-html[data-ui="new"] #search-book .search-book-snapshot-grid .video-card h3 { overflow-wrap: anywhere; }
-html[data-ui="new"] #search-book #video-grid > :not(article) { grid-column: 1 / -1; }
-html[data-ui="new"] #search-book :is(#video-grid > :not(article), #browse-loading) {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book .search-book-snapshot-grid .video-card h3 { overflow-wrap: anywhere; }
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book #video-grid > :not(article) { grid-column: 1 / -1; }
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book :is(#video-grid > :not(article), #browse-loading) {
   width: min(100%, 440px);
   margin-inline: auto;
   padding: 24px 16px;
@@ -94,28 +94,28 @@ html[data-ui="new"] #search-book :is(#video-grid > :not(article), #browse-loadin
   background: linear-gradient(144deg, #e0cba1, #c5aa82);
   color: #251f1a;
 }
-html[data-ui="new"] #search-book[data-loading="true"] #video-grid { opacity: .36; filter: saturate(.72); }
-html[data-ui="new"] #search-book[data-loading="true"] #browse-loading {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book[data-loading="true"] #video-grid { opacity: .36; filter: saturate(.72); }
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book[data-loading="true"] #browse-loading {
   inset: 0 0 64px 0;
   border-color: #8b7451;
   background: linear-gradient(144deg, #e0cba1eb, #c5aa82eb);
   color: #251f1a;
   box-shadow: 0 14px 32px #140b0566;
 }
-html[data-ui="new"] #search-book #video-grid > .text-rose-400 { color: #681c22; }
-html[data-ui="new"] #search-book :is(#video-grid, .search-book-snapshot-grid) .video-card {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book #video-grid > .text-rose-400 { color: #681c22; }
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book :is(#video-grid, .search-book-snapshot-grid) .video-card {
   border: 1px solid #776646;
   border-radius: 5px;
   background: #20252b;
   background-image: linear-gradient(145deg, #30343a, #181e25);
   box-shadow: inset 0 0 0 3px #101820, inset 0 0 0 4px #a28a5b88, 0 4px 8px #221a1599;
 }
-html[data-ui="new"] #search-book :is(#video-grid, .search-book-snapshot-grid) .video-card:has(input:checked) {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book :is(#video-grid, .search-book-snapshot-grid) .video-card:has(input:checked) {
   border-color: #f18b78;
   box-shadow: 0 0 0 2px #b84034, inset 0 0 0 3px #101820, 0 4px 8px #221a1599;
 }
-html[data-ui="new"] #search-book .video-actions :is(a, button) { min-height: 44px; }
-html[data-ui="new"] #search-book #pagination-bar {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book .video-actions :is(a, button) { min-height: 44px; }
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book #pagination-bar {
   position: relative;
   z-index: 3;
   flex-shrink: 0;
@@ -126,15 +126,15 @@ html[data-ui="new"] #search-book #pagination-bar {
   padding-top: 24px;
   color: #251f1a;
 }
-html[data-ui="new"] #search-book #pagination-bar button {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book #pagination-bar button {
   min-height: 44px;
   border-color: #9d845a;
   color: #f4e8cd;
 }
-html[data-ui="new"] #search-book #pagination-bar button:disabled { opacity: .45; }
-html[data-ui="new"] #search-book #btn-prev-page { justify-self: start; }
-html[data-ui="new"] #search-book #btn-next-page { justify-self: end; }
-html[data-ui="new"] #search-book #page-indicator {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book #pagination-bar button:disabled { opacity: .45; }
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book #btn-prev-page { justify-self: start; }
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book #btn-next-page { justify-self: end; }
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book #page-indicator {
   padding: 5px 8px;
   border: 1px solid #a38b5e;
   border-radius: 3px;
@@ -142,8 +142,8 @@ html[data-ui="new"] #search-book #page-indicator {
   color: #f4e8cd;
   white-space: nowrap;
 }
-html[data-ui="new"] #search-book :is(a, button, input, #video-grid):focus-visible { outline: 3px solid #ffdf80; outline-offset: 3px; }
-html[data-ui="new"] #search-book .search-book-motion {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book :is(a, button, input, #video-grid):focus-visible { outline: 3px solid #ffdf80; outline-offset: 3px; }
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book .search-book-motion {
   display: block;
   position: absolute;
   inset: 4px 4px 58px 2px;
@@ -154,34 +154,34 @@ html[data-ui="new"] #search-book .search-book-motion {
   perspective-origin: 28% 48%;
   pointer-events: none;
 }
-html[data-ui="new"] #search-book :is(.search-book-underlay, .search-book-shadow, .search-book-leaf) {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book :is(.search-book-underlay, .search-book-shadow, .search-book-leaf) {
   position: absolute;
   inset: 0;
   opacity: 0;
 }
-html[data-ui="new"] #search-book .search-book-underlay {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book .search-book-underlay {
   overflow: hidden;
   border-radius: 2px 10px 16px 3px;
   background: transparent;
 }
-html[data-ui="new"] #search-book[data-turn="previous"] .search-book-underlay {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book[data-turn="previous"] .search-book-underlay {
   background:
     var(--book-paper-shade),
     var(--book-paper-grain) center top / 940px auto repeat,
     linear-gradient(90deg, #ac895d, #d5bf94 24%, #b99868 48%, #decb9f 78%, #aa875a);
 }
-html[data-ui="new"] #search-book :is(.search-book-underlay, .search-book-leaf-snapshot) .search-book-snapshot-grid {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book :is(.search-book-underlay, .search-book-leaf-snapshot) .search-book-snapshot-grid {
   position: absolute;
   left: calc(var(--turn-grid-left, 16px) - 2px);
   top: calc(var(--turn-grid-top, 16px) - 4px);
 }
-html[data-ui="new"] #search-book .search-book-leaf {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book .search-book-leaf {
   transform-origin: left center;
   transform-style: preserve-3d;
   will-change: transform, opacity;
   border-radius: 2px 10px 16px 3px;
 }
-html[data-ui="new"] #search-book :is(.search-book-leaf-front, .search-book-leaf-back) {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book :is(.search-book-leaf-front, .search-book-leaf-back) {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -189,7 +189,7 @@ html[data-ui="new"] #search-book :is(.search-book-leaf-front, .search-book-leaf-
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-html[data-ui="new"] #search-book .search-book-leaf-front {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book .search-book-leaf-front {
   background:
     linear-gradient(90deg, #5d3b237a 0%, transparent 10%, transparent 94%, #57361e59 100%),
     var(--book-paper-shade),
@@ -200,13 +200,13 @@ html[data-ui="new"] #search-book .search-book-leaf-front {
     inset -2px 0 6px #fff3d166,
     6px 10px 24px #160c0573;
 }
-html[data-ui="new"] #search-book .search-book-leaf-snapshot {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book .search-book-leaf-snapshot {
   position: absolute;
   inset: 0;
   overflow: hidden;
   border-radius: inherit;
 }
-html[data-ui="new"] #search-book .search-book-leaf-curl {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book .search-book-leaf-curl {
   position: absolute;
   inset: -6% -40%;
   pointer-events: none;
@@ -222,7 +222,7 @@ html[data-ui="new"] #search-book .search-book-leaf-curl {
   );
   will-change: transform, opacity;
 }
-html[data-ui="new"] #search-book .search-book-leaf-back {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book .search-book-leaf-back {
   transform: rotateY(180deg);
   background:
     linear-gradient(90deg, #5e3d248c 0%, #c9ac7d50 18%, #e4cfa340 62%, #4a2e1a99 100%),
@@ -233,50 +233,50 @@ html[data-ui="new"] #search-book .search-book-leaf-back {
     inset 18px 0 32px #361e0f40,
     -6px 10px 24px #140b0570;
 }
-html[data-ui="new"] #search-book .search-book-leaf-back::after {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book .search-book-leaf-back::after {
   content: "";
   position: absolute;
   inset: 0;
   background: radial-gradient(ellipse at 18% 50%, #fff4d638, transparent 62%);
 }
-html[data-ui="new"] #search-book .search-book-shadow {
+html:is([data-ui="new"],[data-ui="workbench"]) #search-book .search-book-shadow {
   transform-origin: left center;
   background: linear-gradient(90deg, #1b0e07b8 0%, #2a170c7a 36%, #3c221238 66%, transparent 92%);
   will-change: transform, opacity;
 }
 @media (max-width: 639px) {
-  html[data-ui="new"] #search-book {
+  html:is([data-ui="new"],[data-ui="workbench"]) #search-book {
     height: clamp(460px, 78vh, 660px);
     height: clamp(460px, 78svh, 660px);
     padding: 18px 15px 16px 19px;
   }
-  html[data-ui="new"] #search-book .search-book-motion { perspective: 1300px; }
-  html[data-ui="new"] #search-book #pagination-bar { gap: 8px; }
-  html[data-ui="new"] #search-book #pagination-bar button { padding-inline: 10px; }
+  html:is([data-ui="new"],[data-ui="workbench"]) #search-book .search-book-motion { perspective: 1300px; }
+  html:is([data-ui="new"],[data-ui="workbench"]) #search-book #pagination-bar { gap: 8px; }
+  html:is([data-ui="new"],[data-ui="workbench"]) #search-book #pagination-bar button { padding-inline: 10px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-ui="new"] #search-book[data-turn="open"] .search-book-leaf {
+  html:is([data-ui="new"],[data-ui="workbench"]) #search-book[data-turn="open"] .search-book-leaf {
     animation: book-turn-open 460ms cubic-bezier(.22, .61, .36, 1);
   }
-  html[data-ui="new"] #search-book[data-turn="next"] .search-book-leaf {
+  html:is([data-ui="new"],[data-ui="workbench"]) #search-book[data-turn="next"] .search-book-leaf {
     animation: book-turn-next-leaf 780ms cubic-bezier(.22, .61, .36, 1);
   }
-  html[data-ui="new"] #search-book[data-turn="next"] .search-book-leaf-curl {
+  html:is([data-ui="new"],[data-ui="workbench"]) #search-book[data-turn="next"] .search-book-leaf-curl {
     animation: book-turn-next-curl 780ms cubic-bezier(.22, .61, .36, 1);
   }
-  html[data-ui="new"] #search-book[data-turn="next"] .search-book-shadow {
+  html:is([data-ui="new"],[data-ui="workbench"]) #search-book[data-turn="next"] .search-book-shadow {
     animation: book-turn-next-shadow 780ms cubic-bezier(.22, .61, .36, 1);
   }
-  html[data-ui="new"] #search-book[data-turn="previous"] .search-book-leaf {
+  html:is([data-ui="new"],[data-ui="workbench"]) #search-book[data-turn="previous"] .search-book-leaf {
     animation: book-turn-prev-leaf 780ms cubic-bezier(.22, .61, .36, 1);
   }
-  html[data-ui="new"] #search-book[data-turn="previous"] .search-book-leaf-curl {
+  html:is([data-ui="new"],[data-ui="workbench"]) #search-book[data-turn="previous"] .search-book-leaf-curl {
     animation: book-turn-prev-curl 780ms cubic-bezier(.22, .61, .36, 1);
   }
-  html[data-ui="new"] #search-book[data-turn="previous"] .search-book-shadow {
+  html:is([data-ui="new"],[data-ui="workbench"]) #search-book[data-turn="previous"] .search-book-shadow {
     animation: book-turn-prev-shadow 780ms cubic-bezier(.22, .61, .36, 1);
   }
-  html[data-ui="new"] #search-book[data-turn="previous"] .search-book-underlay {
+  html:is([data-ui="new"],[data-ui="workbench"]) #search-book[data-turn="previous"] .search-book-underlay {
     animation: book-turn-prev-underlay 780ms cubic-bezier(.22, .61, .36, 1);
   }
 }
@@ -345,14 +345,14 @@ body:has(#tab-browse.browse-compact:not(.hidden)) .workspace-scroll {
   overflow-y: auto;
   scrollbar-width: none;
 }
-html[data-ui="new"] .workspace-scroll > main:has(#tab-browse.browse-compact:not(.hidden)) {
+html:is([data-ui="new"],[data-ui="workbench"]) .workspace-scroll > main:has(#tab-browse.browse-compact:not(.hidden)) {
   display: flex;
   flex: 1 0 0;
   min-height: 400px;
   max-width: 1440px;
   padding: 12px 16px 60px;
 }
-html[data-ui="new"] .workspace-scroll:has(#tab-browse.browse-compact:not(.hidden)) > footer {
+html:is([data-ui="new"],[data-ui="workbench"]) .workspace-scroll:has(#tab-browse.browse-compact:not(.hidden)) > footer {
   max-width: 1440px;
   padding-inline: 16px;
 }
@@ -488,9 +488,9 @@ html[data-ui="new"] .workspace-scroll:has(#tab-browse.browse-compact:not(.hidden
 }
 
 @media (min-width: 640px) {
-  html:not([data-ui="new"]):has(#tab-browse:not(.hidden)) { scrollbar-gutter: stable; }
+  html:not(:is([data-ui="new"],[data-ui="workbench"])):has(#tab-browse:not(.hidden)) { scrollbar-gutter: stable; }
   #tab-browse.browse-compact { --classic-sidebar-space: 208px; }
-  html[data-ui="new"] .workspace-scroll > main:has(#tab-browse.browse-compact:not(.hidden)) {
+  html:is([data-ui="new"],[data-ui="workbench"]) .workspace-scroll > main:has(#tab-browse.browse-compact:not(.hidden)) {
     max-width: calc(80rem + 16px);
     padding-inline: calc(1.5rem - 8px);
   }
@@ -522,8 +522,8 @@ html[data-ui="new"] .workspace-scroll:has(#tab-browse.browse-compact:not(.hidden
   }
 }
 @media (max-width: 639px) {
-  html[data-ui="new"] .workspace-scroll > main:has(#tab-browse.browse-compact:not(.hidden)) { padding: 8px 8px 60px; }
-  html[data-ui="new"] .workspace-scroll:has(#tab-browse.browse-compact:not(.hidden)) > footer { padding-inline: 8px; }
+  html:is([data-ui="new"],[data-ui="workbench"]) .workspace-scroll > main:has(#tab-browse.browse-compact:not(.hidden)) { padding: 8px 8px 60px; }
+  html:is([data-ui="new"],[data-ui="workbench"]) .workspace-scroll:has(#tab-browse.browse-compact:not(.hidden)) > footer { padding-inline: 8px; }
   #tab-browse.browse-compact #search-book #video-grid { scrollbar-width: none; }
   #tab-browse.browse-compact .browse-content > #search-book {
     margin-top: 0;

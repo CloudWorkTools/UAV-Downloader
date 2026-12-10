@@ -8,6 +8,14 @@
 
 狀態使用「待處理」、「進行中」、「已驗證」或「不適用」，並附證據。部署工具改善若尚未在下一次正式部署使用，須與唯讀生產檢查分開記錄。
 
+## 山谷與海浪的介面切換
+
+| 需求 | 正式實作 | 候選驗證 | CI 與部署 |
+| --- | --- | --- | --- |
+| 新版還原山谷，3D 接手海浪 | 新版顯示山谷溪流，3D 顯示風雨海景。兩種介面共用書冊、星印與送達回饋 | 桌面 1440 × 900、手機 390 × 844 驗證切換、勾選保留、重新整理、動態控制及靜態備用圖 | 見交付 PR 的 CI 與部署回執 |
+
+[桌面新版](assets/web-appearance-valley-desktop.webp) · [手機新版](assets/web-appearance-valley-mobile.webp) · [桌面 3D](assets/web-appearance-storm-desktop.webp) · [手機 3D](assets/web-appearance-storm-mobile.webp)
+
 ## 海浪背景與介面切換
 
 | 需求 | 原型與正式實作 | 候選驗證 | CI 與部署 |

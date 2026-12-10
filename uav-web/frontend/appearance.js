@@ -24,13 +24,13 @@
   function bindBookTurnSound() {
     if (!window.AudioContext) return;
     const book = document.getElementById('search-book');
-    const isNewBrowse = () => root.dataset.ui === 'new' && document.body.dataset.currentTab === 'browse' && !document.hidden;
+    const isBookBrowse = () => root.dataset.ui !== 'classic' && document.body.dataset.currentTab === 'browse' && !document.hidden;
     let audio;
     let sound;
     let prepared;
     let playing;
     document.getElementById('pagination-bar').addEventListener('click', event => {
-      if (!event.isTrusted || !isNewBrowse() || !event.target.closest('#btn-prev-page, #btn-next-page')) return;
+      if (!event.isTrusted || !isBookBrowse() || !event.target.closest('#btn-prev-page, #btn-next-page')) return;
       try {
         audio ??= new window.AudioContext();
         sound ??= fetch('/book-turn.wav')
@@ -44,13 +44,13 @@
     });
     new MutationObserver(() => {
       const turn = book.dataset.turn;
-      if ((turn !== 'next' && turn !== 'previous') || !isNewBrowse() || !book.querySelector('#video-grid article')) return;
+      if ((turn !== 'next' && turn !== 'previous') || !isBookBrowse() || !book.querySelector('#video-grid article')) return;
       const pending = prepared;
       const deadline = performance.now() + 180;
       pending?.then(buffer => {
         if (pending !== prepared) return;
         prepared = undefined;
-        if (!buffer || !isNewBrowse() || book.dataset.turn !== turn || performance.now() > deadline) return;
+        if (!buffer || !isBookBrowse() || book.dataset.turn !== turn || performance.now() > deadline) return;
         playing?.stop();
         const source = audio.createBufferSource();
         source.buffer = buffer;
@@ -61,7 +61,7 @@
       }).catch(() => {});
     }).observe(book, {attributeFilter: ['data-turn']});
     const stopWhenInactive = () => {
-      if (isNewBrowse()) return;
+      if (isBookBrowse()) return;
       prepared = undefined;
       playing?.stop();
       playing = undefined;

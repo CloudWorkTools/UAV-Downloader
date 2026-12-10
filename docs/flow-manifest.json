@@ -53,6 +53,8 @@
       "uav-web/frontend/appearance-motion.mjs",
       "uav-web/frontend/appearance-daylight.mjs",
       "uav-web/frontend/appearance-scene.mjs",
+      "uav-web/frontend/appearance-landscape.mjs",
+      "uav-web/frontend/appearance-river.mjs",
       "uav-web/frontend/elf-courier.webp",
       "uav-web/frontend/book-paper.webp",
       "uav-web/frontend/book-cloth.webp",
@@ -65,17 +67,12 @@
       "src/uav_downloader/sites/missav.py",
       "src/uav_downloader/daemon/browse_service.py",
       "src/uav_downloader/apps/watch.py",
-      "uav-web/frontend/workbench.css",
       "uav-web/frontend/storm-geometry.mjs",
       "uav-web/frontend/storm-fluid.mjs",
       "uav-web/frontend/wave-physics.mjs",
       "uav-web/frontend/wave-shaders.mjs",
       "uav-web/frontend/storm-desktop.webp",
       "uav-web/frontend/storm-mobile.webp",
-      "uav-web/frontend/workbench.js",
-      "uav-web/frontend/workbench-poster.webp",
-      "uav-web/workbench-scene.jsx",
-      "uav-web/workbench-world.jsx",
       "uav-web/frontend/storm-courier.mjs"
     ],
     "exclude": {}
@@ -188,14 +185,14 @@
     {
       "path": "uav-web/frontend/index.html",
       "kind": "file",
-      "md5": "ff0ae103d5706dd08255cba97a121423"
+      "md5": "f5686252d0d52019a20f830e02fadfa2"
     },
     {
       "path": "uav-web/frontend/video-selection.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "29c3a7744e76bb618fc5c43218b57349",
-      "semantic_hash": "afebc8eb5c9df5b1732fa850b943cd59b822725d94cc777ca5795431568a1735"
+      "md5": "cf2177c24d01a74d4d17d72eef9acd80",
+      "semantic_hash": "3c5a0ee7b23ae6de4a1de1d16fdbac33af4b5bff27ab34da6d4a431aefb408a2"
     },
     {
       "path": "uav-web/src/client.rs",
@@ -215,13 +212,13 @@
       "path": "uav-web/frontend/mobile-actions.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "a8c049bb1c9c4ba3fb3998a90c28424a",
-      "semantic_hash": "62c803af35483144644d794ed3cec62677907f27a24861098efde1db4f1449a1"
+      "md5": "b2f1bf853233cdefe7d21702fee36607",
+      "semantic_hash": "9830b7132d76c2b6c6556b7ec3e62a912365a516f667d9a563b4a10dc5a6fad2"
     },
     {
       "path": "uav-web/frontend/mobile-actions.css",
       "kind": "file",
-      "md5": "ec3e12f0415195662a9cf2589efecbe2"
+      "md5": "9c7357f88a2ba8dac86a2f8249c413a5"
     },
     {
       "path": "uav-web/frontend/subtitle-settings.js",
@@ -321,14 +318,14 @@
     {
       "path": "uav-web/frontend/appearance.css",
       "kind": "file",
-      "md5": "20853f462a90886b4020e17650d9f3c2"
+      "md5": "2772ce6553bb0e58f875c539711b23a4"
     },
     {
       "path": "uav-web/frontend/appearance.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "c5e5ffa65a5d564e4af6cbd9d63207eb",
-      "semantic_hash": "be8555db8a231e2583c495e9401a926353d930bdaa637f1c4e6a4e2c7b05157b"
+      "md5": "a072edbd92e38928ffdbe7d38d54a195",
+      "semantic_hash": "846591e6936d2bbf5f2c3f6b4eb8e870db2aa40b006edfdf341b1ee92dd168ad"
     },
     {
       "path": "uav-web/frontend/queue-chart-pixi.mjs",
@@ -353,8 +350,8 @@
       "path": "uav-web/frontend/queue-summary.js",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "6bad856c7f933e19a141d4f5d91fe1bd",
-      "semantic_hash": "a0ed724bd18937807cf232d4471b99ddf17d5d7482ea691961f6d9a3a2751860"
+      "md5": "a2970aed1d756179e588c624551ff443",
+      "semantic_hash": "fa07881389ed83464de1f92ca21815582f5bbd3ce60a271e11bb680203d2bbea"
     },
     {
       "path": "uav-web/src/ws.rs",
@@ -367,8 +364,8 @@
       "path": "uav-web/frontend/appearance-motion.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
-      "md5": "f15fb6be66bf2c83ce32c8aadda8f230",
-      "semantic_hash": "4dc57ad1f64f540c1375d2ff54040833ab7a748d74c10051ec63f7a22bd9e1b4"
+      "md5": "cc576a0fa60ad25231dae66931622712",
+      "semantic_hash": "945c55472cbbc7df3d06cdb15c804aa8216b1c819b33fc0dfd344cd99b6717de"
     },
     {
       "path": "uav-web/frontend/appearance-daylight.mjs",
@@ -385,6 +382,20 @@
       "semantic_hash": "e4bb7d796e16c25f9109db3c9d8c6d94469c4778c91a16f3d256dd3c95c48ef1"
     },
     {
+      "path": "uav-web/frontend/appearance-landscape.mjs",
+      "kind": "tree-sitter-module",
+      "language": "javascript",
+      "md5": "34dcf3e81460f7ad9fa6d28d23ad4f70",
+      "semantic_hash": "0aec6b6cb74114525ca1288d58d38a677a25e12ba940aa167b9eead29ac92266"
+    },
+    {
+      "path": "uav-web/frontend/appearance-river.mjs",
+      "kind": "tree-sitter-module",
+      "language": "javascript",
+      "md5": "da206facf03ef031825807130203db69",
+      "semantic_hash": "33c56de24b6a0742e644da74b654c60fb9815fc5b6ca5f7871615068e64af2c7"
+    },
+    {
       "path": "uav-web/frontend/elf-courier.webp",
       "kind": "file",
       "md5": "36c6a2f0d7e766ea08e5abc73168fc2b"
@@ -392,7 +403,7 @@
     {
       "path": "uav-web/frontend/search-book.css",
       "kind": "file",
-      "md5": "51f4245eb3a1a40caf1e383e794bd080"
+      "md5": "ba459a55f5e93eef434ee5f67a16f384"
     },
     {
       "path": "uav-web/frontend/book-paper.webp",
@@ -484,11 +495,6 @@
       "semantic_hash": "87fd16765b6c0db72eb30f1728d569cea79bb2801f740cd97f1fc69e29dd343d"
     },
     {
-      "path": "uav-web/frontend/workbench.css",
-      "kind": "file",
-      "md5": "8afa5403fbac68d6ad42584c2e865c90"
-    },
-    {
       "path": "uav-web/frontend/storm-geometry.mjs",
       "kind": "tree-sitter-module",
       "language": "javascript",
@@ -525,32 +531,6 @@
       "path": "uav-web/frontend/storm-mobile.webp",
       "kind": "file",
       "md5": "a67f2f37a895cf246a3179cce5bf6698"
-    },
-    {
-      "path": "uav-web/frontend/workbench.js",
-      "kind": "tree-sitter-module",
-      "language": "javascript",
-      "md5": "24e47235193e08bda215af2ec6d20ac9",
-      "semantic_hash": "cf051a0e4dcfdb4ff89ca19aa4f18bf3ad5b9c0f8108de8551813b444b512734"
-    },
-    {
-      "path": "uav-web/frontend/workbench-poster.webp",
-      "kind": "file",
-      "md5": "6185f93eaadc52d208b7a2ae9e3ba366"
-    },
-    {
-      "path": "uav-web/workbench-scene.jsx",
-      "kind": "tree-sitter-module",
-      "language": "javascript",
-      "md5": "8c0776759e50d8eefc27cc57e20ec760",
-      "semantic_hash": "fb0709fb74ba44628742d2aab1e677db6c76477b46d7772bbd79cb49cbe3bd42"
-    },
-    {
-      "path": "uav-web/workbench-world.jsx",
-      "kind": "tree-sitter-module",
-      "language": "javascript",
-      "md5": "fbe8b3abc57e896ef2d23e8a065e8153",
-      "semantic_hash": "0fb37781b4e204924da698b9f039d818b299aa67d44d75cd01340673e76e9b8d"
     },
     {
       "path": "uav-web/frontend/storm-courier.mjs",
@@ -1659,10 +1639,6 @@
           "path": "uav-web/frontend/appearance.css"
         },
         {
-          "node": "HEADER",
-          "path": "uav-web/frontend/workbench.css"
-        },
-        {
           "node": "SCENE",
           "path": "uav-web/frontend/storm-geometry.mjs"
         },
@@ -1695,28 +1671,32 @@
           "path": "uav-web/frontend/appearance.js"
         },
         {
-          "node": "CLASSIC",
-          "path": "uav-web/frontend/workbench.css"
+          "node": "DROP",
+          "path": "uav-web/frontend/storm-courier.mjs"
         },
         {
-          "node": "CLASSIC",
-          "path": "uav-web/frontend/workbench.js"
+          "node": "SCENE",
+          "path": "uav-web/frontend/appearance-landscape.mjs"
         },
         {
-          "node": "CLASSIC",
-          "path": "uav-web/frontend/workbench-poster.webp"
+          "node": "SCENE_LIGHT",
+          "path": "uav-web/frontend/appearance-landscape.mjs"
         },
         {
-          "node": "CLASSIC",
-          "path": "uav-web/workbench-scene.jsx"
-        },
-        {
-          "node": "CLASSIC",
-          "path": "uav-web/workbench-world.jsx"
+          "node": "SCENE_SEASON",
+          "path": "uav-web/frontend/appearance-landscape.mjs"
         },
         {
           "node": "DROP",
-          "path": "uav-web/frontend/storm-courier.mjs"
+          "path": "uav-web/frontend/appearance-landscape.mjs"
+        },
+        {
+          "node": "SCENE",
+          "path": "uav-web/frontend/appearance-river.mjs"
+        },
+        {
+          "node": "PIX",
+          "path": "uav-web/frontend/queue-summary.js"
         }
       ],
       "policy_inputs": [
@@ -4879,6 +4859,69 @@
       "reviewer": "Claude Code Opus（獨立流程審查，未參與實作）",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/queue.presentation/2721f0d3a26d5a696e4e8ab82c13cdb551572409f2df35b338db32dbd1763406.json"
+    },
+    {
+      "feature": "browse.missav",
+      "fingerprint": "e4cdba6ff89a62e140e8e83ea818e1f85e0249dd716b7e644e4864567abc7ce4",
+      "reviewer": "Claude Code Opus（獨立流程審查）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/browse.missav/e4cdba6ff89a62e140e8e83ea818e1f85e0249dd716b7e644e4864567abc7ce4.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "801c0d65d3204179967aa6d5b8da3adeeda779c67259f1188034f9ba89e1669a",
+      "reviewer": "Claude Code Opus（獨立流程審查）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/801c0d65d3204179967aa6d5b8da3adeeda779c67259f1188034f9ba89e1669a.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "1ef0db97f880d666bf9a70d8bce84b13ee28d17631ceeb0dfc2faca8522879b1",
+      "reviewer": "Claude Code Opus（獨立流程審查）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/1ef0db97f880d666bf9a70d8bce84b13ee28d17631ceeb0dfc2faca8522879b1.json"
+    },
+    {
+      "feature": "nas.files",
+      "fingerprint": "1a70e25e9ff1f2c942f79a78b97df6eee74cb138cba6eb99ed6818200f601045",
+      "reviewer": "Claude Code Opus（獨立流程審查）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/nas.files/1a70e25e9ff1f2c942f79a78b97df6eee74cb138cba6eb99ed6818200f601045.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "1dd5fbb1371052bb235783bacc5b21d611c7c874fb0dc9aa39ae45be4bedccb1",
+      "reviewer": "Claude Code Opus（獨立流程審查）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/1dd5fbb1371052bb235783bacc5b21d611c7c874fb0dc9aa39ae45be4bedccb1.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "e6cb3e2437f0104bef5c08a6195dae73dbd97e02b8634d60d16a6386da912e7e",
+      "reviewer": "Claude Code Opus（獨立流程審查）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/e6cb3e2437f0104bef5c08a6195dae73dbd97e02b8634d60d16a6386da912e7e.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "c041c5e75eff620a4f8b54d806610115cfc72ad63f5c8de35475c0202d8a2c4e",
+      "reviewer": "Claude Code Opus（獨立流程審查）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/c041c5e75eff620a4f8b54d806610115cfc72ad63f5c8de35475c0202d8a2c4e.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "0c13dc0e6a131ab822bfcfa72dca9ff6256ce624ad94f9e404bcd45df1e88131",
+      "reviewer": "Claude Code Opus（獨立流程審查）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/0c13dc0e6a131ab822bfcfa72dca9ff6256ce624ad94f9e404bcd45df1e88131.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "1e8e4fa78f896e1783fc921a7f4965e26b81c9b53caf27e9ff913bb865fb74c4",
+      "reviewer": "Claude Code Opus（獨立流程審查）",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/1e8e4fa78f896e1783fc921a7f4965e26b81c9b53caf27e9ff913bb865fb74c4.json"
     },
     {
       "feature": "browse.missav",

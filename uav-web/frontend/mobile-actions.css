@@ -72,7 +72,7 @@
 #mobile-action-dialog[data-magic] #mobile-action-items [data-mobile-source="download-selected-button"]:hover { background: #ffedbc; }
 .magic-mobile-branch { display: none; }
 @media (min-width: 640px) {
-  html[data-ui="new"] body[data-current-tab="browse"] #backend-activity-panel { margin-inline-end: 224px; }
+  html:is([data-ui="new"],[data-ui="workbench"]) body[data-current-tab="browse"] #backend-activity-panel { margin-inline-end: 224px; }
 }
 @media (max-width: 639px) {
   #mobile-action-dialog[data-magic] .magic-desktop-branch { display: none; }
