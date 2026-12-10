@@ -130,7 +130,42 @@ def sky_color(ray_y):
     return np.array([172, 199, 209], np.float32) + elevation[..., None] * np.array([-104, -70, -36], np.float32)
 
 
-def render_ocean(field, time, foam, wave_height):
+def lattice_value(x, z, seed):
+    value = x * np.uint32(0x8DA6B343) ^ z * np.uint32(0xD8163841) ^ seed
+    value = (value ^ (value >> 16)) * np.uint32(0x7FEB352D)
+    value = (value ^ (value >> 15)) * np.uint32(0x846CA68B)
+    return ((value ^ (value >> 16)) >> 8).astype(np.float32) / (1 << 24)
+
+
+def value_noise(x, z, seed):
+    ix, iz = np.floor(x), np.floor(z)
+    fx, fz = x - ix, z - iz
+    fx = fx * fx * (3 - 2 * fx)
+    fz = fz * fz * (3 - 2 * fz)
+    ix, iz = ix.astype(np.int64).astype(np.uint32), iz.astype(np.int64).astype(np.uint32)
+    next_x, next_z = ix + np.uint32(1), iz + np.uint32(1)
+    top = lattice_value(ix, iz, seed) * (1 - fx) + lattice_value(next_x, iz, seed) * fx
+    bottom = lattice_value(ix, next_z, seed) * (1 - fx) + lattice_value(next_x, next_z, seed) * fx
+    return top * (1 - fz) + bottom * fz
+
+
+def foam_grain(field, depth, seed):
+    x = field.ray_x * depth
+    footprint = np.hypot(depth / field.focal, depth**2 / (field.camera_height * field.focal))
+    grain = np.full_like(depth, 0.58)
+    seed = (seed ^ (seed >> 32)) & 0xFFFFFFFF
+    # Rotate successive spatial scales so their interpolation grids do not align.
+    for index, (scale, strength, cosine, sine) in enumerate([
+        (1.15, 0.52, 0.89, 0.46), (3.8, 0.30, 0.57, -0.82), (10.4, 0.15, 0.31, 0.95),
+    ]):
+        px = scale * (cosine * x - sine * depth)
+        pz = scale * (sine * x + cosine * depth)
+        noise = value_noise(px, pz, np.uint32((seed + index * 0x9E3779B9) & 0xFFFFFFFF))
+        grain += strength * (noise - 0.5) / (1 + (1.6 * scale * footprint) ** 2)
+    return grain
+
+
+def render_ocean(field, time, foam, wave_height, seed=42):
     visible, depth, height, slope_x, slope_z = field.visible_surface(time)
     rx, ry, rz, cosine = field.reflection(slope_x, slope_z)
     sun = np.clip(-0.39 * rx + 0.29 * ry + 0.874 * rz, 0, 1)
@@ -143,15 +178,10 @@ def render_ocean(field, time, foam, wave_height):
     if foam:
         crest = np.clip((height / wave_height - 0.31) * 3.8, 0, 1)
         steepness = np.clip((np.hypot(slope_x, slope_z) - 0.09) * 5.5, 0, 1)
-        x = field.ray_x * depth
-        grain = (
-            0.52 + 0.23 * np.sin(9 * x + 13 * depth + time)
-            + 0.18 * np.sin(17 * x - 9 * depth - 0.65 * time)
-            + 0.12 * np.sin(31 * x + 22 * depth + 0.48 * time)
-        )
-        grain = 0.62 + (grain - 0.62) / (1 + (depth / 33) ** 2)
-        broken_crest = np.clip((crest * steepness * grain - 0.10) * 2.1, 0, 0.82)
-        water += (np.array([208, 228, 225], np.float32) - water) * broken_crest[..., None]
+        grain = foam_grain(field, depth, seed)
+        coverage = np.maximum(crest * steepness * grain - 0.13, 0) / (1 + (depth / 48) ** 2)
+        broken_crest = 0.63 * (1 - np.exp(-2.8 * coverage))
+        water += (np.array([207, 224, 220], np.float32) - water) * broken_crest[..., None]
     haze = 1 - np.exp(-depth / 105)
     water += (np.array([172, 199, 209], np.float32) - water) * haze[..., None]
     sky = sky_color(-field.ray_y) + np.array([58, 40, 17], np.float32) * (
@@ -313,7 +343,7 @@ def main():
         if args.image:
             frames = (render_photo(field, time, photo, mask, opacity, args.photo_motion) for time in times)
         else:
-            frames = (render_ocean(field, time, foam, args.wave_height) for time in times)
+            frames = (render_ocean(field, time, foam, args.wave_height, args.seed) for time in times)
         metadata = {
             "mode": "photo" if args.image else "ocean",
             "seed": args.seed, "fps": args.fps, "frames": frame_count, "seconds": frame_count / args.fps,

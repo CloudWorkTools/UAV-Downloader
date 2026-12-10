@@ -50,7 +50,7 @@ python water-scene-generation/scripts/water_scene.py --image photo.png --mask wa
 python water-scene-generation/scripts/water_scene.py --output ocean.mp4 --width 960 --height 540 --seed 42
 ```
 
-18 組不同方向與尺度的正弦波疊成起伏的表面。每條相機視線從近到遠測試波面網格，取第一個交點，前方浪峰由此遮住後面的浪谷。各分波用深水重力波色散 `k = 2π / λ`、`ω = √(9.81 k)`，相速為 `ω / k`。交點的坡度決定天空反射與陽光亮斑。白沫沿高而陡的浪峰形成，細紋將它打碎，再隨距離淡去。
+18 組不同方向與尺度的正弦波疊成起伏的表面。每條相機視線從近到遠測試波面網格，取第一個交點，前方浪峰由此遮住後面的浪谷。各分波用深水重力波色散 `k = 2π / λ`、`ω = √(9.81 k)`，相速為 `ω / k`。交點的坡度決定天空反射與陽光亮斑。白沫沿高而陡的浪峰形成，依固定種子的多尺度紋理破碎。遠處濾掉細紋，白沫也隨距離淡去。
 
 要直接觀看隨附的即時海面，在 `water-scene-generation/realtime/` 啟動 `python3 -m http.server 8000 --bind 127.0.0.1`，再開 `http://127.0.0.1:8000/`。它自帶固定遠景及風浪資產，可空手開啟。照片構圖、自訂相機與分波，以及 MP4 輸出使用上述 Python 指令。
 
