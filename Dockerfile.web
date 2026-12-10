@@ -3,12 +3,17 @@ FROM node:22-alpine AS graphics-builder
 
 WORKDIR /build
 COPY uav-web/package.json uav-web/package-lock.json ./
-RUN npm ci --omit=dev --ignore-scripts && \
+RUN npm ci --ignore-scripts && \
     mkdir vendor && \
     cp node_modules/pixi.js/dist/pixi.min.mjs vendor/ && \
     cp node_modules/pixi.js/LICENSE vendor/pixi.LICENSE && \
     cp node_modules/three/build/three.module.js node_modules/three/build/three.core.js vendor/ && \
     cp node_modules/three/LICENSE vendor/three.LICENSE
+COPY uav-web/workbench-scene.jsx ./
+COPY uav-web/workbench-world.jsx ./
+COPY uav-web/frontend/appearance-scene.mjs uav-web/frontend/wave-shaders.mjs uav-web/frontend/wave-physics.mjs uav-web/frontend/storm-geometry.mjs uav-web/frontend/storm-fluid.mjs uav-web/frontend/storm-courier.mjs ./frontend/
+RUN npm run build && \
+    cp frontend/vendor/workbench-scene.mjs frontend/vendor/storm-scene.mjs vendor/
 
 # Stage 1: Build the Rust Web server with embedded UI
 FROM rust:1.99-slim AS rust-builder

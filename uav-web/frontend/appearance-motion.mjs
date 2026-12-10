@@ -103,7 +103,7 @@ async function syncAppearance() {
   loading = true;
   try {
     syncClock();
-    const {createScene} = await import('./appearance-scene.mjs');
+    const {createScene} = await import('./vendor/storm-scene.mjs');
     if (root.dataset.ui !== 'new') return;
     const next = await createScene(removeScene);
     if (root.dataset.ui !== 'new') {

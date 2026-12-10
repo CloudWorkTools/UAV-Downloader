@@ -1,0 +1,276 @@
+/* workbench.css — full-system 3D appearance, scoped to html[data-ui="workbench"]. */
+
+html[data-ui="workbench"] {
+  color-scheme: dark;
+  --uav-bg: #08111d;
+  --uav-surface: rgba(15, 27, 45, .88);
+  --uav-raised: #1a2b45;
+  --uav-line: #314967;
+  --uav-text: #f5f0e8;
+  --uav-muted: #b2c0d4;
+  --uav-accent: #65dfc2;
+  --uav-focus: #ffc180;
+  --wb-depth: 0 1px 0 rgba(255,255,255,.1) inset, 0 18px 34px rgba(0,0,0,.34), 0 3px 0 rgba(0,0,0,.3);
+  background: var(--uav-bg);
+  color: var(--uav-text);
+}
+
+html[data-ui="workbench"] body {
+  isolation: isolate;
+  min-height: 100dvh;
+  background:
+    radial-gradient(circle at 8% 18%, rgba(101,223,194,.12) 0 1px, transparent 2px),
+    radial-gradient(circle at 76% 12%, rgba(255,193,128,.12) 0 1px, transparent 2px),
+    radial-gradient(circle at 42% 78%, rgba(130,178,255,.1) 0 1px, transparent 2px),
+    radial-gradient(60rem 34rem at 85% -8%, rgba(73,126,190,.18), transparent 65%),
+    linear-gradient(155deg, #0c1a2d 0%, var(--uav-bg) 58%, #07101b 100%);
+  background-attachment: fixed;
+}
+
+html[data-ui="workbench"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+  opacity: .72;
+  background-image:
+    radial-gradient(circle, rgba(255,255,255,.48) 0 1px, transparent 1.6px),
+    radial-gradient(circle, rgba(101,223,194,.38) 0 1px, transparent 1.7px);
+  background-position: 0 0, 17px 29px;
+  background-size: 53px 53px, 89px 89px;
+}
+
+html[data-ui="workbench"] #workbench-scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+html[data-ui="workbench"] #workbench-scene canvas { display: block; width: 100%; height: 100%; }
+
+html[data-ui="workbench"] ::selection { background: rgba(101,223,194,.38); }
+html[data-ui="workbench"] :is(button, summary, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--uav-focus);
+  outline-offset: 3px;
+}
+
+/* Navigation becomes a fixed, substantial sidebar at desktop widths. */
+html[data-ui="workbench"] .app-header {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 40;
+  inline-size: clamp(13rem, 18vw, 16.5rem);
+  block-size: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-inline-end: 1px solid var(--uav-line);
+  background: linear-gradient(90deg, rgba(7,15,26,.98), rgba(13,27,46,.94));
+  box-shadow: 12px 0 30px rgba(0,0,0,.38), -1px 0 rgba(255,255,255,.08) inset;
+}
+
+html[data-ui="workbench"] .app-header-inner {
+  display: flex;
+  min-height: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 18px;
+}
+
+html[data-ui="workbench"] .app-brand { align-items: center; }
+html[data-ui="workbench"] #daemon-status-badge { margin-inline-start: auto; }
+html[data-ui="workbench"] .app-navigation {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 7px;
+}
+html[data-ui="workbench"] .app-nav-extras { display: contents; }
+html[data-ui="workbench"] .app-nav-extras > summary { display: none; }
+html[data-ui="workbench"] .app-nav-extras > div { display: grid; gap: 7px; }
+html[data-ui="workbench"] .app-navigation .tab-btn {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  justify-content: flex-start;
+  padding-inline: 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: rgba(255,255,255,.025);
+  color: var(--uav-muted);
+}
+html[data-ui="workbench"] .app-navigation .tab-btn:hover { background: var(--uav-raised); color: var(--uav-text); }
+html[data-ui="workbench"] .app-navigation [aria-current="page"] {
+  border-color: rgba(101,223,194,.65);
+  background: linear-gradient(135deg, rgba(101,223,194,.2), rgba(26,43,69,.9));
+  color: var(--uav-text);
+  box-shadow: 0 8px 18px rgba(0,0,0,.28), inset 3px 0 var(--uav-accent);
+}
+
+html[data-ui="workbench"] .app-header-tools {
+  display: grid;
+  margin-block-start: auto;
+  gap: 10px;
+}
+html[data-ui="workbench"] .appearance-selector {
+  width: 100%;
+  gap: 4px;
+  padding: 5px;
+  border-color: var(--uav-line);
+  background: rgba(8,17,29,.72);
+}
+/* Short padding so the three labels fit one row in the clamp(13rem,18vw,16.5rem) sidebar. */
+html[data-ui="workbench"] .appearance-selector label { padding-inline: 1px; }
+html[data-ui="workbench"] .appearance-selector label:has(input:focus-visible) { outline-color: var(--uav-focus); }
+html[data-ui="workbench"] #workbench-motion:not([hidden]),
+html[data-ui="workbench"] #workbench-drop:not([hidden]),
+html[data-ui="workbench"] .app-quick-download {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+}
+
+html[data-ui="workbench"] .workspace-scroll {
+  margin-inline-start: clamp(13rem, 18vw, 16.5rem);
+  min-width: 0;
+}
+html[data-ui="workbench"] #workbench-drop {
+  border-color: var(--uav-focus);
+  background: linear-gradient(135deg, rgba(255,193,128,.24), rgba(26,43,69,.9));
+  color: var(--uav-text);
+}
+html[data-ui="workbench"] main {
+  max-width: min(100%, 100rem);
+  padding: clamp(20px, 3vw, 42px);
+}
+
+/* Shared raised-card language for every tab. */
+html[data-ui="workbench"] .tab-content :is(
+  .browse-toolbar, .category-sidebar, .settings-panel, .capacity-card,
+  .backend-work-card, #tasks-container > div, .video-card, fieldset.settings-group,
+  .nas-browser-header, .nas-browser-toolbar
+) {
+  border: 1px solid var(--uav-line);
+  background: var(--uav-surface);
+  box-shadow: var(--wb-depth);
+  backdrop-filter: blur(10px);
+}
+
+html[data-ui="workbench"] .tab-content :is(.video-card, #tasks-container > div, .backend-work-card) {
+  border-radius: 14px;
+}
+html[data-ui="workbench"] .tab-content :is(.video-card, .backend-work-card):hover {
+  border-color: rgba(101,223,194,.7);
+  transform: translateY(-2px);
+}
+html[data-ui="workbench"] .tab-content :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  min-height: 44px;
+  border-color: var(--uav-line);
+  background: rgba(8,17,29,.82);
+  color: var(--uav-text);
+}
+html[data-ui="workbench"] .tab-content button { border-color: var(--uav-line); }
+html[data-ui="workbench"] .tab-content :is(button, a):hover { border-color: rgba(101,223,194,.75); }
+
+html[data-ui="workbench"] .browse-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, .48fr);
+  grid-template-areas:
+    "toolbar filters"
+    "results filters";
+}
+html[data-ui="workbench"] .category-sidebar {
+  grid-area: filters;
+  align-self: start;
+  padding: 16px;
+  border-radius: 14px;
+}
+
+@media (min-width: 1350px) {
+  html[data-ui="workbench"] .workspace-scroll { margin-inline-end: 21vw; }
+}
+
+@media (max-width: 1099px) {
+  html[data-ui="workbench"] .app-header {
+    position: sticky;
+    inset: 0 0 auto;
+    inline-size: 100%;
+    block-size: auto;
+    max-block-size: none;
+    overflow: visible;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--uav-line);
+    box-shadow: 0 10px 24px rgba(0,0,0,.35);
+  }
+  html[data-ui="workbench"] .app-header-inner {
+    min-height: 0;
+    padding: 10px max(12px, env(safe-area-inset-left));
+    gap: 10px;
+  }
+}
+
+@media (max-width: 639px) {
+  html[data-ui="workbench"] .app-navigation {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0,1fr));
+    overflow: visible;
+    padding-bottom: 2px;
+  }
+  html[data-ui="workbench"] .app-nav-extras > div { position: absolute; z-index: 41; right: 0; flex-direction: column; overflow: visible; max-width: calc(100vw - 24px); }
+  html[data-ui="workbench"] .app-nav-extras { display: block; }
+  html[data-ui="workbench"] .app-nav-extras > summary {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 3px;
+    border: 1px solid var(--uav-line);
+    border-radius: 10px;
+    color: var(--uav-muted);
+    cursor: pointer;
+  }
+  html[data-ui="workbench"] .app-navigation .tab-btn { width: auto; min-width: 0; padding-inline: 6px; text-align: center; }
+  html[data-ui="workbench"] .app-header-tools { display: flex; margin: 0; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+  html[data-ui="workbench"] .app-header-tools > button:not(.appearance-selector) { width: auto; flex: 1 1 auto; min-height: 44px; padding-inline: 8px; }
+  html[data-ui="workbench"] .workspace-scroll { margin-inline-start: 0; }
+  html[data-ui="workbench"] main { padding: 145px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left)); }
+  html[data-ui="workbench"] .browse-layout { grid-template-columns: minmax(0,1fr); grid-template-areas: "toolbar" "filters" "results"; }
+}
+
+@media (max-width: 420px) {
+  html[data-ui="workbench"] .app-brand-description { display: none; }
+  html[data-ui="workbench"] #daemon-status-badge { padding-inline: 6px; }
+  html[data-ui="workbench"] .appearance-selector label { padding-inline: 5px; font-size: .75rem; }
+  html[data-ui="workbench"] main { padding-inline: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-ui="workbench"] .tab-content :is(.video-card, .backend-work-card):hover { transform: none; }
+}
+
+/* Mobile action FAB hidden; native buttons restored. */
+html[data-ui="workbench"] #mobile-action-fab { display: none !important; }
+html[data-ui="workbench"] #download-selected-button:not([hidden]),
+html[data-ui="workbench"] #queue-selection-mode:not([hidden]),
+html[data-ui="workbench"] #queue-add-mobile:not([hidden]),
+html[data-ui="workbench"] #queue-more-mobile:not([hidden]) { display: inline-flex !important; }
+html[data-ui="workbench"] #queue-batch-actions:not([hidden]) { display: flex !important; }
+
+/* Mobile nav compact for 5 columns at 320px. */
+@media (max-width: 639px) {
+  html[data-ui="workbench"] .app-navigation .tab-btn { font-size: .72rem; padding-inline: 2px; justify-content: center; min-width: 0; }
+  html[data-ui="workbench"] .queue-toolbar > div:first-child { flex-wrap: wrap; }
+}
+
+/* Darken particles behind text. */
+html[data-ui="workbench"] .tab-content { background: rgba(8,17,29,.88); }
+
+/* Center nav button content. */
+html[data-ui="workbench"] .app-navigation .tab-btn { align-items: center; }
