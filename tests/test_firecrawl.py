@@ -16,6 +16,12 @@ def private_settings(monkeypatch, tmp_path):
     firecrawl.save_settings({'enabled': False})
 
 
+@pytest.fixture(autouse=True)
+def disable_chrome(monkeypatch):
+    from uav_downloader.core import chrome
+    monkeypatch.setattr(chrome, 'available', lambda: False)
+
+
 def response(data, status=200):
     result = requests.Response()
     result.status_code = status
@@ -111,6 +117,144 @@ def test_hanime_uses_same_optional_transport(monkeypatch):
         '<a href="https://hanime1.me/watch?v=1">Video</a>', 'https://hanime1.me/search')))
     session = SimpleNamespace(get=lambda *a, **kw: direct)
     assert hanime1._request(session, 'https://hanime1.me/search').status_code == 200
+
+
+def test_supjav_antibot_error_triggers_blocked_fallback_and_probe(monkeypatch):
+    from uav_downloader.sites import base
+    firecrawl.save_settings({'enabled': True})
+    monkeypatch.setattr(firecrawl.requests, 'post', lambda *a, **kw: response({
+        'success': False,
+        'error': 'Scrape failed (document_antibot)',
+        'code': 'SCRAPE_RETRY_LIMIT'
+    }, status=500))
+    with pytest.raises(base.MirrorsBlockedError):
+        firecrawl.fallback('https://supjav.com/')
+    assert '站台防護阻擋了 Firecrawl' in firecrawl.probe('SupJav')['error']
+
+
+def test_other_http_errors_remain_generic(monkeypatch):
+    firecrawl.save_settings({'enabled': True})
+
+    def post(*args, **kwargs):
+        return response({
+            'success': False,
+            'error': 'Some other error',
+            'code': 'RATE_LIMIT_EXCEEDED'
+        }, status=429)
+
+    monkeypatch.setattr(firecrawl.requests, 'post', post)
+    with pytest.raises(RuntimeError) as exc_info:
+        firecrawl.scrape('https://supjav.com/')
+    assert '無法連線或擷取失敗' in str(exc_info.value)
+
+
+@pytest.mark.parametrize('status', [200, 500])
+def test_non_json_error_remains_generic(monkeypatch, status):
+    firecrawl.save_settings({'enabled': True})
+
+    def post(*args, **kwargs):
+        result = requests.Response()
+        result.status_code = status
+        result._content = b'Internal Server Error'
+        return result
+
+    monkeypatch.setattr(firecrawl.requests, 'post', post)
+    with pytest.raises(RuntimeError) as exc_info:
+        firecrawl.scrape('https://supjav.com/')
+    assert '無法連線或擷取失敗' in str(exc_info.value)
+
+
+def test_mirror_fallback_to_chrome_reads_valid_listing(monkeypatch):
+    from uav_downloader.core import chrome
+    from uav_downloader.sites import base
+    firecrawl.save_settings({'enabled': True})
+    monkeypatch.setitem(firecrawl.config.MIRRORS, 'new', ['new.invalid'])
+    monkeypatch.setattr(chrome, 'available', lambda: True)
+    direct = SimpleNamespace(status_code=403, content=b'Just a moment', headers={}, url='https://new.invalid/')
+    session = SimpleNamespace(get=lambda *a, **kw: direct)
+    valid_url = 'https://new.invalid/'
+    monkeypatch.setattr(firecrawl.requests, 'post', lambda *a, **kw: response({'success': False}, status=403))
+    valid_page = SimpleNamespace(status_code=200, headers={}, url=valid_url, content=b'video-img-box')
+
+    def read_listing(url):
+        assert url == valid_url
+        return valid_page
+
+    monkeypatch.setattr(chrome, 'read_listing', read_listing)
+    result, host, reason = base.fetch_with_mirrors(
+        session, valid_url, 'new', lambda r: b'video-img-box' in r.content)
+    assert reason == 'ok' and host == 'new.invalid'
+    assert result.status_code == 200
+    assert result.url == valid_url
+    assert b'video-img-box' in result.content
+
+
+@pytest.mark.parametrize('post', [
+    lambda *a, **kw: (_ for _ in ()).throw(requests.ConnectionError('down')),
+    lambda *a, **kw: response(success('bad html', 'https://jable.tv/search/?q=MIMK')),
+    lambda *a, **kw: response({'success': False}, status=403),
+])
+def test_fallback_scrape_failure_then_chrome(monkeypatch, post):
+    from uav_downloader.core import chrome
+    firecrawl.save_settings({'enabled': True})
+    monkeypatch.setattr(chrome, 'available', lambda: True)
+    valid_url = 'https://jable.tv/search/?q=MIMK'
+    page = response(success(html='<div class="video-img-box">video</div>', url=valid_url))
+    reads = []
+
+    def read_listing(url):
+        reads.append(url)
+        return page
+
+    monkeypatch.setattr(chrome, 'read_listing', read_listing)
+    monkeypatch.setattr(firecrawl.requests, 'post', post)
+    result = firecrawl.fallback(valid_url, lambda r: b'video-img-box' in r.content)
+    assert result is page
+    assert reads == [valid_url]
+
+
+def test_fallback_both_sides_useless_raises(monkeypatch):
+    from uav_downloader.core import chrome
+    firecrawl.save_settings({'enabled': True})
+    monkeypatch.setattr(chrome, 'available', lambda: True)
+    monkeypatch.setattr(firecrawl.requests, 'post', lambda *a, **kw: response(success('bad html')))
+    monkeypatch.setattr(chrome, 'read_listing', lambda url: response(success('still bad html')))
+    with pytest.raises(RuntimeError):
+        firecrawl.fallback('https://jable.tv/search/?q=MIMK', lambda r: b'video-img-box' in r.content)
+
+
+def test_fallback_propagates_cancelled(monkeypatch):
+    from uav_downloader.core import activity, chrome
+    firecrawl.save_settings({'enabled': True})
+    monkeypatch.setattr(chrome, 'available', lambda: True)
+    monkeypatch.setattr(firecrawl.requests, 'post', lambda *a, **kw: response(success('bad html')))
+
+    def cancelled(*a, **kw):
+        raise activity.Cancelled()
+
+    monkeypatch.setattr(activity, 'check_cancelled', cancelled)
+    with pytest.raises(activity.Cancelled):
+        firecrawl.fallback('https://jable.tv/search/?q=MIMK')
+
+
+def test_hanime_falls_back_to_chrome_when_firecrawl_html_invalid(monkeypatch):
+    from uav_downloader.core import chrome
+    from uav_downloader.sites import hanime1
+    firecrawl.save_settings({'enabled': True})
+    monkeypatch.setattr(chrome, 'available', lambda: True)
+    direct = SimpleNamespace(status_code=403, text='Just a moment')
+    valid_url = 'https://hanime1.me/search'
+    page = SimpleNamespace(status_code=200, url=valid_url, text='<a href="/watch?v=1">Video</a>', content=b'<a href="/watch?v=1">Video</a>')
+    reads = []
+
+    def read_listing(url):
+        reads.append(url)
+        return page
+
+    monkeypatch.setattr(chrome, 'read_listing', read_listing)
+    monkeypatch.setattr(firecrawl.requests, 'post', lambda *a, **kw: response(success('<html>empty</html>', valid_url)))
+    result = hanime1._request(SimpleNamespace(get=lambda *a, **kw: direct), valid_url)
+    assert result is page and reads == [valid_url]
 
 
 def test_settings_api_persists_switch_and_returns_actual_probe(monkeypatch):

@@ -336,6 +336,10 @@ class MissAVBrowser:
             # A client-rendered shell is a recognized response, not proof of
             # zero results. Stop here without asking another host for it.
             dynamic = cls._is_dynamic_search(s, page_url)
+            if dynamic:
+                from uav_downloader.core.firecrawl import settings
+                if settings()['enabled']:
+                    return None
             return dynamic
 
         _, _, reason = fetch_with_mirrors(cls._get_scraper(), url, 'missav', _validate)

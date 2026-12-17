@@ -9,6 +9,7 @@
 ## 能做什麼
 
 - 瀏覽與搜尋 JableTV、MissAV、SupJav、Hanime1，跨頁選取影片並加入下載佇列。
+- Firecrawl 無法取得有效網頁時，影匣可[自動切換到 Chrome](#站台擷取與自動切換)，無須手動重試。
 - 批次下載確認按「尚未下載」、「待確認」、「已下載」統計。點開分組即可逐部勾選，「已下載」會顯示已確認的儲存位置。可將符合條件的既有影片搬到本次指定的資料夾。[下載確認說明](docs/web-ui.md)
 - 一般下載自動合併時，佇列會顯示片段進度、MP4 封裝百分比及儲存階段。補抓時會顯示[重試輪次、剩餘片段及失敗原因](docs/assets/web-segment-retry.png)。
 - 強制合併未完成的影片。佇列顯示分片進度，並將有標記的 MP4 存到原指定目錄。見[操作說明](docs/web-ui.md#強制合併未完成影片)。
@@ -89,6 +90,14 @@ curl --fail http://127.0.0.1:8080/api/status
 Web 介面目前沒有登入驗證，Compose 預設只綁定本機位址。遠端使用前，請先在外層設定 HTTPS 與存取驗證。資料保存、服務管理及遠端部署細節見[安裝與部署說明](docs/install.md)；Web 與 NAS 操作見[使用說明](docs/web-ui.md)。
 
 影匣 Web 可查詢 NAS 容量、同步影片索引並逐層閱覽下載目錄。操作見 [NAS 影片索引與檔案瀏覽](docs/web-ui.md#nas-影片索引與檔案瀏覽)。
+
+### 站台擷取與自動切換
+
+在「系統設定」的「網路連線」勾選「站台連線失敗時使用 Firecrawl」並儲存。影匣會先直連原站或鏡像。連線失敗或遭阻擋時，影匣會請 Firecrawl 擷取網頁。若 Firecrawl 連線失敗、回傳 403，或頁面未通過站台檢查，影匣會在可用時自動啟動隔離的 Google Chrome，再試一次。
+
+**「儲存並測試目前站台」只測試 Firecrawl。** 即使測試失敗，仍可回到 SupJav 開啟首頁，或搜尋已知番號，確認能否載入影片清單。若 Chrome 也停在站方驗證頁，影匣不會自動完成人機驗證。關閉 Firecrawl 後，SupJav 的清單和標籤目錄仍可直接使用 Chrome。
+
+採用 [PR #95](https://github.com/CloudWorkTools/UAV-Downloader/pull/95) 的 Web 映像已包含 Chrome 和 Xvfb。Chrome 在伺服器端執行，需使用 Linux、非 root 帳號及直連模式。遠端部署工具會自動套用 Chrome 沙箱設定。一般 Docker Compose 安裝預設未套用這份設定，若 Chrome 無法建立沙箱，請在 `uav-web` 的 `security_opt` 加入 `seccomp=./scripts/chrome-seccomp.json`，再重新建立容器。
 
 ### 透過 Tailscale 從電腦或手機開啟
 

@@ -212,7 +212,9 @@ def test_listing_rejects_untrusted_host_without_rewriting():
         b'<html><body><div class="text-center text-xl text-nord13 font-light">No records</div></body></html>',
     ),
 ])
-def test_empty_or_dynamic_listing_stops_after_one_response(monkeypatch, url, html):
+def test_empty_or_dynamic_listing_stops_after_one_response(monkeypatch, tmp_path, url, html):
+    monkeypatch.setenv('CONFIG_DIR', str(tmp_path))
+    monkeypatch.setenv('UAV_FIRECRAWL_ENABLED', '0')
     response = SimpleNamespace(status_code=200, content=html, headers={}, url=url)
     calls = []
 
@@ -310,7 +312,7 @@ def test_firecrawl_invalid_response_is_an_error(monkeypatch):
     url = 'https://missav.ai/en/search/example'
     _install_missav_mirror_env(monkeypatch, ['missav.ai'], lambda url, **kw:
         SimpleNamespace(status_code=403, content=b'blocked', headers={}, url=url))
-    monkeypatch.setattr(firecrawl, 'fallback', lambda url:
+    monkeypatch.setattr(firecrawl, 'fallback', lambda url, validate=None:
         SimpleNamespace(status_code=200, content=b'<div class="grid"><div>error</div></div>', headers={}, url=url))
     with pytest.raises(RuntimeError):
         MissAVBrowser.fetch_page(url)

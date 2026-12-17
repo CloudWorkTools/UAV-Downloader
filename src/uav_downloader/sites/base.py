@@ -158,7 +158,8 @@ def fetch_with_mirrors(scraper, url, site_key, validate, timeout=15, headers_fac
     Order: original host (if allowlisted) -> sticky active host -> remaining mirrors (dedup, order-preserving).
     Per host: 1 retry on transport error; skip CF interstitials; reject redirects that land off the allowlist.
     HTTP 429 on a site listed in config.RATE_LIMIT_WAITS is waited out and retried on the same host.
-    validate(resp)->bool gates content success. headers_factory(host)->dict gives per-host headers (e.g. Referer).
+    validate(resp)->bool gates content success; returning None means the page needs browser rendering,
+    which stops direct attempts and falls back to Firecrawl. headers_factory(host)->dict gives per-host headers (e.g. Referer).
     Returns (resp, host, reason): 'ok' (validated) | 'empty' (a real non-interstitial page was seen but none validated)
     | 'blocked' (every attempt was interstitial / transport failure)."""
     mirrors = config.MIRRORS.get(site_key) or [urlsplit(url).netloc]
@@ -232,6 +233,10 @@ def fetch_with_mirrors(scraper, url, site_key, validate, timeout=15, headers_fac
             ok = validate(resp)
         except Exception:
             ok = False
+        if ok is None:
+            # Special case: the site says it needs a browser; skip direct mirrors.
+            saw_real = False
+            break
         if ok:
             with _active_host_lock:
                 _active_host[site_key] = host
@@ -239,14 +244,17 @@ def fetch_with_mirrors(scraper, url, site_key, validate, timeout=15, headers_fac
     if saw_real:
         return None, None, 'empty'
     from uav_downloader.core.firecrawl import fallback
+
+    def _validated(resp):
+        host = urlsplit(str(getattr(resp, 'url', '') or '')).netloc
+        return host in mirrors and not _is_cf_interstitial(resp) and validate(resp)
+
     activity.check_cancelled()
-    response = fallback(url)
+    response = fallback(url, _validated)
     activity.check_cancelled()
     if response is not None:
         host = urlsplit(response.url).netloc
-        if host in mirrors and not _is_cf_interstitial(response) and validate(response):
-            return response, host, 'ok'
-        raise RuntimeError('Firecrawl 未取得有效的站台頁面')
+        return response, host, 'ok'
     return None, None, ('empty' if saw_real else 'blocked')
 
 # ── Global speed limiter (token bucket) ──────────────────────────

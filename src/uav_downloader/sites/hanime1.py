@@ -15,7 +15,7 @@ except ImportError:
     _use_cffi = False
 from bs4 import BeautifulSoup
 
-from uav_downloader.core import config
+from uav_downloader.core import config, activity
 from uav_downloader.i18n import sites as site_i18n
 from uav_downloader.sites.base import (
     MirrorsBlockedError,
@@ -134,6 +134,35 @@ def _blocked_response(response) -> bool:
 
 def _request(session, url, *, timeout=30):
     from uav_downloader.core.firecrawl import fallback
+
+    def _validated(resp):
+        status = int(getattr(resp, 'status_code', 0) or 0)
+        if status != 200:
+            return False
+        host = urlsplit(str(getattr(resp, 'url', '') or '')).netloc.casefold()
+        if host not in {'hanime1.me', 'www.hanime1.me'}:
+            return False
+        if _blocked_response(resp):
+            return False
+        body = str(getattr(resp, 'text', '') or '').casefold()
+        if not body.strip():
+            return False
+        path = urlsplit(str(url)).path.casefold().rstrip('/')
+        resp_path = urlsplit(str(getattr(resp, 'url', ''))).path.casefold().rstrip('/')
+        if path != resp_path:
+            return False
+        if path in {'', '/search'}:
+            soup = BeautifulSoup(body, 'html.parser')
+            has_videos = bool(soup.select_one('a[href*="watch?v="]'))
+            if has_videos:
+                return True
+            if 'no results' in body:
+                return True
+            return bool(soup.select_one('#genre-modal .genre-option[data-value], #sort-modal [data-value]'))
+        if path in {'/watch', '/download'}:
+            return '.mp4' in body or 'video-js' in body
+        return True
+
     try:
         response = session.get(
             url,
@@ -146,12 +175,12 @@ def _request(session, url, *, timeout=30):
             raise MirrorsBlockedError(url)
         if int(getattr(response, 'status_code', 0) or 0) >= 500:
             raise RuntimeError('Hanime1 站台暫時無法回應')
+    except activity.Cancelled:
+        raise
     except Exception:
-        response = fallback(url)
+        response = fallback(url, _validated)
         if response is None:
             raise
-        if _blocked_response(response):
-            raise MirrorsBlockedError(url)
     return response
 
 

@@ -793,19 +793,49 @@ class SupJavBrowser:
                 for n, u in cls.CATEGORIES]
 
     @classmethod
+    def _videos_from_response(cls, resp, url):
+        soup = BeautifulSoup(resp.content, 'html.parser')
+        videos = [v for v in _parse_videos(soup)
+                  if re.fullmatch(SiteSupJav.website_pattern, v['url'])]
+        if not videos:
+            # Zero results require the search query plus three DOM nodes (title, posts container, pagination),
+            # with no video cards and only whitespace inside posts. Footer text like "no video" is unreliable.
+            if ('?s=' in url or '&s=' in url):
+                has_title = bool(soup.select('.archive-title'))
+                has_posts = bool(soup.select('div.posts'))
+                has_pagination = bool(soup.select('.pagination'))
+                posts_empty = not soup.select('div.post') and (not soup.select_one('div.posts') or not soup.select_one('div.posts').get_text(strip=True))
+                if has_title and has_posts and has_pagination and posts_empty:
+                    return []
+            raise MirrorsBlockedError(url)
+        return videos
+
+    @classmethod
     def fetch_page(cls, url):
+        from uav_downloader.core.firecrawl import settings as firecrawl_settings
+        if not firecrawl_settings()['enabled']:
+            # Only when Firecrawl is off does SupJav keep its direct Chrome path.
+            from uav_downloader.core import chrome
+            if chrome.available():
+                activity.check_cancelled()
+                resp = chrome.read_listing(url)
+                activity.check_cancelled()
+                return cls._videos_from_response(resp, url)
+
         def _validate(resp):
-            s = BeautifulSoup(resp.content, 'html.parser')
-            return bool(s.select('div.post a[href*=".html"]'))
+            try:
+                cls._videos_from_response(resp, url)
+                return True
+            except MirrorsBlockedError:
+                return False
         resp, host, reason = fetch_with_mirrors(cls._get_scraper(), url, 'supjav', _validate)
         if reason == 'blocked':
             raise MirrorsBlockedError(url)
         if reason != 'ok':
             return []
         try:
-            soup = BeautifulSoup(resp.content, 'html.parser')
-            return _parse_videos(soup)
-        except Exception:
+            return cls._videos_from_response(resp, url)
+        except MirrorsBlockedError:
             return []
 
     @classmethod

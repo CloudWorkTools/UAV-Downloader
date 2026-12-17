@@ -24,7 +24,10 @@ from uav_downloader.sites.hanime1 import (
 from uav_downloader.sites.jabletv import JableTVBrowser
 from uav_downloader.sites.missav import MissAVBrowser, MissAVListingNotFoundError
 from uav_downloader.sites.supjav import SupJavBrowser
+from uav_downloader.core import chrome
+from uav_downloader.core.firecrawl import settings as firecrawl_settings
 from uav_downloader.sites.base import MirrorsBlockedError, fetch_with_mirrors
+
 
 SITES = {
     "JableTV": JableTVBrowser,
@@ -220,18 +223,27 @@ class BrowseService:
         pending = [url]
         visited = set()
         while pending:
+            activity.check_cancelled()
             catalog_url = pending.pop(0)
             if catalog_url in visited:
                 continue
             visited.add(catalog_url)
             activity.report(f'讀取標籤目錄第 {len(visited)} 頁')
-            response, _, reason = fetch_with_mirrors(
-                SITES[site_name]._get_scraper(), catalog_url, site_key,
-                lambda resp: resp.status_code == 200 and bool(
-                    BeautifulSoup(resp.content, 'html.parser').select(selector)))
-            if reason != 'ok':
+            if site_name == "SupJav" and not firecrawl_settings()['enabled'] and chrome.available():
+                # Only when Firecrawl is off does SupJav keep its direct Chrome path.
+                activity.check_cancelled()
+                resp = chrome.read_listing(catalog_url)
+                activity.check_cancelled()
+            else:
+                resp, _, reason = fetch_with_mirrors(
+                    SITES[site_name]._get_scraper(), catalog_url, site_key,
+                    lambda r: r.status_code == 200 and bool(
+                        BeautifulSoup(r.content, 'html.parser').select(selector)))
+                if reason != 'ok':
+                    raise RuntimeError("標籤目錄查詢失敗，請稍後重試")
+            soup = BeautifulSoup(resp.content, 'html.parser')
+            if not soup.select_one(selector):
                 raise RuntimeError("標籤目錄查詢失敗，請稍後重試")
-            soup = BeautifulSoup(response.content, 'html.parser')
             for anchor in soup.select(selector):
                 parsed = urlsplit(urljoin(url, anchor['href']))
                 # Ignore catalog pagination and keep mirror links on the canonical host.
@@ -251,6 +263,10 @@ class BrowseService:
 
     @classmethod
     def _search_urls(cls, site_name, term, bucket):
+        if (site_name == "SupJav" and chrome.available()
+                and re.fullmatch(r'[A-Za-z]{2,10}-[0-9]{2,8}', term)):
+            return (cls.get_search_url(site_name, term),)
+
         urls = [cls.get_search_url(site_name, term)]
         if site_name == "MissAV":
             # Genre names are URL keys; the directory itself spans dozens of pages.

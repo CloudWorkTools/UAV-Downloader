@@ -3,12 +3,12 @@
 import os
 import threading
 import time
-from urllib.parse import urlsplit
 
 import requests
 from bs4 import BeautifulSoup
 
 from uav_downloader.core import config, activity
+from uav_downloader.sites.base import MirrorsBlockedError
 
 _lock = threading.Lock()
 _status = {}
@@ -42,11 +42,9 @@ def save_settings(value):
 def scrape(url):
     """Return a requests-compatible HTML response, never generated or partial text."""
     activity.report('透過獨立 Firecrawl 擷取原站網頁')
-    parsed = urlsplit(url)
-    allowed = {host for hosts in config.MIRRORS.values() for host in hosts}
-    allowed.update({'hanime1.me', 'example.com'})
-    if parsed.scheme != 'https' or parsed.hostname not in allowed or parsed.username or parsed.password:
-        raise ValueError('Firecrawl 僅允許支援站台的 HTTPS 網頁')
+    from uav_downloader.core import chrome
+    if url != 'https://example.com/':
+        chrome.validate_url(url)
     base = os.environ.get('UAV_FIRECRAWL_URL', 'http://uav-firecrawl-api:3002').rstrip('/')
     headers = {}
     key = os.environ.get('UAV_FIRECRAWL_API_KEY')
@@ -58,8 +56,14 @@ def scrape(url):
             json={'url': url, 'formats': ['rawHtml'], 'onlyMainContent': False,
                   'maxAge': 0, 'timeout': 60000}, timeout=(5, 70), allow_redirects=False,
             proxies={'http': '', 'https': ''})
-        result.raise_for_status()
+
         payload = result.json()
+        if (result.status_code == 500 and isinstance(payload, dict)
+                and payload.get('code') == 'SCRAPE_RETRY_LIMIT'
+                and isinstance(payload.get('error'), str)
+                and '(document_antibot)' in payload['error']):
+            raise MirrorsBlockedError('站台防護阻擋了 Firecrawl，請稍後再試')
+        result.raise_for_status()
         if not isinstance(payload, dict) or not isinstance(payload.get('data'), dict):
             raise RuntimeError('Firecrawl 回應格式無效')
         data = payload.get('data') or {}
@@ -68,11 +72,11 @@ def scrape(url):
             raise RuntimeError('Firecrawl 回應缺少有效的頁面資料')
         html = data.get('rawHtml')
         final_url = metadata.get('url') or metadata.get('sourceURL') or url
-        final = urlsplit(final_url)
         if (payload.get('success') is not True or metadata.get('statusCode') != 200
-                or metadata.get('error') or not isinstance(html, str) or not html.strip()
-                or final.scheme != 'https' or final.hostname not in allowed):
+                or metadata.get('error') or not isinstance(html, str) or not html.strip()):
             raise RuntimeError('Firecrawl 未回傳有效的原站 HTML')
+        if final_url != 'https://example.com/':
+            chrome.validate_url(final_url)
         response = requests.Response()
         response.status_code = 200
         response.url = final_url
@@ -85,10 +89,34 @@ def scrape(url):
         raise RuntimeError('Firecrawl 無法連線或擷取失敗，請測試服務狀態') from exc
 
 
-def fallback(url):
-    if settings()['enabled']:
-        return scrape(url)
-    return None
+def fallback(url, validate=None):
+    """Scrape *url*, falling back to isolated Chrome when Firecrawl cannot serve it.
+
+    ``validate(response)`` is the caller's content check; a response that fails it
+    counts as a failure and may be retried with Chrome. Returns None only when
+    Firecrawl is disabled.
+    """
+    if not settings()['enabled']:
+        return None
+    from uav_downloader.core import chrome
+    try:
+        activity.check_cancelled()
+        response = scrape(url)
+        activity.check_cancelled()
+    except (RuntimeError, MirrorsBlockedError):
+        if not chrome.available():
+            raise
+    else:
+        if validate is None or validate(response):
+            return response
+        if not chrome.available():
+            raise RuntimeError('Firecrawl 未取得有效的站台頁面')
+    activity.check_cancelled()
+    response = chrome.read_listing(url)
+    activity.check_cancelled()
+    if validate is not None and not validate(response):
+        raise RuntimeError('Firecrawl 和 Chrome 都未取得有效的站台頁面')
+    return response
 
 
 @activity.track('Firecrawl 站台測試')
@@ -107,7 +135,7 @@ def probe(site='JableTV'):
         if not BeautifulSoup(response.content, 'html.parser').select_one(selector):
             raise RuntimeError('服務有回應，但未取得此站影片清單；可能遭站台防護阻擋')
         status = {'state': 'ready', 'site': site, 'checked_at': time.time()}
-    except RuntimeError as exc:
+    except (RuntimeError, MirrorsBlockedError) as exc:
         status = {'state': 'unavailable', 'site': site, 'error': str(exc), 'checked_at': time.time()}
     with _lock:
         _status.clear()

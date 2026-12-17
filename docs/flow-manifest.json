@@ -73,7 +73,14 @@
       "uav-web/frontend/wave-shaders.mjs",
       "uav-web/frontend/storm-desktop.webp",
       "uav-web/frontend/storm-mobile.webp",
-      "uav-web/frontend/storm-courier.mjs"
+      "uav-web/frontend/storm-courier.mjs",
+      "src/uav_downloader/core/chrome.py",
+      "src/uav_downloader/core/firecrawl.py",
+      "src/uav_downloader/sites/hanime1.py",
+      "src/uav_downloader/sites/legacy/__init__.py",
+      "src/uav_downloader/sites/legacy/sites_91porn.py",
+      "src/uav_downloader/sites/legacy/sites_javdb.py",
+      "src/uav_downloader/sites/jabletv.py"
     ],
     "exclude": {}
   },
@@ -278,14 +285,14 @@
     {
       "path": "src/uav_downloader/sites/base.py",
       "kind": "python-module",
-      "md5": "4fd721d84b3701b35fd9ff76da73d865",
-      "semantic_hash": "ff49fcf9852ac1f3e30946f293f667aa95b11bb8a7601a2c2cfe25a4f5030ee8"
+      "md5": "89859d5ce426f72e8ef398014818be08",
+      "semantic_hash": "30c0fa92605d5830a59f7fe52ea38b203c63d38c76bea93963c7c0b5aace1b4f"
     },
     {
       "path": "src/uav_downloader/sites/supjav.py",
       "kind": "python-module",
-      "md5": "8955ae67aa1aa908b4db81366999c277",
-      "semantic_hash": "61849255af095b4c83e6bd6284947de7c2fb12a328140e5a33afa7a26305f53a"
+      "md5": "bfe74aaca119fbe3263680ff297319c0",
+      "semantic_hash": "7dd7c0b84080fbc522422f7d9ea369849274303dcb90ebd9dafb62dfbd88c568"
     },
     {
       "path": "uav-web/frontend/task-selection.js",
@@ -479,14 +486,14 @@
     {
       "path": "src/uav_downloader/sites/missav.py",
       "kind": "python-module",
-      "md5": "dcf3cd26a9b00486d843de5c50861b13",
-      "semantic_hash": "8cf34decb181a6788889b6964479367f57adff17884ce5f8f8f62ca1ac2843e8"
+      "md5": "056a02183f4779072ab0abc2b4b77410",
+      "semantic_hash": "2d3c91c21dee14ce35bff69ad10b1ce9afb96d46c1b114cdbef93edeb0f34afb"
     },
     {
       "path": "src/uav_downloader/daemon/browse_service.py",
       "kind": "python-module",
-      "md5": "f7a2ea224cc9dbdcd59cee1c25bc33f8",
-      "semantic_hash": "bd2bc971cbcd99b9a0779ff5ce2942309ead65f3f8ed4f311e981fe90dffe2cf"
+      "md5": "2440d7a66b5131cfd1368ca444182df6",
+      "semantic_hash": "4cf792f0230444bdd78cc1930bbd613d17d37bb7b3272aac1862900282b57ff7"
     },
     {
       "path": "src/uav_downloader/apps/watch.py",
@@ -567,6 +574,48 @@
       "path": "uav-web/frontend/wave-spectrum.webp",
       "kind": "file",
       "md5": "7982f61d62fe27da15260033d9782dec"
+    },
+    {
+      "path": "src/uav_downloader/core/chrome.py",
+      "kind": "python-module",
+      "md5": "81d83a6630773709104dc9f39e594aae",
+      "semantic_hash": "4b5a3996e8b17781a0d874a37e2bf9caecab703b5275033a0837502eae4f27a3"
+    },
+    {
+      "path": "src/uav_downloader/core/firecrawl.py",
+      "kind": "python-module",
+      "md5": "d79b2965986cb1ec5268e160f377431a",
+      "semantic_hash": "ec66d8c3f8b1c16456441479e1ca9184775d6bce16bb24d6a9471718849e1d25"
+    },
+    {
+      "path": "src/uav_downloader/sites/hanime1.py",
+      "kind": "python-module",
+      "md5": "07d3dcfbb2a7a6674daef7a15d6d1236",
+      "semantic_hash": "2ec05630a62eaacd2ce198e0c4ad84af4bbf8b1481347ff2ab49ca2c2941d532"
+    },
+    {
+      "path": "src/uav_downloader/sites/legacy/__init__.py",
+      "kind": "python-module",
+      "md5": "4af9d8c2e3fb5eaec99bbafcc4e78317",
+      "semantic_hash": "f1a64f3387fb0e9199204af4676a531202af8b7f896ef5b249a8a9a1eac347c2"
+    },
+    {
+      "path": "src/uav_downloader/sites/legacy/sites_91porn.py",
+      "kind": "python-module",
+      "md5": "34169027518f2562b52136ebc5c2a701",
+      "semantic_hash": "0dbcb6b4a5676105b3cb1f7eb10b999f3eed31e912cd7d82b84081eedb9b1730"
+    },
+    {
+      "path": "src/uav_downloader/sites/legacy/sites_javdb.py",
+      "kind": "python-module",
+      "md5": "8326386764c9fc8f32b265b2ffa763a9",
+      "semantic_hash": "aa82a3db4891faac68f0bdf3cfab6d49b3422cfdcf8a53ea4410c630a7ea836b"
+    },
+    {
+      "path": "src/uav_downloader/sites/jabletv.py",
+      "kind": "python-module",
+      "md5": "52a0bf44bad28f0a56157a4a9a558972",
+      "semantic_hash": "dae2cf40e80ba85240f7e904875fdd84cfeaaf6575e4c01cb6eedae7bb3e8d0a"
     }
   ],
   "features": [
@@ -1347,6 +1396,34 @@
         {
           "node": "SUBTITLE",
           "path": "src/uav_downloader/subtitles/engine.py"
+        },
+        {
+          "node": "ATTEMPT",
+          "path": "src/uav_downloader/core/chrome.py"
+        },
+        {
+          "node": "ATTEMPT",
+          "path": "src/uav_downloader/core/firecrawl.py"
+        },
+        {
+          "node": "ATTEMPT",
+          "path": "src/uav_downloader/sites/hanime1.py"
+        },
+        {
+          "node": "ATTEMPT",
+          "path": "src/uav_downloader/sites/legacy/__init__.py"
+        },
+        {
+          "node": "ATTEMPT",
+          "path": "src/uav_downloader/sites/legacy/sites_91porn.py"
+        },
+        {
+          "node": "ATTEMPT",
+          "path": "src/uav_downloader/sites/legacy/sites_javdb.py"
+        },
+        {
+          "node": "ATTEMPT",
+          "path": "src/uav_downloader/sites/jabletv.py"
         }
       ]
     },
@@ -2022,6 +2099,14 @@
         {
           "node": "GENRE",
           "path": "src/uav_downloader/daemon/browse_service.py"
+        },
+        {
+          "node": "FETCH",
+          "path": "src/uav_downloader/core/chrome.py"
+        },
+        {
+          "node": "FETCH",
+          "path": "src/uav_downloader/core/firecrawl.py"
         }
       ],
       "policy_inputs": [
@@ -5223,6 +5308,69 @@
       "reviewer": "Codex /root/flow94",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/fc71d9bf88e8207fa3af864d6816c44a63772458f9716a072d152e57392e6d83.json"
+    },
+    {
+      "feature": "browse.missav",
+      "fingerprint": "66e34814117170c504c1f6547b6b7fb153a6aa25652c1d36534432e3514f82b3",
+      "reviewer": "Codex /root/chrome_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/browse.missav/66e34814117170c504c1f6547b6b7fb153a6aa25652c1d36534432e3514f82b3.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "49f0ed8f2d21a32d3eabf0a88e399c9adf1f8255cec46c8245a0da52b5c6ebfa",
+      "reviewer": "Codex /root/chrome_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/49f0ed8f2d21a32d3eabf0a88e399c9adf1f8255cec46c8245a0da52b5c6ebfa.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "002c1e4c6c020e61ad3f7acaa884d20c06ed41a04513fe63ec1fbf4f66358abc",
+      "reviewer": "Codex /root/chrome_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/002c1e4c6c020e61ad3f7acaa884d20c06ed41a04513fe63ec1fbf4f66358abc.json"
+    },
+    {
+      "feature": "nas.files",
+      "fingerprint": "2b9c0e104897c83f583c58d7ce4f79ffc3d4decbe8c6cff6e5cdc80098732f75",
+      "reviewer": "Codex /root/chrome_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/nas.files/2b9c0e104897c83f583c58d7ce4f79ffc3d4decbe8c6cff6e5cdc80098732f75.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "0162a1c12c7d83fb4a6971411ff98c3e16ba51b948a0c390ba8329a903f0cd69",
+      "reviewer": "Codex /root/chrome_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/0162a1c12c7d83fb4a6971411ff98c3e16ba51b948a0c390ba8329a903f0cd69.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "3ae9f9f0b4259f110151d294066215e718ba6227d13ab82d17f28c260af4f23a",
+      "reviewer": "Codex /root/chrome_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/3ae9f9f0b4259f110151d294066215e718ba6227d13ab82d17f28c260af4f23a.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "3a784b7e8d16b46a30f8e70cda9314675bcfd46de123226ff2cb9dfb3236a3c4",
+      "reviewer": "Codex /root/chrome_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/3a784b7e8d16b46a30f8e70cda9314675bcfd46de123226ff2cb9dfb3236a3c4.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "8883f5089d09fd7161bf2dea6bb4bf8edfb35bbafbcbacd9cced91315c13afd3",
+      "reviewer": "Codex /root/chrome_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/8883f5089d09fd7161bf2dea6bb4bf8edfb35bbafbcbacd9cced91315c13afd3.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "b8e1f0403306ca381e452bdb7a9c1ce4190315e8b1fd6df0c0c7dc38ce7d8464",
+      "reviewer": "Codex /root/chrome_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/b8e1f0403306ca381e452bdb7a9c1ce4190315e8b1fd6df0c0c7dc38ce7d8464.json"
     }
   ],
   "policy_inputs": [
@@ -5250,7 +5398,8 @@
     "scripts/watch_web_ci.py",
     "tests/test_web_checks.py",
     "tests/subtitle_cdp.cjs",
-    "docs/agents/deployment-safety.md"
+    "docs/agents/deployment-safety.md",
+    "scripts/chrome-seccomp.json"
   ],
   "limits": {
     "nodes": 25,

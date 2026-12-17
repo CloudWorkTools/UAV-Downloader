@@ -11,10 +11,10 @@ from uav_downloader.core import config
 class SiteCCCDNXYZ(M3U8Crawler):
 
     def get_url_infos(self):
-        htmlfile = cloudscraper.create_scraper(browser=request_headers, delay=10).get(
-            self._url, **config.proxy_request_kwargs())
-        if htmlfile.status_code != 200:
-            raise Exception(f"Bad url names: {self._url}")
+        from uav_downloader.sites.legacy import fetch_html
+
+        markers = ['keywords', 'thumbnail']
+        htmlfile = fetch_html(self._url, markers)
         result = re.search('meta name="keywords" content=.+"', htmlfile.text)
         self._targetName = result[0].split('"')[-2].split(',')[0]
         result = re.search(r'thumbnail.+"', htmlfile.text)

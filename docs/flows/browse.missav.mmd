@@ -1,5 +1,5 @@
 flowchart TD
-FETCH["Web 取得 MissAV 清單，在受信任鏡像間檢查回應"]
+FETCH["Web 先向受信任鏡像取得 MissAV 清單。直連受阻、連線失敗或搜尋只回傳動態頁殼時，若已啟用 Firecrawl，請它載入原頁。服務失敗或內容未通過檢查時，若可用，再以隔離的 Chrome 讀取一次"]
 PARSE["解析影片卡片並保留可信來源；判斷靜態零筆、動態頁殼及錯誤"]
 RESULT["回傳有效影片，或回傳已確認的零筆"]
 ERROR["回報無法辨識、需要 JavaScript 或站台防護阻擋"]
@@ -7,7 +7,7 @@ GENRE["搜尋時忽略推測的同名分類回傳 404；保留主搜尋結果"]
 WATCHER["Watcher 只有清單確認有效時才累計成功掃描"]
 FETCH --> PARSE
 PARSE -->|有效影片或靜態零筆| RESULT
-PARSE -->|錯誤、動態頁殼或防護| ERROR
+PARSE -->|可用來源仍回傳錯誤、動態頁殼或防護頁| ERROR
 PARSE -->|附加分類確定不存在| GENRE
 GENRE --> RESULT
 ERROR -->|Watcher 掃描失敗| WATCHER

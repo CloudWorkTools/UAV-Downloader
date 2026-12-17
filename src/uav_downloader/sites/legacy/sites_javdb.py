@@ -12,10 +12,10 @@ class SiteJavdbLive(M3U8Crawler):
     website_dirname_pattern = r'https://www\.javdb\.live/(\d+)\.html$'
 
     def get_url_infos(self):
-        htmlfile = cloudscraper.create_scraper(browser=request_headers, delay=10).get(
-            self._url, **config.proxy_request_kwargs())
-        if htmlfile.status_code != 200:
-            raise Exception(f"Bad url names: {self._url}")
+        from uav_downloader.sites.legacy import fetch_html
+
+        markers = ['keywords', 'thumbnail', 'm3u8|']
+        htmlfile = fetch_html(self._url, markers)
         result = re.search('meta name="keywords" content=.+"', htmlfile.text)
         self._targetName = result[0].split('"')[-2].split(',')[0]
         result = re.search(r'thumbnail.+"', htmlfile.text)
@@ -70,10 +70,10 @@ class SiteMIEN321(M3U8Crawler):
     website_dirname_pattern = r'https://www\.mien321\.cc/index\.php/vodplay/(.+)\.html$'
 
     def get_url_infos(self):
-        htmlfile = cloudscraper.create_scraper(browser=request_headers, delay=10).get(
-            self._url, **config.proxy_request_kwargs())
-        if htmlfile.status_code != 200:
-            raise Exception(f"Bad url names: {self._url}")
+        from uav_downloader.sites.legacy import fetch_html
+
+        markers = ['group-title', 'url_next']
+        htmlfile = fetch_html(self._url, markers)
         soup = BeautifulSoup(htmlfile.content, 'html.parser')
         self._targetName = soup.find_all('p', class_="group-title")[2].string
         result = re.search(r',"url":".+,"url_next', htmlfile.text)
@@ -93,10 +93,10 @@ class SiteAApp11(M3U8Crawler):
     website_dirname_pattern = r'https://www\.aapp11\.life/index\.php/vod/play/id/(\d+)/.+\.html$'
 
     def get_url_infos(self):
-        htmlfile = cloudscraper.create_scraper(browser=request_headers, delay=10).get(
-            self._url, **config.proxy_request_kwargs())
-        if htmlfile.status_code != 200:
-            raise Exception(f"Bad url names: {self._url}")
+        from uav_downloader.sites.legacy import fetch_html
+
+        markers = ['url":"']
+        htmlfile = fetch_html(self._url, markers)
         soup = BeautifulSoup(htmlfile.content, 'html.parser')
         self._targetName = soup.find_all('div', class_="title")[2].h1.string
         result = re.search(r'url":"%.+"', htmlfile.text)
@@ -118,10 +118,10 @@ class SiteSeselah(M3U8Crawler):
     website_dirname_pattern = r'https://www\.seselah\.com/v/(\d+)/.+'
 
     def get_url_infos(self):
-        htmlfile = cloudscraper.create_scraper(browser=request_headers, delay=10).get(
-            self._url, **config.proxy_request_kwargs())
-        if htmlfile.status_code != 200:
-            raise Exception(f"Bad url names: {self._url}")
+        from uav_downloader.sites.legacy import fetch_html
+
+        markers = ['og:title', 'og:image']
+        htmlfile = fetch_html(self._url, markers)
         result = re.search(r'og:title".+">', htmlfile.text)
         self._targetName = result[0].split('"')[-2]
         result = re.search(r'og:image".+/>', htmlfile.text)
