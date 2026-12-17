@@ -1,0 +1,51 @@
+{
+  "candidate": "1c1b78e0d4d57424e8eca2ef59543128fbb599ac",
+  "base": "c259b5c055b1e3603b38283028eca3502971c66d",
+  "reviewer": "Codex /root/perf_flow",
+  "newly_read_paths": [
+    "CONTRIBUTING.md",
+    "docs/flow-manifest.json",
+    "docs/flows/README.md",
+    "docs/flows/browse.missav.mmd",
+    "scripts/benchmark_search.py",
+    "scripts/check_chrome_runtime.sh",
+    "scripts/check_web.sh",
+    "scripts/check_web_container.sh",
+    "scripts/preview_web.py",
+    "scripts/run_qwen.py",
+    "src/uav_downloader/core/chrome.py",
+    "src/uav_downloader/daemon/browse_service.py",
+    "tests/test_search_intersection.py",
+    "tests/test_supjav_chrome.py",
+    "tests/test_web_checks.py",
+    "tests/test_supjav.py"
+  ],
+  "reused_evidence": [
+    "docs/flow-evidence/reviews/browse.missav/a817b613ae92589e386b6c5c08312fab96a27fe36fd2bda6c41cebedab902d74.json",
+    "docs/flow-evidence/reviews/download.batch/9ae9b90cdf8d7d330e6818a574d37781ddc5ea680dada32171b44359220d440d.json",
+    "docs/flow-evidence/reviews/download.execute/9781c68b113ea83e91154d7dc2d8a7c83e83c40425ee1924ad27123154d7f8e9.json",
+    "docs/flow-evidence/reviews/nas.files/353a35014e7cb2d9a95defa50a8309fa39729765ff66819738a5d7ffc9cdc35f.json",
+    "docs/flow-evidence/reviews/queue.enqueue/535989540fcbb3703ef02297aba3275c8345496f9252a3b97cdaf7f41ea71f8e.json",
+    "docs/flow-evidence/reviews/queue.presentation/0d267048dac33df9d5246ae47053d8cac7dd1c4faa30775b59b0823be2c0baa8.json",
+    "docs/flow-evidence/reviews/storage.destination/681bcc94fdc383feb82427f0cd2dea34e7b532b55df4f47ca67095a096d8ce64.json",
+    "docs/flow-evidence/reviews/subtitle.library/e234af55fd3fceb8928bd58d2e8801d6e26de235a94215bac025b5ec4601ee08.json",
+    "docs/flow-evidence/reviews/video.duplicates/980986d8e9443b6467c3c10a5df8355df709acd573f490913cd001081e2e1f98.json"
+  ],
+  "additional_reads": {
+    "docs/agents/review-efficiency.md": "\u6838\u5c0d\u8b49\u64da\u8207\u7bc4\u570d",
+    "docs/agents/domain.md": "\u78ba\u8a8d\u9818\u57df\u898f\u5247",
+    "GLOSSARY.md": "\u6838\u5c0d\u5c08\u6848\u7528\u8a5e",
+    "rtlive": "\u6bd4\u5c0d\u5169\u8f2a\u9806\u5e8f\u548c\u5feb\u53d6\u547d\u4e2d",
+    "tests-41577871c29a": "\u78ba\u8a8d Web \u8207\u5b57\u5e55\u6e2c\u8a66\u7d50\u679c"
+  },
+  "token_usage": "unavailable",
+  "notes": [
+    "\u5019\u9078\u5de5\u4f5c\u6a39\u672a\u5efa\u7d22\u5f15\uff0c\u76f4\u63a5\u8b80\u53d6\u5dee\u7570\u8207\u76f8\u9130\u7a0b\u5f0f\u3002\u6838\u5c0d SupJav \u9996\u9801\u3001\u9810\u8f09\u4e92\u65a5\u8207\u91cd\u8a66\u3001\u5206\u9801\u3001\u53d6\u6d88\u3001\u53d7\u963b\u548c Chrome \u8f2a\u8a62\u3001\u7db2\u5740\u9a57\u8b49\u53ca\u6e05\u7406\u3002\u6838\u5c0d MissAV \u5206\u985e\u8207\u4e3b\u641c\u5c0b\u4e26\u884c\u3001\u4f86\u6e90\u9806\u5e8f\u3001404 \u8207\u4ea4\u96c6\u3002",
+    "\u5176\u4ed6\u516b\u9805\u6cbf\u7528\u539f\u6709\u6d41\u7a0b\u8b49\u64da\uff0c\u6838\u5c0d\u5171\u7528\u7d22\u5f15\u548c\u5bb9\u5668\u6aa2\u67e5\u3001\u9810\u89bd\u8a2d\u5b9a\u53ca\u6e2c\u8a66\u5165\u53e3\uff0c\u6c92\u6709\u6539\u8b8a\u4e0b\u8f09\u3001\u4f47\u5217\u3001\u5132\u5b58\u3001NAS\u3001\u526f\u672c\u3001\u5b57\u5e55\u7684\u66ab\u505c\u3001\u91cd\u8a66\u3001\u53d6\u6d88\u3001\u767c\u5e03\u6216\u6e05\u7406\u3002",
+    "\u67e5\u95b1\u65e2\u6709\u6e2c\u8a66\u7d00\u9304\uff0c\u672a\u91cd\u8dd1\uff1bChrome \u91cd\u8907\u6e2c\u8a66\u8207\u8ca0\u4f8b\u63a1\u6d3e\u5de5\u7d00\u9304\u3002"
+  ],
+  "feature": "subtitle.library",
+  "fingerprint": "04a58cc4213904cac5aa2919d0b414c14d370ac3f528349c91bcd14baee604f9",
+  "verdict": "pass",
+  "findings": []
+}
