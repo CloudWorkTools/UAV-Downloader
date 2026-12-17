@@ -97,6 +97,8 @@ Web 介面目前沒有登入驗證，Compose 預設只綁定本機位址。遠�
 
 **「儲存並測試目前站台」只測試 Firecrawl。** 即使測試失敗，仍可回到 SupJav 開啟首頁，或搜尋已知番號，確認能否載入影片清單。若 Chrome 也停在站方驗證頁，影匣不會自動完成人機驗證。關閉 Firecrawl 後，SupJav 的清單和標籤目錄仍可直接使用 Chrome。
 
+在 SupJav 搜尋「絲襪」時，影匣會用「丝袜」查詢站內索引，並比對繁簡兩種標籤。搜尋欄會保留原文。
+
 採用 [PR #95](https://github.com/CloudWorkTools/UAV-Downloader/pull/95) 的 Web 映像已包含 Chrome 和 Xvfb。Chrome 在伺服器端執行，需使用 Linux、非 root 帳號及直連模式。遠端部署工具會自動套用 Chrome 沙箱設定。一般 Docker Compose 安裝預設未套用這份設定，若 Chrome 無法建立沙箱，請在 `uav-web` 的 `security_opt` 加入 `seccomp=./scripts/chrome-seccomp.json`，再重新建立容器。
 
 ### 透過 Tailscale 從電腦或手機開啟
