@@ -48,6 +48,13 @@ def _supjav_term(text):
     return _t2s_converter().convert(text)
 
 
+def _video_key(video):
+    parsed = urlsplit(video.get('url', ''))
+    if not parsed.path or not video.get('url'):
+        return None
+    return (parsed.path.rstrip('/'), parsed.query)
+
+
 class _SearchWarning(str):
     """A source stopped without proving its complete result set."""
 
@@ -62,7 +69,8 @@ class _SearchSession:
         self._reset()
 
     def _reset(self):
-        self.states = [{'pages': self.service._search_pages(self.site, term, self.bucket),
+        options = {'parallel_genre': True} if (self.site == 'MissAV' and len(self.terms) > 1) else {}
+        self.states = [{'pages': self.service._search_pages(self.site, term, self.bucket, **options),
                         'videos': {}, 'done': False, 'warnings': []} for term in self.terms]
         self.pages, self.buffer, self.matches = [], [], {}
         self.complete, self.failed = False, False
@@ -125,7 +133,9 @@ class _SearchSession:
                         if finished:
                             candidates = set.intersection(*(set(state['videos']) for state in finished))
                             self.complete = candidates <= common
-                        if previous_count < len(self.buffer) < 24 and not self.complete:
+                        if (previous_count < len(self.buffer) < 24 and not self.complete
+                                and not (self.site == 'MissAV' and len(self.terms) > 1
+                                         and previous_count > 0)):
                             break
                 self.stop.clear()
                 activity.check_cancelled()
@@ -156,8 +166,15 @@ class BrowseService:
     """Provides uniform API for browsing categories, tags, search results."""
 
     _catalog_lock = threading.RLock()
+    _supjav_catalog_lock = threading.Lock()
+    _preload_lock = threading.Lock()
     _sessions_lock = threading.RLock()
     _sessions = OrderedDict()
+    _genre_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix='missav-genre')
+
+    @staticmethod
+    def _is_supjav_video_code(term):
+        return bool(re.fullmatch(r'[A-Za-z]{2,10}-[0-9]{2,8}', term))
 
     @classmethod
     def clear_search_cache(cls):
@@ -233,13 +250,8 @@ class BrowseService:
         tags = []
         pending = [url]
         visited = set()
-        while pending:
+        def read_catalog(catalog_url):
             activity.check_cancelled()
-            catalog_url = pending.pop(0)
-            if catalog_url in visited:
-                continue
-            visited.add(catalog_url)
-            activity.report(f'讀取標籤目錄第 {len(visited)} 頁')
             if site_name == "SupJav" and not firecrawl_settings()['enabled'] and chrome.available():
                 # Only when Firecrawl is off does SupJav keep its direct Chrome path.
                 activity.check_cancelled()
@@ -255,35 +267,80 @@ class BrowseService:
             soup = BeautifulSoup(resp.content, 'html.parser')
             if not soup.select_one(selector):
                 raise RuntimeError("標籤目錄查詢失敗，請稍後重試")
-            for anchor in soup.select(selector):
-                parsed = urlsplit(urljoin(url, anchor['href']))
-                # Ignore catalog pagination and keep mirror links on the canonical host.
-                if not re.fullmatch(r'(?:/zh)?' + path + r'[^/]+/?', parsed.path):
-                    continue
-                target = urljoin(url, parsed.path)
-                if site_name == "SupJav":
-                    target = target.replace('/zh/tag/', '/tag/')
-                name = re.sub(r'\s*\([\d,]+\)\s*$', '', anchor.get_text(' ', strip=True))
-                tags.append((name, target))
-                tags.append((unquote(parsed.path.rstrip('/').rsplit('/', 1)[-1]).replace('-', ' '), target))
-            for anchor in soup.select('.pagination a[href], a[rel="next"][href]'):
-                parsed = urlsplit(urljoin(catalog_url, anchor['href']))
-                if re.fullmatch(r'/zh/tag/page/\d+/?', parsed.path):
-                    pending.append(urljoin(url, parsed.path))
+            return soup
+
+        while pending:
+            activity.check_cancelled()
+            limit = 2 if site_name == "SupJav" else 1
+            pending = list(dict.fromkeys(u for u in pending if u not in visited))
+            batch, pending = pending[:limit], pending[limit:]
+            if not batch:
+                break
+            activity.report(f'讀取標籤目錄第 {len(visited) + 1} 頁')
+            if len(batch) > 1:
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    futures = [pool.submit(copy_context().run, read_catalog, u) for u in batch]
+                    soups = [f.result() for f in futures]
+            else:
+                soups = [read_catalog(batch[0])]
+            for catalog_url, soup in zip(batch, soups):
+                activity.check_cancelled()
+                visited.add(catalog_url)
+                for anchor in soup.select(selector):
+                    parsed = urlsplit(urljoin(url, anchor['href']))
+                    # Ignore catalog pagination and keep mirror links on the canonical host.
+                    if not re.fullmatch(r'(?:/zh)?' + path + r'[^/]+/?', parsed.path):
+                        continue
+                    target = urljoin(url, parsed.path)
+                    if site_name == "SupJav":
+                        target = target.replace('/zh/tag/', '/tag/')
+                    name = re.sub(r'\s*\([\d,]+\)\s*$', '', anchor.get_text(' ', strip=True))
+                    tags.append((name, target))
+                    tags.append((unquote(parsed.path.rstrip('/').rsplit('/', 1)[-1]).replace('-', ' '), target))
+                for anchor in soup.select('.pagination a[href], a[rel="next"][href]'):
+                    parsed = urlsplit(urljoin(catalog_url, anchor['href']))
+                    if re.fullmatch(r'/zh/tag/page/\d+/?', parsed.path):
+                        pending.append(urljoin(url, parsed.path))
         return tuple(dict.fromkeys(tags))
+
+    @classmethod
+    def _load_supjav_tags(cls, bucket):
+        with cls._supjav_catalog_lock:
+            return cls._search_tags('SupJav', bucket)
+
+    @classmethod
+    def _preload_supjav_tags(cls, bucket):
+        if cls._preload_lock.acquire(blocking=False):
+            try:
+                threading.Thread(target=cls._run_preload, args=(bucket,), daemon=True).start()
+            except RuntimeError:
+                cls._preload_lock.release()
+
+    @classmethod
+    def _run_preload(cls, bucket):
+        try:
+            cls._load_supjav_tags(bucket)
+        except Exception:
+            pass  # The foreground search retries the catalog on its own.
+        finally:
+            cls._preload_lock.release()
 
     @classmethod
     def _search_urls(cls, site_name, term, bucket):
         if (site_name == "SupJav" and chrome.available()
-                and re.fullmatch(r'[A-Za-z]{2,10}-[0-9]{2,8}', term)):
+                and cls._is_supjav_video_code(term)):
             return (cls.get_search_url(site_name, term),)
 
         urls = [cls.get_search_url(site_name, term)]
         if site_name == "MissAV":
             # Genre names are URL keys; the directory itself spans dozens of pages.
             urls.append(f"https://missav.ai/genres/{quote(term, safe='')}")
-        with cls._catalog_lock:
-            tags = cls._search_tags(site_name, bucket)
+            return tuple(urls)
+        if site_name == "SupJav":
+            tags = cls._load_supjav_tags(bucket)
+        else:
+            with cls._catalog_lock:
+                tags = cls._search_tags(site_name, bucket)
         names = {term.casefold()}
         if site_name == "SupJav":
             converted = _supjav_term(term).casefold()
@@ -378,38 +435,64 @@ class BrowseService:
         if search_id is not None and (not isinstance(search_id, str) or not re.fullmatch(r'\d{1,16}', search_id)):
             raise ValueError('搜尋接續識別碼無效')
         bucket = int(search_id) if search_id is not None else int(time.monotonic() // 300)
-        cls.get_search_url(site_name, terms[0])
+        native_url = cls.get_search_url(site_name, terms[0])
+        first = None
         if len(terms) == 1:
+            if (site_name == 'SupJav' and page == 1 and search_id is None):
+                if not cls._is_supjav_video_code(terms[0]):
+                    cls._preload_supjav_tags(bucket)
+                first = cls.fetch_videos(site_name, native_url, page)
+                activity.check_cancelled()
+                if first.get('blocked') or first.get('error'):
+                    return first
+                keys = {key for key in (_video_key(video) for video in first['videos']) if key}
+                if len(first['videos']) == 24 and len(keys) == 24:
+                    cls._search_term(site_name, terms, bucket, request_id, first=first)
+                    return dict(first, keywords=list(terms), search_id=str(bucket))
             try:
                 urls = cls._search_urls(site_name, terms[0], bucket)
             except RuntimeError:
                 if site_name != 'SupJav':
                     raise
                 activity.check_cancelled()
-                native_url = cls.get_search_url(site_name, terms[0])
-                result = cls.fetch_videos(site_name, native_url, page)
+                result = first if first is not None else cls.fetch_videos(site_name, native_url, page)
                 if result.get('videos'):
                     return dict(result, warning='標籤目錄查詢失敗，已改用站內搜尋結果')
                 raise
             if len(urls) == 1:
-                return cls.fetch_videos(site_name, urls[0], page)
-        result = cls._search_term(site_name, terms, bucket, request_id).get_page(page)
+                return first if first is not None else cls.fetch_videos(site_name, urls[0], page)
+        result = cls._search_term(site_name, terms, bucket, request_id, first=first).get_page(page)
         return dict(result, site=site_name, page=page, blocked=False,
                     keywords=list(terms), search_id=str(bucket))
 
     @classmethod
-    def _search_pages(cls, site_name, term, bucket):
+    def _search_pages(cls, site_name, term, bucket, first=None, parallel_genre=False):
         native = cls.get_search_url(site_name, term)
         sources = [{'url': native, 'page': 1, 'seen': set(), 'done': False}]
-        tags_loaded = False
+        tags_loaded = parallel_genre
+        if parallel_genre:
+            # Genre names are URL keys; the directory itself spans dozens of pages.
+            sources.append({'url': cls._search_urls(site_name, term, bucket)[1],
+                            'page': 1, 'seen': set(), 'done': False})
         while not tags_loaded or any(not source['done'] for source in sources):
+            genre_future = None
+            if parallel_genre and len(sources) > 1 and not sources[0]['done'] and not sources[1]['done']:
+                activity.check_cancelled()
+                genre_future = cls._genre_pool.submit(
+                    copy_context().run, cls.fetch_videos, site_name,
+                    sources[1]['url'], sources[1]['page'])
             for source in sources:
                 if source['done']:
                     continue
                 activity.check_cancelled()
                 page = source['page']
                 activity.report(f'條件「{term}」：讀取第 {page} 頁', part=term)
-                result = cls.fetch_videos(site_name, source['url'], page)
+                if first is not None:
+                    result, first = first, None
+                elif genre_future is not None and source is sources[1]:
+                    result = genre_future.result()
+                else:
+                    result = cls.fetch_videos(site_name, source['url'], page)
                 activity.check_cancelled()
                 missing_genre = (site_name == 'MissAV' and source['url'] != native
                                  and urlsplit(source['url']).path.startswith('/genres/')
@@ -424,10 +507,9 @@ class BrowseService:
                     continue
                 videos = {}
                 for video in result['videos']:
-                    parsed = urlsplit(video.get('url', ''))
-                    if not parsed.path or not video.get('url'):
+                    key = _video_key(video)
+                    if key is None:
                         continue
-                    key = (parsed.path.rstrip('/'), parsed.query)
                     videos[key] = video
                 if not videos or not set(videos) - source['seen']:
                     source['done'] = True
@@ -447,12 +529,15 @@ class BrowseService:
                 tags_loaded = True
 
     @classmethod
-    def _search_term(cls, site_name, terms, bucket, request_id=None):
+    def _search_term(cls, site_name, terms, bucket, request_id=None, first=None):
         key = (site_name, terms, bucket, request_id)
         with cls._sessions_lock:
             activity.check_cancelled()
-            if key not in cls._sessions:
-                cls._sessions[key] = _SearchSession(cls, site_name, terms, bucket)
+            if key not in cls._sessions or first is not None:
+                session = _SearchSession(cls, site_name, terms, bucket)
+                if first is not None:
+                    session.states[0]['pages'] = cls._search_pages(site_name, terms[0], bucket, first=first)
+                cls._sessions[key] = session
             session = cls._sessions[key]
             cls._sessions.move_to_end(key)
             while len(cls._sessions) > 32:

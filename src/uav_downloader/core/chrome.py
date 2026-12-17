@@ -1,6 +1,7 @@
 """Fetch public listing HTML via a one-shot, isolated Chrome."""
 
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -34,7 +35,6 @@ def validate_url(url):
         port = parts.port
     except ValueError:
         raise ValueError('僅允許支援站台的 HTTPS 清單網址') from None
-    import re
     from uav_downloader.sites import LEGACY_URL_ONLY_SITE_CLASSES
     if (parts.scheme != 'https' or (parts.netloc not in allowed_hosts() and not any(re.fullmatch(c.website_pattern, url) for c in LEGACY_URL_ONLY_SITE_CLASSES))
             or parts.username is not None or parts.password is not None
@@ -119,26 +119,48 @@ def _run(profile_dir, url):
         subprocess.run(['xdotool'] + list(args), check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    try:
-        # Wait for the page to render; no clicking or challenge solving.
-        time.sleep(8)
-
-        # Focus the Chrome window by class (no window manager available).
-        _xdotool('search', '--onlyvisible', '--class', 'google-chrome',
-                 'windowfocus')
-        time.sleep(0.5)
-
-        from uav_downloader.sites import validate_url as detail_site
-        source = bool(detail_site(url))
-        if source:
-            _xdotool('key', 'ctrl+u')
-            time.sleep(3)
-
+    def _copy_selection():
         # Select all page content and copy as HTML to clipboard.
         _xdotool('key', 'ctrl+a', 'ctrl+c')
         time.sleep(0.5)
+        return subprocess.run(['xclip', '-selection', 'clipboard'] + ([] if source else ['-t', 'text/html']) + ['-o'], capture_output=True, check=True).stdout
 
-        html = subprocess.run(['xclip', '-selection', 'clipboard'] + ([] if source else ['-t', 'text/html']) + ['-o'], capture_output=True, check=True).stdout
+    try:
+        from uav_downloader.sites import validate_url as detail_site
+        source = bool(detail_site(url))
+        parts = urlsplit(url)
+        catalog = bool(re.fullmatch(r'/zh/tag(?:/page/\d+)?/?', parts.path))
+        fast = (parts.netloc == 'supjav.com' and not source
+                and (catalog or (parts.query.startswith('s=') and re.fullmatch(r'/(?:page/\d+/)?', parts.path))
+                     or parts.path.startswith('/tag/')))
+
+        deadline = time.monotonic() + 9
+        time.sleep(1 if fast else 8)
+
+        while True:
+            try:
+                # Focus the Chrome window by class (no window manager available).
+                _xdotool('search', '--onlyvisible', '--class', 'google-chrome',
+                         'windowfocus')
+                time.sleep(0.2 if fast else 0.5)
+                if source:
+                    _xdotool('key', 'ctrl+u')
+                    time.sleep(3)
+                html = _copy_selection()
+            except subprocess.CalledProcessError:
+                if not fast or time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.4)
+                continue
+
+            if not fast or time.monotonic() >= deadline:
+                break
+            from bs4 import BeautifulSoup
+            soup = BeautifulSoup(html, 'html.parser')
+            selector = 'a[href*="/tag/"]' if catalog else 'div.posts'
+            if soup.select_one('.pagination') and soup.select_one(selector):
+                break
+            time.sleep(0.4)
 
         # Now read the address bar URL to verify we are on the right page.
         _xdotool('key', 'ctrl+l', 'ctrl+c')

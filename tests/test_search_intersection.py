@@ -1,5 +1,5 @@
 """Search intersects source result sets across pages, never just title text."""
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 import pytest
 
@@ -11,8 +11,46 @@ def clear_search_cache(monkeypatch):
     BrowseService.clear_search_cache()
     BrowseService._search_tags.cache_clear()
     monkeypatch.setattr(BrowseService, '_search_tags', classmethod(lambda cls, site, bucket: ()))
-    yield
+    original = BrowseService._preload_supjav_tags
+    monkeypatch.setattr(BrowseService, '_preload_supjav_tags', staticmethod(lambda bucket: None))
+    yield original
     BrowseService.clear_search_cache()
+
+
+def test_preload(monkeypatch, clear_search_cache):
+    import threading
+    from functools import lru_cache
+
+    monkeypatch.setattr(BrowseService, '_preload_supjav_tags', staticmethod(clear_search_cache))
+
+    started = threading.Event()
+    release = threading.Event()
+    calls = []
+
+    @lru_cache(maxsize=16)
+    def fake_tags(site, bucket):
+        calls.append(bucket)
+        started.set()
+        release.wait(5)
+        return ()
+
+    monkeypatch.setattr(BrowseService, '_search_tags', staticmethod(fake_tags))
+    mock_pages(monkeypatch, {('丝袜', 1): [video(str(i)) for i in range(24)], ('丝袜', 2): [video('next')]})
+
+    try:
+        result = BrowseService.search_videos('SupJav', '絲襪')
+        assert started.wait(2)
+        assert len(result['videos']) == 24
+        bucket = int(result['search_id'])
+        BrowseService._preload_supjav_tags(bucket)
+    finally:
+        release.set()
+        assert BrowseService._preload_lock.acquire(timeout=5)
+        BrowseService._preload_lock.release()
+
+    page2 = BrowseService.search_videos('SupJav', '絲襪', 2, result['search_id'])
+    assert page2['videos'] == [video('next')]
+    assert calls == [bucket]
 
 
 def resolved_page(site, query, page=1, search_id=None):
@@ -457,6 +495,39 @@ def test_first_matches_do_not_wait_for_tag_directory(monkeypatch):
     assert BrowseService.search_videos('SupJav','a b')['videos']==[target]
 
 
+def test_supjav_single_term_full_first_page_skips_catalog(monkeypatch):
+    items=[video(str(i),'supjav.com') for i in range(24)]
+    native=BrowseService.get_search_url('SupJav','絲襪')
+    calls=[]
+    def fetch(site,url,page=1):
+        calls.append((url,page))
+        if url==native and page==1:
+            return {'videos':items}
+        if '/tag/wife' in url and page==1:
+            return {'videos':[video('hit','supjav.com')]}
+        return {'videos':[]}
+    monkeypatch.setattr(BrowseService,'fetch_videos',staticmethod(fetch))
+    monkeypatch.setattr(BrowseService,'_search_tags',classmethod(lambda *a: pytest.fail('no catalog on full first page')))
+    result=BrowseService.search_videos('SupJav','絲襪')
+    assert result['videos']==items and calls==[(native,1)]
+    monkeypatch.setattr(BrowseService,'_search_tags',classmethod(lambda *a: (('丝袜','https://supjav.com/tag/wife'),)))
+    second=resolved_page('SupJav','絲襪',2,result['search_id'])
+    assert video('hit','supjav.com') in second['videos']
+    assert calls.count((native,1))==1
+
+
+def test_supjav_short_first_page_fetches_native_once(monkeypatch):
+    calls=[]
+    def fetch(site,source,page=1):
+        calls.append((source,page))
+        return {'videos':[video('hit')] if page==1 else []}
+    monkeypatch.setattr(BrowseService,'fetch_videos',staticmethod(fetch))
+    first=BrowseService.search_videos('SupJav','絲襪')
+    assert first['videos']==[video('hit')]
+    native=BrowseService.get_search_url('SupJav','絲襪')
+    assert calls==[(native,1)]
+
+
 def test_simultaneous_first_page_requests_share_source_progress(monkeypatch):
     from concurrent.futures import ThreadPoolExecutor
     items=[video(str(i)) for i in range(24)]
@@ -600,3 +671,58 @@ def test_other_site_catalog_failure_raises(monkeypatch):
     monkeypatch.setattr(BrowseService, '_search_tags', classmethod(fail))
     with pytest.raises(RuntimeError, match='目錄失敗'):
         BrowseService.search_videos('Hanime1', 'test')
+
+
+def test_missav_multi_term_fetches_genre_page_concurrently(monkeypatch):
+    import threading
+
+    barriers = {'alpha': threading.Barrier(2), 'beta': threading.Barrier(2)}
+
+    def fetch(site, url, page=1):
+        term = unquote(urlsplit(url).path.rsplit('/', 1)[-1])
+        if page == 1:
+            barriers[term].wait(5)
+        elif page > 1:
+            return {'videos': [], 'blocked': False}
+        return {'videos': [video('native' if '/search/' in url else 'genre', host='missav.ai')],
+                'blocked': False}
+
+    monkeypatch.setattr(BrowseService, 'fetch_videos', staticmethod(fetch))
+    items, result = all_results('MissAV', 'alpha beta')
+    assert items == [video('native', host='missav.ai'), video('genre', host='missav.ai')]
+    assert not result['has_more']
+
+
+def test_supjav_catalog_parallel(monkeypatch):
+    import threading
+    from types import SimpleNamespace
+    from uav_downloader.daemon import browse_service
+    monkeypatch.undo()
+    from uav_downloader.core import chrome
+    monkeypatch.setattr(chrome, 'available', lambda: True)
+    monkeypatch.setattr(browse_service, 'firecrawl_settings', lambda: {'enabled': False})
+
+    barrier = threading.Barrier(2, timeout=3)
+
+    def read_listing(url):
+        if url.endswith('/page/2'):
+            html = '<a href="/zh/tag/kiss">接吻 (123)</a>'
+            barrier.wait()
+        elif url.endswith('/page/3'):
+            html = '<a href="/zh/tag/wife">人妻 (456)</a>'
+            barrier.wait()
+        else:
+            html = ('<a href="/zh/tag/married-woman">人妻 (1,234)</a>'
+                    '<div class="pagination">'
+                    '<a href="/zh/tag/page/2">2</a>'
+                    '<a href="/zh/tag/page/2">2</a>'
+                    '<a href="/zh/tag/page/3">3</a>'
+                    '</div>')
+        return SimpleNamespace(content=html.encode())
+
+    monkeypatch.setattr(chrome, 'read_listing', read_listing)
+    tags = BrowseService._search_tags('SupJav', 1337)
+    assert ('married woman', 'https://supjav.com/tag/married-woman') in tags
+    assert ('kiss', 'https://supjav.com/tag/kiss') in tags
+    assert ('wife', 'https://supjav.com/tag/wife') in tags
+    BrowseService._search_tags.cache_clear()

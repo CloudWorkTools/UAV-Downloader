@@ -213,3 +213,52 @@ def test_search_tags_uses_mirrors_when_chrome_unavailable(monkeypatch):
     BrowseService._search_tags.cache_clear()
     tags = BrowseService._search_tags('SupJav', 1)
     assert ('接吻', 'https://supjav.com/tag/kiss') in tags
+
+
+def _fake_run_env(monkeypatch, url, html_by_call):
+    """Patch subprocess.run/xdotool for a _run poll test; return call log."""
+    calls = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append(cmd)
+        if cmd[0] == 'xclip':
+            if 'ctrl+l' not in calls[-2]:
+                data = html_by_call.pop(0)
+                if isinstance(data, Exception):
+                    raise data
+                return Mock(stdout=data.encode())
+            return Mock(stdout=('view-source:' + url if url.endswith('12345.html') else url).encode())
+        return Mock(stdout=b'')
+
+    monkeypatch.setattr(subprocess, 'run', fake_run)
+    clock = [0.0]
+    monkeypatch.setattr(chrome.time, 'monotonic', lambda: clock[0])
+    monkeypatch.setattr(chrome.time, 'sleep', lambda s: clock.__setitem__(0, clock[0] + s))
+    return calls, clock
+
+
+@pytest.mark.parametrize('url,html1,html2,min_time,max_time', [
+    ('https://supjav.com/?s=test', '<html>loading</html>', '<div class="posts"><a href="/1.html">x</a></div><div class="pagination">1</div>', 1.0, 8.0),
+    ('https://supjav.com/page/2/?s=test', '<html>loading</html>', '<div class="posts"><a href="/1.html">x</a></div><div class="pagination">1</div>', 1.0, 8.0),
+    ('https://supjav.com/zh/tag', '<div class="pagination"></div><a href="/tag/kiss">kiss</a>', '', 1.0, 8.0),
+    ('https://supjav.com/12345.html', '<html>detail</html>', '', 8.0, 99.0),
+    ('https://missav.ai/dm583', '<html>other</html>', '', 8.0, 99.0),
+])
+def test_listing_polling_behavior(monkeypatch, url, html1, html2, min_time, max_time):
+    """Fast paths poll and stop early; slow paths wait >= 8s."""
+    monkeypatch.setattr('shutil.which', lambda cmd: f'/usr/bin/{cmd}')
+
+    def fake_popen(*args, **kwargs):
+        return Mock(pid=12345)
+
+    monkeypatch.setattr(subprocess, 'Popen', fake_popen)
+
+    htmls = [html1] + ([html2] if html2 else []) + ['']
+    calls, clock = _fake_run_env(monkeypatch, url, htmls)
+    result = chrome._run('/tmp/profile', url)
+
+    xclip_count = sum(1 for c in calls if c[0] == 'xclip' and '-o' in c)
+    assert xclip_count == (3 if html2 else 2)
+
+    assert min_time <= clock[0] < max_time
+    assert result == (html2 or html1).encode()
