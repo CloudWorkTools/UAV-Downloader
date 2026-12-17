@@ -182,13 +182,17 @@ try:
         docker('rename', name, name + '-previous')
         renamed = True
     replacement_attempted = True
-    docker('run', '-d', '--name', name, '--restart', 'unless-stopped',
-           '-p', f'{host}:{port}:8080', '-e', 'TZ=Asia/Taipei',
-           '-e', 'APPDATA=/appdata',
-           '-v', f'{root}/config:/config', '-v', f'{root}/downloads:/downloads',
-           '-v', f'{root}/appdata:/appdata', *mount_args, *network_args,
-           *[arg for file in recycle_envs for arg in ('--env-file', f'/proc/self/fd/{file.fileno()}')], image,
-           **({'pass_fds': tuple(file.fileno() for file in recycle_envs)} if recycle_envs else {}))
+    with tempfile.NamedTemporaryFile(mode='w') as profile:
+        profile.write(CHROME_PROFILE_CONTENT)
+        profile.flush()
+        docker('run', '-d', '--name', name, '--restart', 'unless-stopped',
+               '--init', '--security-opt', 'seccomp=' + profile.name,
+               '-p', f'{host}:{port}:8080', '-e', 'TZ=Asia/Taipei',
+               '-e', 'APPDATA=/appdata',
+               '-v', f'{root}/config:/config', '-v', f'{root}/downloads:/downloads',
+               '-v', f'{root}/appdata:/appdata', *mount_args, *network_args,
+               *[arg for file in recycle_envs for arg in ('--env-file', f'/proc/self/fd/{file.fileno()}')], image,
+               **({'pass_fds': tuple(file.fileno() for file in recycle_envs)} if recycle_envs else {}))
     for file in recycle_envs:
         file.close()
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -247,9 +251,11 @@ except Exception:
 print('Deployed and healthy')
 if bundle and install_firecrawl:
     smoke = subprocess.run(['docker', 'exec', name, 'python', '-c',
-        "from uav_downloader.core.firecrawl import scrape; scrape('https://example.com')"])
+        "from uav_downloader.core.firecrawl import scrape; scrape('https://example.com/')"])
     print('Private Firecrawl functional scrape: ' + ('OK; test each target site in settings' if smoke.returncode == 0 else 'FAILED; keep disabled and inspect the stack'))
 '''
+# Chrome sandbox seccomp profile derived from Moby default profile (commit 8c7b0d245fcc96dcb12ded02e1c2a976933cda90) with clone/unshare allowance. The 0x0e020000 mask preserves mount, cgroup, IPC, and UTS namespace restrictions.
+REMOTE_INSTALL = REMOTE_INSTALL.replace('CHROME_PROFILE_CONTENT', repr((ROOT / 'scripts/chrome-seccomp.json').read_text()))
 REMOTE_INSTALL = REMOTE_INSTALL.replace('STORAGE_PROBE, stdout=', repr(STORAGE_PROBE) + ', stdout=')
 QUEUE_SOURCE = (ROOT / 'scripts/deploy_queue.py').read_text()
 REMOTE_INSTALL = QUEUE_SOURCE + REMOTE_WEB + """

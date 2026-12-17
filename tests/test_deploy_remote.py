@@ -106,6 +106,13 @@ def test_remote_private_stack_keeps_its_own_secrets_and_network(monkeypatch, tmp
     assert Path(compose[compose.index('-f') + 1]).name == 'docker-compose.yml'
     assert sorted(p.name for p in secret.parent.iterdir()) == ['.env', 'docker-compose.yml']
     run = next(args for args in calls if args[:2] == ['docker', 'run'])
+    assert '--init' in run
+    seccomp_idx = run.index('--security-opt') + 1
+    assert run[seccomp_idx].startswith('seccomp=')
+    profile_path = Path(run[seccomp_idx][len('seccomp='):])
+    assert not profile_path.exists()
+    seccomp_profile = json.loads((deploy.ROOT / 'scripts/chrome-seccomp.json').read_text())
+    assert seccomp_profile['syscalls'][-1]['names'] == ['clone', 'unshare']
     assert '--env-file' not in run
     assert run[run.index('--network') + 1] == 'uav-firecrawl'
     assert 'UAV_FIRECRAWL_URL=http://uav-firecrawl-api:3002' in run

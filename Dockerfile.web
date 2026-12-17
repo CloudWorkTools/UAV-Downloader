@@ -36,8 +36,20 @@ RUN apt-get update && \
         ffmpeg \
         curl \
         gosu \
-        libgomp1 && \
-    rm -rf /var/lib/apt/lists/*
+        libgomp1 \
+        ca-certificates \
+        xvfb \
+        xauth \
+        xdotool \
+        xclip \
+        fonts-liberation && \
+    curl -fsSL --retry 3 -o /tmp/google-chrome-stable.deb \
+        https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_159.0.8154.107-1_amd64.deb && \
+    echo 'eba0cc859cf5a41516fc74caffcfda5630da3a44cb89742500fd172424685fb2  /tmp/google-chrome-stable.deb' | sha256sum -c - && \
+    apt-get install -y --no-install-recommends /tmp/google-chrome-stable.deb && \
+    rm -f /tmp/google-chrome-stable.deb && \
+    rm -rf /var/lib/apt/lists/* && \
+    google-chrome --version
 
 WORKDIR /app
 

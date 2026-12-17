@@ -242,6 +242,8 @@ def test_live_catalog_parsing_and_pagination(monkeypatch):
     from types import SimpleNamespace
     from uav_downloader.daemon import browse_service
     monkeypatch.undo()  # Exercise the real catalog loader, replacing only HTTP.
+    from uav_downloader.core import chrome
+    monkeypatch.setattr(chrome, 'available', lambda: False)
     monkeypatch.setattr(browse_service.SupJavBrowser, '_get_scraper', lambda: None)
     calls = []
 
@@ -298,6 +300,8 @@ def test_jable_catalog_uses_names_and_encoded_slugs(monkeypatch):
 def test_catalog_failure_is_not_cached(monkeypatch):
     from uav_downloader.daemon import browse_service
     monkeypatch.undo()
+    from uav_downloader.core import chrome
+    monkeypatch.setattr(chrome, 'available', lambda: False)
     monkeypatch.setattr(browse_service.JableTVBrowser, '_get_scraper', lambda: None)
     monkeypatch.setattr(browse_service, 'fetch_with_mirrors',
                         lambda *args: (None, None, 'blocked'))
