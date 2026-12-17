@@ -492,8 +492,8 @@
     {
       "path": "src/uav_downloader/daemon/browse_service.py",
       "kind": "python-module",
-      "md5": "ee6549649fb8bcb8371aed9b5e961c77",
-      "semantic_hash": "8c234c5002ce3724f31dbed64a655859fb7c3e4ef26d7727ce5a0b003b8dfdfd"
+      "md5": "20ef01f9956377b36df01116d1e3dbdc",
+      "semantic_hash": "f26c7a4cec781cb5fda76a09994349ca113f4917bd35f86c93a6f48de9709159"
     },
     {
       "path": "src/uav_downloader/apps/watch.py",
@@ -578,8 +578,8 @@
     {
       "path": "src/uav_downloader/core/chrome.py",
       "kind": "python-module",
-      "md5": "81d83a6630773709104dc9f39e594aae",
-      "semantic_hash": "4b5a3996e8b17781a0d874a37e2bf9caecab703b5275033a0837502eae4f27a3"
+      "md5": "2bc714bfd621a017f925fdff6aa1d359",
+      "semantic_hash": "5523f45f1091dcff260a361c81ac5f2146e1de0f61e1be89beb7abc11f7936c4"
     },
     {
       "path": "src/uav_downloader/core/firecrawl.py",
@@ -2111,12 +2111,27 @@
         {
           "node": "FETCH",
           "path": "src/uav_downloader/core/firecrawl.py"
+        },
+        {
+          "node": "FIRST",
+          "path": "src/uav_downloader/daemon/browse_service.py"
+        },
+        {
+          "node": "MULTI",
+          "path": "src/uav_downloader/daemon/browse_service.py"
+        },
+        {
+          "node": "NEXT",
+          "path": "src/uav_downloader/daemon/browse_service.py"
         }
       ],
       "policy_inputs": [
         "tests/test_missav_parsing.py",
         "tests/test_search_intersection.py",
-        "tests/test_smalltool_monitoring.py"
+        "tests/test_smalltool_monitoring.py",
+        "tests/test_supjav_chrome.py",
+        "tests/test_supjav.py",
+        "scripts/benchmark_search.py"
       ]
     }
   ],
@@ -5466,7 +5481,10 @@
     "tests/test_web_checks.py",
     "tests/subtitle_cdp.cjs",
     "docs/agents/deployment-safety.md",
-    "scripts/chrome-seccomp.json"
+    "scripts/chrome-seccomp.json",
+    "scripts/check_web.sh",
+    "scripts/check_chrome_runtime.sh",
+    "scripts/preview_web.py"
   ],
   "limits": {
     "nodes": 25,
