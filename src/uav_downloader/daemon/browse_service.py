@@ -36,6 +36,17 @@ SITES = {
     "Hanime1": Hanime1Browser,
 }
 
+@lru_cache(maxsize=1)
+def _t2s_converter():
+    from opencc import OpenCC
+    return OpenCC('t2s')
+
+
+def _supjav_term(text):
+    if not re.search(r'[\u4e00-\u9fff]', text) or re.search(r'[\u3040-\u30ff]', text):
+        return text
+    return _t2s_converter().convert(text)
+
 
 class _SearchWarning(str):
     """A source stopped without proving its complete result set."""
@@ -200,7 +211,7 @@ class BrowseService:
         elif site_name == "MissAV":
             return f"https://missav.ai/search/{q}"
         elif site_name == "SupJav":
-            return SupJavBrowser.search_url(query)
+            return SupJavBrowser.search_url(_supjav_term(query))
         elif site_name == "Hanime1":
             return _filter_url(query=query.strip())
         raise ValueError(f"不支援的站台: {site_name}")
@@ -273,7 +284,11 @@ class BrowseService:
             urls.append(f"https://missav.ai/genres/{quote(term, safe='')}")
         with cls._catalog_lock:
             tags = cls._search_tags(site_name, bucket)
-        urls.extend(url for name, url in tags if name.casefold() == term.casefold())
+        names = {term.casefold()}
+        if site_name == "SupJav":
+            converted = _supjav_term(term).casefold()
+            names.add(converted)
+        urls.extend(url for name, url in tags if name.casefold() in names)
         return tuple(dict.fromkeys(urls))
 
     @classmethod
@@ -365,7 +380,17 @@ class BrowseService:
         bucket = int(search_id) if search_id is not None else int(time.monotonic() // 300)
         cls.get_search_url(site_name, terms[0])
         if len(terms) == 1:
-            urls = cls._search_urls(site_name, terms[0], bucket)
+            try:
+                urls = cls._search_urls(site_name, terms[0], bucket)
+            except RuntimeError:
+                if site_name != 'SupJav':
+                    raise
+                activity.check_cancelled()
+                native_url = cls.get_search_url(site_name, terms[0])
+                result = cls.fetch_videos(site_name, native_url, page)
+                if result.get('videos'):
+                    return dict(result, warning='標籤目錄查詢失敗，已改用站內搜尋結果')
+                raise
             if len(urls) == 1:
                 return cls.fetch_videos(site_name, urls[0], page)
         result = cls._search_term(site_name, terms, bucket, request_id).get_page(page)

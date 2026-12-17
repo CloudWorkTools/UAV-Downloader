@@ -1,0 +1,42 @@
+{
+  "candidate": "74c49facfd856f65aed1dd1f31584b86c86e7ebc",
+  "base": "b66e4038cbc27102b7b68a066d65a4ff315ad8db",
+  "reviewer": "Codex /root/kw_review",
+  "newly_read_paths": [
+    "README.md",
+    "docs/flow-manifest.json",
+    "docs/flows/README.md",
+    "docs/flows/browse.missav.mmd",
+    "docs/web-ui.md",
+    "src/uav_downloader/daemon/browse_service.py",
+    "tests/test_search_intersection.py"
+  ],
+  "reused_evidence": [
+    "docs/flow-evidence/reviews/browse.missav/66e34814117170c504c1f6547b6b7fb153a6aa25652c1d36534432e3514f82b3.json",
+    "docs/flow-evidence/reviews/download.batch/49f0ed8f2d21a32d3eabf0a88e399c9adf1f8255cec46c8245a0da52b5c6ebfa.json",
+    "docs/flow-evidence/reviews/download.execute/002c1e4c6c020e61ad3f7acaa884d20c06ed41a04513fe63ec1fbf4f66358abc.json",
+    "docs/flow-evidence/reviews/nas.files/2b9c0e104897c83f583c58d7ce4f79ffc3d4decbe8c6cff6e5cdc80098732f75.json",
+    "docs/flow-evidence/reviews/queue.enqueue/0162a1c12c7d83fb4a6971411ff98c3e16ba51b948a0c390ba8329a903f0cd69.json",
+    "docs/flow-evidence/reviews/queue.presentation/3ae9f9f0b4259f110151d294066215e718ba6227d13ab82d17f28c260af4f23a.json",
+    "docs/flow-evidence/reviews/storage.destination/3a784b7e8d16b46a30f8e70cda9314675bcfd46de123226ff2cb9dfb3236a3c4.json",
+    "docs/flow-evidence/reviews/subtitle.library/8883f5089d09fd7161bf2dea6bb4bf8edfb35bbafbcbacd9cced91315c13afd3.json",
+    "docs/flow-evidence/reviews/video.duplicates/b8e1f0403306ca381e452bdb7a9c1ce4190315e8b1fd6df0c0c7dc38ce7d8464.json"
+  ],
+  "additional_reads": {
+    "requirements.txt": "\u6838\u5c0d\u7e41\u7c21\u8f49\u63db\u4f9d\u8cf4",
+    "requirements-docker.txt": "\u6838\u5c0d\u5bb9\u5668\u4f9d\u8cf4",
+    "pyproject.toml": "\u78ba\u8a8d\u4f9d\u8cf4\u5ba3\u544a\u4f4d\u7f6e",
+    "GLOSSARY.md": "\u6838\u5c0d\u9818\u57df\u7528\u8a5e",
+    "docs/agents/review-efficiency.md": "\u78ba\u8a8d\u5be9\u67e5\u7bc4\u570d",
+    "docs/agents/domain.md": "\u78ba\u8a8d\u8853\u8a9e\u53ca\u6c7a\u7b56\u898f\u5247"
+  },
+  "token_usage": "unavailable",
+  "notes": [
+    "\u6838\u5c0d SupJav \u7ad9\u5167\u8f49\u63db\u3001\u539f\u6587\u548c\u7c21\u9ad4\u6a19\u7c64\u3001\u756a\u865f\u3001\u5047\u540d\u3001\u55ae\u8a5e\u76ee\u9304\u5931\u6557\u3001\u53d6\u6d88\u53ca\u591a\u8a5e\u4ea4\u96c6\u3002\u5176\u4ed6\u516b\u9805\u50c5\u5171\u7528\u7d22\u5f15\u4e2d\u700f\u89bd\u4e00\u5217\u6539\u52d5\uff0c\u4e0d\u5f71\u97ff\u91cd\u8a66\u3001\u66ab\u505c\u3001\u53d6\u6d88\u3001\u767c\u5e03\u53ca\u6e05\u7406\u3002",
+    "\u5019\u9078\u76ee\u9304\u672a\u5efa\u5716\uff0c\u76f4\u63a5\u6838\u5c0d\u5dee\u7570\u53ca\u76f8\u9130\u539f\u59cb\u78bc\u3002\u6e2c\u8a66\u548c\u9060\u7aef\u67e5\u8a62\u63a1\u6d3e\u5de5\u7d00\u9304\u3002"
+  ],
+  "feature": "queue.presentation",
+  "fingerprint": "0d267048dac33df9d5246ae47053d8cac7dd1c4faa30775b59b0823be2c0baa8",
+  "verdict": "pass",
+  "findings": []
+}

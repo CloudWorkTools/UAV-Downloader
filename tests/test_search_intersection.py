@@ -548,3 +548,55 @@ def test_invalid_source_data_is_not_a_verified_empty_intersection(monkeypatch):
     result = resolved_page('SupJav', 'a b')
     assert result['videos'] == [] and result['total'] is None and not result['complete']
     assert '無效影片資料' in result['warning'] and not result['has_more']
+
+
+@pytest.mark.parametrize('term,expected', [
+    ('絲襪', '丝袜'),
+    ('黒い絲襪', '黒い絲襪'),
+    ('MIMK-054', 'MIMK-054'),
+    ('網袜', '网袜'),
+])
+def test_supjav_search_url_converts_traditional(term, expected):
+    url = BrowseService.get_search_url('SupJav', term)
+    assert parse_qs(urlsplit(url).query)['s'] == [expected]
+
+
+@pytest.mark.parametrize('tag_term,query', [
+    ('丝袜', '絲襪'),
+    ('網袜', '網袜'),
+])
+def test_supjav_tag_match_accepts_converted(monkeypatch, tag_term, query):
+    url = f'https://supjav.com/tag/{tag_term}'
+    monkeypatch.setattr(BrowseService, '_search_tags', classmethod(
+        lambda cls, site, bucket: ((tag_term, url),)))
+
+    def fetch(site, target, page=1):
+        return {'videos': [video('hit')] if target == url else [], 'blocked': False}
+
+    monkeypatch.setattr(BrowseService, 'fetch_videos', staticmethod(fetch))
+    result = BrowseService.search_videos('SupJav', query)
+    assert result['videos'] == [video('hit')]
+
+
+@pytest.mark.parametrize('videos,warned', [(True, True), (False, False)])
+def test_supjav_catalog_failure_fallback(monkeypatch, videos, warned):
+    def fail(cls, site, bucket):
+        raise RuntimeError('目錄失敗')
+
+    monkeypatch.setattr(BrowseService, '_search_tags', classmethod(fail))
+    mock_pages(monkeypatch, {('丝袜', 1): [video('v')] if videos else []})
+    if warned:
+        result = BrowseService.search_videos('SupJav', '絲襪')
+        assert result['videos'] == [video('v')] and '目錄' in result['warning']
+    else:
+        with pytest.raises(RuntimeError, match='目錄失敗'):
+            BrowseService.search_videos('SupJav', '絲襪')
+
+
+def test_other_site_catalog_failure_raises(monkeypatch):
+    def fail(cls, site, bucket):
+        raise RuntimeError('目錄失敗')
+
+    monkeypatch.setattr(BrowseService, '_search_tags', classmethod(fail))
+    with pytest.raises(RuntimeError, match='目錄失敗'):
+        BrowseService.search_videos('Hanime1', 'test')

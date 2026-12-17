@@ -11,3 +11,7 @@ PARSE -->|可用來源仍回傳錯誤、動態頁殼或防護頁| ERROR
 PARSE -->|附加分類確定不存在| GENRE
 GENRE --> RESULT
 ERROR -->|Watcher 掃描失敗| WATCHER
+SUPJAV["SupJav 站內搜尋使用簡體字，含假名時保留原文。標籤比對原文和轉換後的詞"]
+SUPJAV -->|單詞查詢遇到標籤目錄讀取錯誤，站內有影片時附加警告| RESULT
+SUPJAV -->|標籤目錄失敗且站內沒有可用影片| ERROR
+SUPJAV -->|正常搜尋或多詞交集取得影片| RESULT

@@ -492,8 +492,8 @@
     {
       "path": "src/uav_downloader/daemon/browse_service.py",
       "kind": "python-module",
-      "md5": "2440d7a66b5131cfd1368ca444182df6",
-      "semantic_hash": "4cf792f0230444bdd78cc1930bbd613d17d37bb7b3272aac1862900282b57ff7"
+      "md5": "ee6549649fb8bcb8371aed9b5e961c77",
+      "semantic_hash": "8c234c5002ce3724f31dbed64a655859fb7c3e4ef26d7727ce5a0b003b8dfdfd"
     },
     {
       "path": "src/uav_downloader/apps/watch.py",
@@ -2064,6 +2064,10 @@
       "flow": "docs/flows/browse.missav.mmd",
       "depends_on": [],
       "mappings": [
+        {
+          "node": "SUPJAV",
+          "path": "src/uav_downloader/daemon/browse_service.py"
+        },
         {
           "node": "FETCH",
           "path": "uav-web/src/routes.rs"
@@ -5371,6 +5375,69 @@
       "reviewer": "Codex /root/chrome_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/b8e1f0403306ca381e452bdb7a9c1ce4190315e8b1fd6df0c0c7dc38ce7d8464.json"
+    },
+    {
+      "feature": "browse.missav",
+      "fingerprint": "a817b613ae92589e386b6c5c08312fab96a27fe36fd2bda6c41cebedab902d74",
+      "reviewer": "Codex /root/kw_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/browse.missav/a817b613ae92589e386b6c5c08312fab96a27fe36fd2bda6c41cebedab902d74.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "9ae9b90cdf8d7d330e6818a574d37781ddc5ea680dada32171b44359220d440d",
+      "reviewer": "Codex /root/kw_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/9ae9b90cdf8d7d330e6818a574d37781ddc5ea680dada32171b44359220d440d.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "9781c68b113ea83e91154d7dc2d8a7c83e83c40425ee1924ad27123154d7f8e9",
+      "reviewer": "Codex /root/kw_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/9781c68b113ea83e91154d7dc2d8a7c83e83c40425ee1924ad27123154d7f8e9.json"
+    },
+    {
+      "feature": "nas.files",
+      "fingerprint": "353a35014e7cb2d9a95defa50a8309fa39729765ff66819738a5d7ffc9cdc35f",
+      "reviewer": "Codex /root/kw_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/nas.files/353a35014e7cb2d9a95defa50a8309fa39729765ff66819738a5d7ffc9cdc35f.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "535989540fcbb3703ef02297aba3275c8345496f9252a3b97cdaf7f41ea71f8e",
+      "reviewer": "Codex /root/kw_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/535989540fcbb3703ef02297aba3275c8345496f9252a3b97cdaf7f41ea71f8e.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "0d267048dac33df9d5246ae47053d8cac7dd1c4faa30775b59b0823be2c0baa8",
+      "reviewer": "Codex /root/kw_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/0d267048dac33df9d5246ae47053d8cac7dd1c4faa30775b59b0823be2c0baa8.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "681bcc94fdc383feb82427f0cd2dea34e7b532b55df4f47ca67095a096d8ce64",
+      "reviewer": "Codex /root/kw_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/681bcc94fdc383feb82427f0cd2dea34e7b532b55df4f47ca67095a096d8ce64.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "e234af55fd3fceb8928bd58d2e8801d6e26de235a94215bac025b5ec4601ee08",
+      "reviewer": "Codex /root/kw_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/e234af55fd3fceb8928bd58d2e8801d6e26de235a94215bac025b5ec4601ee08.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "980986d8e9443b6467c3c10a5df8355df709acd573f490913cd001081e2e1f98",
+      "reviewer": "Codex /root/kw_review",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/980986d8e9443b6467c3c10a5df8355df709acd573f490913cd001081e2e1f98.json"
     }
   ],
   "policy_inputs": [
