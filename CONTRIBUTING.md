@@ -2,6 +2,19 @@
 
 本專案主要維護繁體中文 Web 介面與 NAS 擴充，並持續追蹤原作者下載核心。使用者文字及新增文件以臺灣慣用的繁體中文撰寫。
 
+## 本機 Qwen4 派工
+
+已安裝 Strata 的 Qwen4 與 OpenCode 2 時，可用專案的 Python 環境派工。每個可修改的既有檔案各列一次 `--file`，每個驗收檔案各列一次 `--test`。
+
+```bash
+.venv/bin/python scripts/run_qwen.py --file scripts/check_chrome_runtime.sh \
+  --test tests/test_web_checks.py --timeout-seconds 600 '檢查 Chrome 結束後的清理流程，這次只讀取檔案'
+```
+
+工具先確認本機 8080 埠提供指定的 Strata 模型，服務未啟動時會用暫存設定啟動，結束後只關閉自己啟動的服務。派工逾時以秒計。工具設好匯入路徑與暫存設定目錄，派工成功後檢查變更範圍、執行 `git diff --check` 和指定的 pytest。
+
+範圍檢查會比對 Git 追蹤檔和未忽略的新檔內容。它在派工後才檢查，無法限制程序存取，也不會自動還原異動。請在獨立工作樹執行，交付前檢閱差異。
+
 ## 模組邊界
 
 - 網站解析與下載行為留在 `src/uav_downloader/sites/`，不匯入 Web 或 NAS 模組。
@@ -34,14 +47,18 @@ PYTHON=.venv/bin/python bash scripts/check_web.sh
 | 功能 | 測試責任與導航 |
 | --- | --- |
 | 任務操作與服務重啟 | `tests/test_daemon_downloads.py` 驗證任務狀態、持久化與取消清理；`tests/test_web_download_settings.py` 驗證批次設定與 HTTP 行為。 |
-| 搜尋與來源擷取 | `tests/test_search_intersection.py` 驗證交集與增量分頁；`tests/test_firecrawl.py` 驗證擷取服務轉接。 |
+| 搜尋與來源擷取 | `tests/test_search_intersection.py` 驗證交集與增量分頁。`tests/test_firecrawl.py`、`tests/test_supjav_chrome.py`、`tests/test_supjav.py`、`tests/test_missav_parsing.py` 涵蓋擷取切換與站台解析。 |
 | 字幕 API 與重試 | `tests/test_asr_api.py` 驗證辨識回應；`tests/test_subtitle_engine.py` 與 `tests/test_subtitle_provenance.py` 驗證生成流程與已產生字幕的重用。 |
 | 背景更新與前端設定 | `tests/task_menu.cjs` 使用真實 DOM 驗證選單、焦點與表單；其他 `.cjs` 測試驗證選取與設定。 |
 | 儲存與部署 | `tests/test_nas.py`、`tests/test_smb_storage.py` 驗證隔離儲存；`tests/test_deploy_remote.py` 驗證假的 SSH／Docker 呼叫與部署失敗處理。 |
 
 新增 Web Python 回歸測試時，將模組接入 `scripts/check_web.sh` 的集中清單；新增前端 `.cjs` 測試會由入口自動納入。CI 直接使用此入口，文件只保留功能導航。
 
+Web 檢查預設用固定資料執行搜尋基準，不連外。要量測站台速度，在已設定 Firecrawl 與 Chrome 的環境執行 `PYTHONPATH=src python3 scripts/benchmark_search.py --live`。兩輪 SupJav「絲襪」搜尋各自清除搜尋工作與標籤快取，第一輪立即翻頁，第二輪停留 15 秒再翻頁。停留時間不計入查詢時間。比較兩輪的筆數、順序與快取命中後，再量測 MissAV「人妻 熟女」取得完整第一頁的時間。外站更新可能改變排序，兩輪不一致時須檢查結果再重測。
+
 佇列 API 或畫面有改動時，送 CI 前先用候選映像執行 `check_web_container.sh`。它會檢查實際頁面能否操作，以及預覽和容量查詢會送出哪些請求。
+
+本機預覽與容器檢查沿用部署的 `--init` 和 `scripts/chrome-seccomp.json`。容器檢查會以一般使用者啟動 Xvfb 與 Chrome，開啟本機測試頁並核對複製的文字。可用 `bash scripts/check_chrome_runtime.sh 容器名稱` 單獨重測。
 
 ```bash
 docker build -f Dockerfile.web -t uav-downloader:local .

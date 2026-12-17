@@ -5,7 +5,7 @@ test_image=${2:-${CI_TEST_IMAGE:?TEST_IMAGE argument or CI_TEST_IMAGE is require
 evidence=${3:-}
 root=$(cd "$(dirname "$0")/.." && pwd)
 scratch=$(mktemp -d)
-container=$(docker run -d -p 127.0.0.1::8080 "$image")
+container=$(docker run -d --init --security-opt "seccomp=$root/scripts/chrome-seccomp.json" -p 127.0.0.1::8080 "$image")
 cleanup() {
   docker logs "$container"
   docker rm -fv "$container" >/dev/null
@@ -32,6 +32,7 @@ grep -q '^window.createVideoSelection' "$scratch/video-selection.js"
 curl --fail --silent "http://127.0.0.1:$port/api/settings" | python3 -c 'import json,sys; s=json.load(sys.stdin); assert "nas" in s and "password" not in s["nas"]'
 python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["status"] == "ok"' "$scratch/status.json"
 rm -f "$scratch/status.json"
+bash "$root/scripts/check_chrome_runtime.sh" "$container"
 
 args=()
 if [[ -n "$evidence" ]]; then

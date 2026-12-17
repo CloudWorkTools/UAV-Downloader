@@ -45,11 +45,15 @@ def test_web_check_command(tmp_path, python_status, node_status, expected):
     assert 'tests/test_crawler_naming.py' in calls[0].split()
     assert {'tests/test_hanime1.py', 'tests/test_pathlen.py', 'tests/test_ui_theme.py',
             'tests/test_media_errors.py'} <= set(calls[0].split())
+    assert 'tests/test_supjav_chrome.py' in calls[0].split()
+    assert 'tests/test_supjav.py' in calls[0].split()
+    assert 'tests/test_missav_parsing.py' in calls[0].split()
     if python_status:
         assert len(calls) == 1
     elif node_status:
-        assert len(calls) == 2
+        assert len(calls) == 3
     else:
+        assert calls.pop(1) == 'scripts/benchmark_search.py'
         assert calls[1:] == [str(path.relative_to(root)) for path in sorted((root / 'tests').glob('*.cjs'))]
 
 
@@ -140,6 +144,9 @@ done
     assert 'http://127.0.0.1:12345/' in browser[0]
     assert result.returncode == browser_status, result.stderr
     assert ['rm', '-fv', 'ephemeral-app'] in calls
+    assert '--init' in calls[0]
+    assert 'seccomp='+str(root/'scripts/chrome-seccomp.json') in calls[0]
+    assert any('xvfb-run' in call for call in calls if call[0]=='exec')
 
 
 def test_ci_watcher_tracks_one_run_and_only_prints_changes(monkeypatch, capsys):

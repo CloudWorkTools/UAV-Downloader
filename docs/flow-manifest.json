@@ -492,8 +492,8 @@
     {
       "path": "src/uav_downloader/daemon/browse_service.py",
       "kind": "python-module",
-      "md5": "ee6549649fb8bcb8371aed9b5e961c77",
-      "semantic_hash": "8c234c5002ce3724f31dbed64a655859fb7c3e4ef26d7727ce5a0b003b8dfdfd"
+      "md5": "20ef01f9956377b36df01116d1e3dbdc",
+      "semantic_hash": "f26c7a4cec781cb5fda76a09994349ca113f4917bd35f86c93a6f48de9709159"
     },
     {
       "path": "src/uav_downloader/apps/watch.py",
@@ -578,8 +578,8 @@
     {
       "path": "src/uav_downloader/core/chrome.py",
       "kind": "python-module",
-      "md5": "81d83a6630773709104dc9f39e594aae",
-      "semantic_hash": "4b5a3996e8b17781a0d874a37e2bf9caecab703b5275033a0837502eae4f27a3"
+      "md5": "2bc714bfd621a017f925fdff6aa1d359",
+      "semantic_hash": "5523f45f1091dcff260a361c81ac5f2146e1de0f61e1be89beb7abc11f7936c4"
     },
     {
       "path": "src/uav_downloader/core/firecrawl.py",
@@ -2111,12 +2111,27 @@
         {
           "node": "FETCH",
           "path": "src/uav_downloader/core/firecrawl.py"
+        },
+        {
+          "node": "FIRST",
+          "path": "src/uav_downloader/daemon/browse_service.py"
+        },
+        {
+          "node": "MULTI",
+          "path": "src/uav_downloader/daemon/browse_service.py"
+        },
+        {
+          "node": "NEXT",
+          "path": "src/uav_downloader/daemon/browse_service.py"
         }
       ],
       "policy_inputs": [
         "tests/test_missav_parsing.py",
         "tests/test_search_intersection.py",
-        "tests/test_smalltool_monitoring.py"
+        "tests/test_smalltool_monitoring.py",
+        "tests/test_supjav_chrome.py",
+        "tests/test_supjav.py",
+        "scripts/benchmark_search.py"
       ]
     }
   ],
@@ -5438,6 +5453,69 @@
       "reviewer": "Codex /root/kw_review",
       "verdict": "pass",
       "evidence": "docs/flow-evidence/reviews/video.duplicates/980986d8e9443b6467c3c10a5df8355df709acd573f490913cd001081e2e1f98.json"
+    },
+    {
+      "feature": "browse.missav",
+      "fingerprint": "5411d62c9e350a4323cf6fd7f8021b85b3c94ed0c29a8d2328ac892641f719a9",
+      "reviewer": "Codex /root/perf_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/browse.missav/5411d62c9e350a4323cf6fd7f8021b85b3c94ed0c29a8d2328ac892641f719a9.json"
+    },
+    {
+      "feature": "download.batch",
+      "fingerprint": "c2fa93dec2715a4b14b1fd8f8407fc48b09d08f9a6e51e015cb896be0da93396",
+      "reviewer": "Codex /root/perf_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.batch/c2fa93dec2715a4b14b1fd8f8407fc48b09d08f9a6e51e015cb896be0da93396.json"
+    },
+    {
+      "feature": "download.execute",
+      "fingerprint": "c8349bbec41cd8d4ab9e2684da506d28d290c3a6595cea33c0f89fe15b46e74a",
+      "reviewer": "Codex /root/perf_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/download.execute/c8349bbec41cd8d4ab9e2684da506d28d290c3a6595cea33c0f89fe15b46e74a.json"
+    },
+    {
+      "feature": "nas.files",
+      "fingerprint": "2cd3f0cb344fff35981e396d1585daa28b23cb1daa1a97e08afb89021f424f9d",
+      "reviewer": "Codex /root/perf_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/nas.files/2cd3f0cb344fff35981e396d1585daa28b23cb1daa1a97e08afb89021f424f9d.json"
+    },
+    {
+      "feature": "queue.enqueue",
+      "fingerprint": "218773bf7f648bd3cdfadcd2165eb14a086a3e7785e57a7a813075833281e43c",
+      "reviewer": "Codex /root/perf_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.enqueue/218773bf7f648bd3cdfadcd2165eb14a086a3e7785e57a7a813075833281e43c.json"
+    },
+    {
+      "feature": "queue.presentation",
+      "fingerprint": "950609aaaa02db36f1b4010f1aca524321cf434884dd175d3c87357987981afe",
+      "reviewer": "Codex /root/perf_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/queue.presentation/950609aaaa02db36f1b4010f1aca524321cf434884dd175d3c87357987981afe.json"
+    },
+    {
+      "feature": "storage.destination",
+      "fingerprint": "154623e74ca74dcb668a20e7841942ceff54e9f2379a327b10b394a678497a8b",
+      "reviewer": "Codex /root/perf_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/storage.destination/154623e74ca74dcb668a20e7841942ceff54e9f2379a327b10b394a678497a8b.json"
+    },
+    {
+      "feature": "subtitle.library",
+      "fingerprint": "04a58cc4213904cac5aa2919d0b414c14d370ac3f528349c91bcd14baee604f9",
+      "reviewer": "Codex /root/perf_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/subtitle.library/04a58cc4213904cac5aa2919d0b414c14d370ac3f528349c91bcd14baee604f9.json"
+    },
+    {
+      "feature": "video.duplicates",
+      "fingerprint": "0b22cfc196e2e081e0fb99d7a9a517e198e1599a874dd5cf8a292edb342e5424",
+      "reviewer": "Codex /root/perf_flow",
+      "verdict": "pass",
+      "evidence": "docs/flow-evidence/reviews/video.duplicates/0b22cfc196e2e081e0fb99d7a9a517e198e1599a874dd5cf8a292edb342e5424.json"
     }
   ],
   "policy_inputs": [
@@ -5466,7 +5544,10 @@
     "tests/test_web_checks.py",
     "tests/subtitle_cdp.cjs",
     "docs/agents/deployment-safety.md",
-    "scripts/chrome-seccomp.json"
+    "scripts/chrome-seccomp.json",
+    "scripts/check_web.sh",
+    "scripts/check_chrome_runtime.sh",
+    "scripts/preview_web.py"
   ],
   "limits": {
     "nodes": 25,
