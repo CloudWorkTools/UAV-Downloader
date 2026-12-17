@@ -187,7 +187,9 @@ def main():
         if exit_code != 0:
             parser.exit(exit_code, f'容器驗證失敗，退出碼 {exit_code}\n')
 
-    docker_args = ['docker', 'run', '--rm', '-d', '-p', '127.0.0.1::8080']
+    docker_args = ['docker', 'run', '--rm', '-d', '--init',
+                   '--security-opt', f'seccomp={ROOT / "scripts" / "chrome-seccomp.json"}',
+                   '-p', '127.0.0.1::8080']
 
     if args.demo:
         staging_dir = '/tmp/uav-preview-staging'

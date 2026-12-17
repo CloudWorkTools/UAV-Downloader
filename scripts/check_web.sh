@@ -17,8 +17,10 @@ export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
   tests/test_subtitle_results.py tests/test_subtitle_http.py \
   tests/test_activity.py tests/test_video_identity.py tests/test_history.py tests/test_duplicate_http.py \
   tests/test_web_checks.py tests/test_docker_evidence.py tests/test_web_canonical_runner.py \
-  tests/test_nas_index_sync.py tests/test_nas_browser.py
+  tests/test_nas_index_sync.py tests/test_nas_browser.py \
+  tests/test_supjav_chrome.py tests/test_supjav.py tests/test_missav_parsing.py
 
+"${PYTHON:-python3}" scripts/benchmark_search.py
 for test in tests/*.cjs; do
   node "$test"
 done
