@@ -1,0 +1,58 @@
+{
+  "candidate": "c1b75842013cd5c57ece2899a6401900cb24c95f",
+  "base": "9045d0f114098fa501c526596744feec667966b4",
+  "reviewer": "Codex /root/chrome_review",
+  "newly_read_paths": [
+    "Dockerfile.web",
+    "docs/flow-manifest.json",
+    "docs/flows/browse.missav.mmd",
+    "docs/flows/download.execute.mmd",
+    "scripts/chrome-seccomp.json",
+    "scripts/deploy_remote.py",
+    "src/uav_downloader/core/chrome.py",
+    "src/uav_downloader/core/firecrawl.py",
+    "src/uav_downloader/daemon/browse_service.py",
+    "src/uav_downloader/sites/base.py",
+    "src/uav_downloader/sites/hanime1.py",
+    "src/uav_downloader/sites/legacy/__init__.py",
+    "src/uav_downloader/sites/legacy/sites_91porn.py",
+    "src/uav_downloader/sites/legacy/sites_javdb.py",
+    "src/uav_downloader/sites/missav.py",
+    "src/uav_downloader/sites/supjav.py",
+    "tests/test_deploy_remote.py",
+    "tests/test_firecrawl.py",
+    "tests/test_missav_parsing.py",
+    "tests/test_search_intersection.py",
+    "tests/test_supjav_chrome.py",
+    "docs/agents/flow-docs-sync.md",
+    "docs/agents/review-efficiency.md",
+    "docs/flows/README.md",
+    "docs/flows/contracts.md",
+    "../impact",
+    "../tests.log"
+  ],
+  "reused_evidence": [
+    "docs/flow-evidence/reviews/queue.enqueue/399927feacac0c0312b2881dc28743ee728cd29f04fc6b58e49e4d811e1bf504.json",
+    "docs/flow-evidence/reviews/storage.destination/c6c08378d93875426b9f6bc06e6448a18323f25ce9298f9b4740dad02619faac.json",
+    "docs/flow-evidence/reviews/download.batch/59168bb898bc07c1e6b6ff654912de3a8f81f8581742d8338d9bccb444c37b03.json",
+    "docs/flow-evidence/reviews/subtitle.library/18b09b679a6872cb0c4844838d6a311b8ad4cdd7a688b4f5c78e4233b0d0f469.json",
+    "docs/flow-evidence/reviews/queue.presentation/4be02fc701b533f9a63d7f3ca307d0b0bf4dd4197896883964e756dda56d85c0.json",
+    "docs/flow-evidence/reviews/video.duplicates/fc71d9bf88e8207fa3af864d6816c44a63772458f9716a072d152e57392e6d83.json",
+    "docs/flow-evidence/reviews/nas.files/6fd8291e9a9f24e86222b3da34bdded74661840ee9526859cab45040263e5e32.json"
+  ],
+  "additional_reads": {
+    "src/uav_downloader/sites/jabletv.py": "\u6838\u5c0d\u65b0\u6620\u5c04\u7684\u8a73\u60c5\u8207\u5217\u8868\u9a57\u8b49",
+    "src/uav_downloader/sites/__init__.py": "\u78ba\u8a8d Chrome \u9078\u53d6\u539f\u59cb\u78bc\u7684\u5224\u65b7\u5165\u53e3",
+    "../default.json": "\u6838\u5c0d\u90e8\u7f72\u8a2d\u5b9a\u8207\u57fa\u6e96\u5dee\u7570"
+  },
+  "token_usage": "unavailable",
+  "notes": [
+    "MissAV \u52d5\u614b\u9801\u6bbc\u3001\u975c\u614b\u96f6\u7b46\u8207\u5931\u6557\u5206\u6d41\u7b26\u5408\u5716\u793a\u3002\u4e0b\u8f09\u8a73\u60c5\u5099\u63f4\u5f8c\u4ecd\u9808\u901a\u904e\u7ad9\u53f0\u9a57\u8b49\uff0c\u65e2\u6709\u91cd\u8a66\u3001\u66ab\u505c\u3001\u53d6\u6d88\u3001\u767c\u5e03\u53ca\u6e05\u7406\u908a\u754c\u7121\u8b8a\u66f4\u3002",
+    "\u5171\u7528\u90e8\u7f72\u65b0\u589e Chrome\u3001init \u8207\u66ab\u5b58 seccomp \u8a2d\u5b9a\uff0c\u672a\u66f4\u52d5\u5176\u4ed6\u4e03\u9805\u529f\u80fd\u7684\u8cc7\u6599\u8655\u7406\u3002",
+    "\u81e8\u6642\u76ee\u9304\u672a\u5efa\u5716\uff0c\u4f9d\u539f\u59cb\u78bc\u548c\u5dee\u7570\u6838\u5c0d\u3002391 \u9805\u6e2c\u8a66\u63a1\u73fe\u6709\u7d00\u9304\uff0c\u672a\u91cd\u65b0\u9023\u7ad9\u3002SupJav \u93e1\u50cf\u6e05\u55ae\u4ecd\u6709\u7121\u6cd5\u8fa8\u8b58\u9801\u9762\u56de\u50b3\u7a7a\u9663\u5217\u7684\u820a\u884c\u70ba\uff0c\u5c6c\u672c\u7d22\u5f15\u4ee5\u5916\u3002"
+  ],
+  "feature": "browse.missav",
+  "fingerprint": "66e34814117170c504c1f6547b6b7fb153a6aa25652c1d36534432e3514f82b3",
+  "verdict": "pass",
+  "findings": []
+}
