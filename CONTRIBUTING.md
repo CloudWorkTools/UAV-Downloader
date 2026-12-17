@@ -2,6 +2,19 @@
 
 本專案主要維護繁體中文 Web 介面與 NAS 擴充，並持續追蹤原作者下載核心。使用者文字及新增文件以臺灣慣用的繁體中文撰寫。
 
+## 本機 Qwen4 派工
+
+已安裝 Strata 的 Qwen4 與 OpenCode 2 時，可用專案的 Python 環境派工。每個可修改的既有檔案各列一次 `--file`，每個驗收檔案各列一次 `--test`。
+
+```bash
+.venv/bin/python scripts/run_qwen.py --file scripts/check_chrome_runtime.sh \
+  --test tests/test_web_checks.py --timeout-seconds 600 '檢查 Chrome 結束後的清理流程，這次只讀取檔案'
+```
+
+工具先確認本機 8080 埠提供指定的 Strata 模型，服務未啟動時會用暫存設定啟動，結束後只關閉自己啟動的服務。派工逾時以秒計。工具設好匯入路徑與暫存設定目錄，派工成功後檢查變更範圍、執行 `git diff --check` 和指定的 pytest。
+
+範圍檢查會比對 Git 追蹤檔和未忽略的新檔內容。它在派工後才檢查，無法限制程序存取，也不會自動還原異動。請在獨立工作樹執行，交付前檢閱差異。
+
 ## 模組邊界
 
 - 網站解析與下載行為留在 `src/uav_downloader/sites/`，不匯入 Web 或 NAS 模組。

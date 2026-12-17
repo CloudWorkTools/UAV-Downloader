@@ -17,7 +17,7 @@ chrome=$!
 cleanup() {
   kill "$chrome" 2>/dev/null || true
   wait "$chrome" 2>/dev/null || true
-  rm -rf "$work"
+  rm -rf "$work" 2>/dev/null || { sleep 1; rm -rf "$work"; }
 }
 trap cleanup EXIT
 timeout 14 xdotool search --sync --onlyvisible --name "$marker" windowfocus
@@ -27,5 +27,5 @@ xdotool key ctrl+c
 sleep 1
 copied=$(xclip -selection clipboard -o)
 [ "$copied" = "$marker" ] || { echo "FAIL: clipboard mismatch" >&2; exit 1; }
-echo PASS
 EOF
+echo PASS
